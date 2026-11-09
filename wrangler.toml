@@ -1,15 +1,12 @@
-# Cloudflare Deployment Configuration (Pages & Workers Assets)
-name = "flash-solar-epc"
+
+name = "flash-solar-web"
 compatibility_date = "2026-11-09"
-pages_build_output_dir = "dist"
 
 [assets]
 directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
 
 [vars]
 VITE_COMPANY_NAME = "Flash Solar Technology Projects Private Limited (OPC)"
 VITE_CLOUDFLARE_EDGE_REGION = "global"
-
-# Cloudflare Domain Mapping:
-# Primary Domain: flashsolar.in
-# Subdomains: www.flashsolar.in, solar.flashsolar.in

@@ -1331,9 +1331,9 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
               <span className="text-[10px] uppercase font-bold text-neutral-500">SPA Client Routing</span>
               <div className="font-bold text-neutral-900 flex items-center gap-1.5">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                <span>_redirects Loaded</span>
+                <span>Workers SPA Assets</span>
               </div>
-              <span className="text-[11px] text-neutral-500 block font-mono">/* /index.html 200</span>
+              <span className="text-[11px] text-neutral-500 block font-mono">not_found_handling = "single-page-application"</span>
             </div>
 
             <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-1">
@@ -1496,9 +1496,9 @@ pages_build_output_dir = "dist"`}
               </div>
 
               <div className="p-3 bg-white rounded-lg border border-amber-200/80 space-y-1">
-                <strong className="text-neutral-900 font-bold block text-xs">3. Error: 404 Page Not Found on Refresh</strong>
+                <strong className="text-neutral-900 font-bold block text-xs">3. Error 100324: Infinite Loop in `_redirects`</strong>
                 <p className="text-[11px] text-neutral-600">
-                  <strong className="text-emerald-800">Fixed!</strong> Created `public/_redirects` with `/* /index.html 200` for client-side SPA routing.
+                  <strong className="text-emerald-800">Fixed!</strong> Removed Pages-specific `_redirects` file (`public/_redirects`). Cloudflare Workers Assets handles SPA routing natively via `not_found_handling = "single-page-application"` in `wrangler.toml`.
                 </p>
               </div>
 

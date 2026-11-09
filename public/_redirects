@@ -1,3 +1,0 @@
-# Cloudflare Pages SPA Routing Redirect
-# Direct all non-file requests to index.html for React client-side routing
-/* /index.html 200
