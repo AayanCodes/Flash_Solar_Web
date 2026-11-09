@@ -1461,7 +1461,7 @@ pages_build_output_dir = "dist"`}
               <button
                 type="button"
                 onClick={() => {
-                  navigator.clipboard.writeText('name = "flash-solar-epc"\ncompatibility_date = "2026-11-09"\npages_build_output_dir = "dist"\n\n[site]\nbucket = "./dist"\n');
+                  navigator.clipboard.writeText('name = "flash-solar-epc"\ncompatibility_date = "2026-11-09"\npages_build_output_dir = "dist"\n');
                   showToast('Copied wrangler.toml to clipboard!');
                 }}
                 className="w-full mt-3 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 font-semibold text-neutral-800 flex items-center justify-center gap-1.5"
@@ -1471,6 +1471,44 @@ pages_build_output_dir = "dist"`}
               </button>
             </div>
 
+          </div>
+
+          {/* Cloudflare Common Deployment Errors & Diagnostics */}
+          <div className="p-5 rounded-xl border border-amber-200 bg-amber-50/60 space-y-3 text-xs">
+            <div className="flex items-center gap-2 font-bold text-amber-950 text-sm">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+              <span>Cloudflare Pages & Workers Deployment Errors Fix Guide</span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-neutral-700 pt-1">
+              <div className="p-3 bg-white rounded-lg border border-amber-200/80 space-y-1">
+                <strong className="text-neutral-900 font-bold block text-xs">1. Error: `[site]` not supported in Pages</strong>
+                <p className="text-[11px] text-neutral-600">
+                  <strong className="text-emerald-800">Fixed!</strong> Removed legacy `[site]` block from `wrangler.toml` and retained `pages_build_output_dir = "dist"`.
+                </p>
+              </div>
+
+              <div className="p-3 bg-white rounded-lg border border-amber-200/80 space-y-1">
+                <strong className="text-neutral-900 font-bold block text-xs">2. Error: Invalid header name in `_headers`</strong>
+                <p className="text-[11px] text-neutral-600">
+                  <strong className="text-emerald-800">Fixed!</strong> Removed square brackets `[` `]` and `#` from custom header keys in `public/_headers`.
+                </p>
+              </div>
+
+              <div className="p-3 bg-white rounded-lg border border-amber-200/80 space-y-1">
+                <strong className="text-neutral-900 font-bold block text-xs">3. Error: 404 Page Not Found on Refresh</strong>
+                <p className="text-[11px] text-neutral-600">
+                  <strong className="text-emerald-800">Fixed!</strong> Created `public/_redirects` with `/* /index.html 200` for client-side SPA routing.
+                </p>
+              </div>
+
+              <div className="p-3 bg-white rounded-lg border border-amber-200/80 space-y-1">
+                <strong className="text-neutral-900 font-bold block text-xs">4. Dashboard Build Settings</strong>
+                <p className="text-[11px] text-neutral-600">
+                  In Cloudflare Pages Dashboard &rarr; Framework preset: <strong>Vite</strong> · Build command: <strong>npm run build</strong> · Build output directory: <strong>dist</strong>.
+                </p>
+              </div>
+            </div>
           </div>
         </div>
       )}

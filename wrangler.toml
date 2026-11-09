@@ -1,9 +1,7 @@
+# Cloudflare Pages Configuration
 name = "flash-solar-epc"
 compatibility_date = "2026-11-09"
 pages_build_output_dir = "dist"
-
-[site]
-bucket = "./dist"
 
 [vars]
 VITE_COMPANY_NAME = "Flash Solar Technology Projects Private Limited (OPC)"
