@@ -69,6 +69,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               About Us
             </a>
             <a
+              href="#leadership"
+              onClick={() => handleNavClick('home')}
+              className="text-neutral-700 hover:text-[#E9A923] font-semibold transition-colors whitespace-nowrap"
+            >
+              Leadership
+            </a>
+            <a
               href="#services"
               onClick={() => handleNavClick('home')}
               className="text-neutral-700 hover:text-[#E9A923] transition-colors whitespace-nowrap"
@@ -132,18 +139,10 @@ export const Navbar: React.FC<NavbarProps> = ({
 
                 <button
                   onClick={onOpenEmployeeAuth}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:text-[#20252B] transition-colors rounded-lg hover:bg-neutral-100 whitespace-nowrap border border-neutral-200"
+                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] transition-colors rounded-lg shadow-sm whitespace-nowrap cursor-pointer"
                 >
-                  <User className="w-3.5 h-3.5 text-[#E9A923]" />
+                  <User className="w-3.5 h-3.5 text-[#20252B]" />
                   <span>Employee Login</span>
-                </button>
-
-                <button
-                  onClick={onOpenManagerAuth}
-                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] transition-colors rounded-lg shadow-sm whitespace-nowrap"
-                >
-                  <Shield className="w-3.5 h-3.5 text-[#20252B]" />
-                  <span>Manager Login</span>
                 </button>
               </>
             )}
@@ -178,6 +177,13 @@ export const Navbar: React.FC<NavbarProps> = ({
               className="px-3 py-2 rounded-md hover:bg-neutral-50"
             >
               About Us
+            </a>
+            <a
+              href="#leadership"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-md font-semibold text-[#E9A923] hover:bg-neutral-50"
+            >
+              Leadership
             </a>
             <a
               href="#services"
@@ -247,20 +253,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onOpenEmployeeAuth();
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-neutral-800 bg-neutral-100 rounded-lg"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
                 >
-                  <User className="w-4 h-4 text-[#E9A923]" />
+                  <User className="w-4 h-4 text-[#20252B]" />
                   <span>Employee Login</span>
-                </button>
-                <button
-                  onClick={() => {
-                    onOpenManagerAuth();
-                    setMobileMenuOpen(false);
-                  }}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#20252B] bg-[#E9A923] rounded-lg shadow-sm"
-                >
-                  <Shield className="w-4 h-4 text-[#20252B]" />
-                  <span>Manager Login</span>
                 </button>
               </>
             )}

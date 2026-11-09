@@ -1,5 +1,6 @@
 import {
   CompanyInformation,
+  ExecutiveLeader,
   CompanyProject,
   Department,
   Designation,
@@ -38,17 +39,56 @@ export const initialCompanyInfo: CompanyInformation = {
   legal_status: 'Private Limited (One Person Company) - Registered Solar EPC',
   tagline: 'Powering Industries. Building a Sustainable Future.',
   founded_year: '2020',
-  registered_office: 'Plot No. 42, Industrial Area, Sector 58, Faridabad, Haryana, India - 121004',
-  corporate_office: 'Corporate Tower B, 4th Floor, Sector 44, Gurugram, Haryana, India - 122003',
-  primary_email: 'contact@flashsolar.in',
-  careers_email: 'careers@flashsolar.in',
-  primary_phone: '+91 129 458 9200',
-  directors: ['Executive Director (OPC Board)'],
+  registered_office: 'Jagdishpur Urf Bajopur, Najibabad, Bijnor 246763, Uttar Pradesh, India',
+  corporate_office: 'Jagdishpur Urf Bajopur, Najibabad, Bijnor 246763, Uttar Pradesh, India',
+  primary_email: 'alishamsher1975@gmail.com',
+  careers_email: 'aayanmalik3114@gmail.com',
+  primary_phone: '+91-9548833701',
+  directors: ['Shamsher Ali (Managing Director & Founder)'],
   total_installed_capacity: '16.5+ MWp',
   total_projects_count: 24,
   states_operational: 4,
-  safety_record_hours: '1,250,000+ Safe Man-Hours'
+  safety_record_hours: '1,250,000+ Safe Man-Hours',
+  managing_director: 'Shamsher Ali',
+  system_admin: 'Aayan Malik',
+  lead_engineer: 'Mohd Altaf'
 };
+
+export const initialExecutives: ExecutiveLeader[] = [
+  {
+    id: 'exec-shamsher',
+    name: 'Shamsher Ali',
+    designation: 'Managing Director & Founder',
+    specialty: 'Solar Operations · On-Grid & Off-Grid Utility Systems',
+    experience: '15+ years',
+    phone: '+91 9548833701',
+    email: 'alishamsher1975@gmail.com',
+    image_url: '/assets/team/shamsher_ali.jpg',
+    role: 'super_admin'
+  },
+  {
+    id: 'exec-aayan',
+    name: 'Aayan Malik',
+    designation: 'System Admin & Executive',
+    specialty: 'ERP Engineering · Enterprise Operations · Management',
+    experience: '4 years',
+    phone: '+91 8650367876',
+    email: 'aayanmalik3114@gmail.com',
+    image_url: '/assets/team/aayan_malik.jpg',
+    role: 'super_admin'
+  },
+  {
+    id: 'exec-altaf',
+    name: 'Mohd Altaf',
+    designation: 'Lead Solar Engineer',
+    specialty: 'Rooftop & Ground Mounting PV Engineering',
+    experience: '8+ years',
+    phone: '+91 8171197400',
+    email: 'altaf8132@gmail.com',
+    image_url: '/assets/team/mohd_altaf.jpg',
+    role: 'project_manager'
+  }
+];
 
 export const initialDepartments: Department[] = [
   {
@@ -118,13 +158,13 @@ export const initialDesignations: Designation[] = [
 
 export const initialManagers: ManagerAccount[] = [
   {
-    id: 'mgr-1',
-    user_id: 'usr-mgr-admin',
+    id: 'mgr-shamsher',
+    user_id: 'usr-mgr-shamsher',
     manager_code: 'FSTP-MGR-001',
-    full_name: 'Vikramaditya Rao',
-    email: 'admin@flashsolar.in',
-    designation: 'General Manager - Solar Operations',
-    department: 'Solar EPC Projects & Execution',
+    full_name: 'Shamsher Ali',
+    email: 'alishamsher1975@gmail.com',
+    designation: 'Managing Director & Founder',
+    department: 'Solar EPC Operations & Management',
     role: 'super_admin',
     can_manage_employees: true,
     can_manage_attendance: true,
@@ -136,9 +176,45 @@ export const initialManagers: ManagerAccount[] = [
     created_at: '2026-01-01T09:00:00.000Z'
   },
   {
-    id: 'mgr-2',
-    user_id: 'usr-mgr-hr',
+    id: 'mgr-aayan',
+    user_id: 'usr-mgr-aayan',
     manager_code: 'FSTP-MGR-002',
+    full_name: 'Aayan Malik',
+    email: 'aayanmalik3114@gmail.com',
+    designation: 'System Admin & Executive',
+    department: 'Enterprise Operations & ERP Technology',
+    role: 'super_admin',
+    can_manage_employees: true,
+    can_manage_attendance: true,
+    can_manage_payroll: true,
+    can_manage_advances: true,
+    can_manage_leaves: true,
+    can_manage_projects: true,
+    can_manage_policies: true,
+    created_at: '2026-01-01T09:00:00.000Z'
+  },
+  {
+    id: 'mgr-altaf',
+    user_id: 'usr-mgr-altaf',
+    manager_code: 'FSTP-MGR-003',
+    full_name: 'Mohd Altaf',
+    email: 'altaf8132@gmail.com',
+    designation: 'Lead Solar Engineer',
+    department: 'Solar EPC Engineering & Design',
+    role: 'project_manager',
+    can_manage_employees: true,
+    can_manage_attendance: true,
+    can_manage_payroll: false,
+    can_manage_advances: false,
+    can_manage_leaves: true,
+    can_manage_projects: true,
+    can_manage_policies: true,
+    created_at: '2026-01-01T09:00:00.000Z'
+  },
+  {
+    id: 'mgr-hr',
+    user_id: 'usr-mgr-hr',
+    manager_code: 'FSTP-MGR-004',
     full_name: 'Meenakshi Sundaram',
     email: 'hr@flashsolar.in',
     designation: 'Senior Talent & HR Manager',
@@ -152,42 +228,6 @@ export const initialManagers: ManagerAccount[] = [
     can_manage_projects: false,
     can_manage_policies: true,
     created_at: '2026-01-15T09:00:00.000Z'
-  },
-  {
-    id: 'mgr-3',
-    user_id: 'usr-mgr-acc',
-    manager_code: 'FSTP-MGR-003',
-    full_name: 'Alok Nath Mishra',
-    email: 'accounts@flashsolar.in',
-    designation: 'Finance & Payroll Controller',
-    department: 'Corporate Accounts & Finance',
-    role: 'accounts_manager',
-    can_manage_employees: false,
-    can_manage_attendance: true,
-    can_manage_payroll: true,
-    can_manage_advances: true,
-    can_manage_leaves: false,
-    can_manage_projects: false,
-    can_manage_policies: false,
-    created_at: '2026-02-01T09:00:00.000Z'
-  },
-  {
-    id: 'mgr-4',
-    user_id: 'usr-mgr-proj',
-    manager_code: 'FSTP-MGR-004',
-    full_name: 'Rajesh Sharma',
-    email: 'projects@flashsolar.in',
-    designation: 'Head of Project Execution',
-    department: 'Solar EPC Projects & Execution',
-    role: 'project_manager',
-    can_manage_employees: true,
-    can_manage_attendance: true,
-    can_manage_payroll: false,
-    can_manage_advances: false,
-    can_manage_leaves: true,
-    can_manage_projects: true,
-    can_manage_policies: true,
-    created_at: '2026-02-01T09:00:00.000Z'
   }
 ];
 

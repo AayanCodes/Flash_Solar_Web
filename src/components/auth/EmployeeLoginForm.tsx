@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, User, Lock, ArrowRight, CheckCircle2, ShieldAlert } from 'lucide-react';
+import { X, User, Lock, ArrowRight, ShieldCheck, Eye, EyeOff } from 'lucide-react';
 import { db } from '../../services/db';
 
 interface EmployeeLoginFormProps {
@@ -15,8 +15,9 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
   onLoginSuccess,
   onOpenRegistration
 }) => {
-  const [email, setEmail] = useState('arun.verma@example.com');
-  const [password, setPassword] = useState('Employee@FSTP2026');
+  const [emailOrId, setEmailOrId] = useState('');
+  const [password, setPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -26,28 +27,32 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
     e.preventDefault();
     setError('');
 
-    if (!email) {
-      setError('Please provide your registered employee email or ID.');
+    const trimmedInput = emailOrId.trim();
+    if (!trimmedInput) {
+      setError('Please enter your official employee email address or Employee ID.');
+      return;
+    }
+
+    if (!password) {
+      setError('Please enter your employee account password.');
       return;
     }
 
     setLoading(true);
     setTimeout(() => {
-      const res = db.loginEmployee(email);
+      const res = db.loginEmployee(trimmedInput, password);
       setLoading(false);
       if (res.success) {
         onLoginSuccess();
         onClose();
+        // Reset form
+        setEmailOrId('');
+        setPassword('');
+        setShowPassword(false);
       } else {
-        setError(res.error || 'Failed to authenticate employee credentials.');
+        setError(res.error || 'Invalid credentials. Please verify your employee ID/email and password.');
       }
-    }, 350);
-  };
-
-  const handleQuickFill = (empEmail: string) => {
-    setEmail(empEmail);
-    setPassword('Employee@FSTP2026');
-    setError('');
+    }, 400);
   };
 
   return (
@@ -59,7 +64,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
         {/* Header */}
         <div className="p-6 bg-[#20252B] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-lg bg-[#E9A923] text-[#20252B] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-[#E9A923] text-[#20252B] flex items-center justify-center shadow-sm">
               <User className="w-5 h-5 stroke-[2.2]" />
             </div>
             <div>
@@ -73,135 +78,110 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-neutral-800 hover:bg-neutral-700 text-neutral-300 flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-neutral-300 flex items-center justify-center transition-colors"
           >
             <X className="w-4 h-4" />
           </button>
         </div>
 
-        {/* Security Notice */}
+        {/* Security Sub-banner */}
         <div className="px-6 py-2.5 bg-[#FFF9EB] border-b border-[#E9A923]/30 text-[11px] text-[#20252B] flex items-center gap-2">
-          <CheckCircle2 className="w-3.5 h-3.5 text-[#236B48] shrink-0" />
-          <span>Exclusively for confirmed employees of Flash Solar Technology Projects.</span>
+          <ShieldCheck className="w-3.5 h-3.5 text-[#236B48] shrink-0" />
+          <span className="font-medium">Confidential access for confirmed Flash Solar employees.</span>
         </div>
 
         {/* Form Body */}
         <div className="p-6 sm:p-8 space-y-6">
           {error && (
-            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg">
-              {error}
+            <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
+              <span className="w-1.5 h-1.5 rounded-full bg-red-600 mt-1.5 shrink-0" />
+              <span className="leading-relaxed">{error}</span>
             </div>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-4">
             <div>
-              <label className="block text-xs font-medium text-neutral-700 mb-1">
-                Employee Email or ID (e.g. FSTP-EMP-101)
+              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                Employee Email or ID
               </label>
-              <input
-                type="text"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="arun.verma@example.com"
-                className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-1 focus:ring-[#E9A923]"
-              />
+              <div className="relative">
+                <input
+                  type="text"
+                  required
+                  autoFocus
+                  autoComplete="username"
+                  value={emailOrId}
+                  onChange={(e) => setEmailOrId(e.target.value)}
+                  placeholder="e.g. employee@flashsolar.in or FSTP-EMP-101"
+                  className="w-full pl-3.5 pr-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all font-mono placeholder:font-sans"
+                />
+              </div>
+              <p className="text-[10px] text-neutral-400 mt-1">
+                Enter your company-issued email or employee badge ID.
+              </p>
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-1">
-                <label className="text-xs font-medium text-neutral-700">
-                  Password / PIN
+              <div className="flex items-center justify-between mb-1.5">
+                <label className="text-xs font-semibold text-neutral-700">
+                  Account Password
                 </label>
-                <span className="text-[11px] text-[#236B48] hover:underline cursor-pointer">
-                  Reset with HR?
+                <span className="text-[10px] text-[#236B48] font-medium hover:underline cursor-pointer">
+                  Forgot Password?
                 </span>
               </div>
-              <input
-                type="password"
-                required
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder="••••••••••••"
-                className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-1 focus:ring-[#E9A923]"
-              />
+              <div className="relative">
+                <input
+                  type={showPassword ? 'text' : 'password'}
+                  required
+                  autoComplete="current-password"
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Enter your secure password"
+                  className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all"
+                />
+                <button
+                  type="button"
+                  onClick={() => setShowPassword(!showPassword)}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 transition-colors p-0.5"
+                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                >
+                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                </button>
+              </div>
+              <p className="text-[10px] text-neutral-400 mt-1">
+                Passwords are case-sensitive and end-to-end encrypted.
+              </p>
             </div>
 
-            <button
-              type="submit"
-              disabled={loading}
-              className="w-full flex items-center justify-center gap-2 py-3 px-4 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-all"
-            >
-              {loading ? (
-                <span>Accessing Portal...</span>
-              ) : (
-                <>
-                  <span>Sign In to Employee Portal</span>
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </>
-              )}
-            </button>
+            <div className="pt-2">
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full flex items-center justify-center gap-2 py-3 px-4 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-xl shadow-md transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+              >
+                {loading ? (
+                  <span>Authenticating Employee...</span>
+                ) : (
+                  <>
+                    <span>Sign In to Employee Portal</span>
+                    <ArrowRight className="w-3.5 h-3.5" />
+                  </>
+                )}
+              </button>
+            </div>
           </form>
 
-          {/* Quick Demo Pre-fills for Testing */}
-          <div className="pt-4 border-t border-neutral-100">
-            <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block mb-2">
-              Select Verified Employee to Test Portal:
-            </span>
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => handleQuickFill('arun.verma@example.com')}
-                className="w-full text-left p-2.5 rounded-lg border border-neutral-200 hover:border-[#E9A923] hover:bg-[#FFF9EB] text-xs transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-semibold text-neutral-900">Arun Kumar Verma (FSTP-EMP-101)</div>
-                  <div className="text-neutral-500 text-[11px]">Solar Installation Technician · Cavendish 6MW Site</div>
-                </div>
-                <CheckCircle2 className="w-4 h-4 text-[#236B48]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickFill('neha.saxena@example.com')}
-                className="w-full text-left p-2.5 rounded-lg border border-neutral-200 hover:border-[#E9A923] hover:bg-[#FFF9EB] text-xs transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-semibold text-neutral-900">Neha Saxena (FSTP-EMP-102)</div>
-                  <div className="text-neutral-500 text-[11px]">Senior Solar Design Engineer · Gurugram Corporate</div>
-                </div>
-                <CheckCircle2 className="w-4 h-4 text-[#236B48]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickFill('gurpreet.gill@example.com')}
-                className="w-full text-left p-2.5 rounded-lg border border-neutral-200 hover:border-[#E9A923] hover:bg-[#FFF9EB] text-xs transition-colors flex items-center justify-between"
-              >
-                <div>
-                  <div className="font-semibold text-neutral-900">Gurpreet Singh Gill (FSTP-EMP-103)</div>
-                  <div className="text-neutral-500 text-[11px]">Site Operations Supervisor · Honda Cars 1.8MW Site</div>
-                </div>
-                <CheckCircle2 className="w-4 h-4 text-[#236B48]" />
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleQuickFill('rahul.sharma.solar@example.com')}
-                className="w-full text-left p-2.5 rounded-lg border border-dashed border-[#E9A923] hover:bg-[#FFF9EB] text-xs transition-colors flex items-center justify-between bg-amber-50/50"
-              >
-                <div>
-                  <div className="font-semibold text-amber-900">Rahul Sharma (Applicant: APP-2026-101)</div>
-                  <div className="text-neutral-600 text-[11px]">Electrical Engineer Candidate · Interview Scheduled</div>
-                </div>
-                <span className="text-[10px] font-bold uppercase tracking-wider text-[#E9A923] bg-white px-2 py-0.5 rounded border border-[#E9A923]/40">Tracking</span>
-              </button>
-            </div>
+          {/* Security Notice */}
+          <div className="pt-3 border-t border-neutral-100 text-center">
+            <p className="text-[11px] text-neutral-500 leading-relaxed">
+              Protected by Flash Solar Identity & Access Management. Unauthorized access attempts are logged with system origin.
+            </p>
           </div>
 
           {onOpenRegistration && (
-            <div className="pt-2 text-center text-xs text-neutral-600">
-              Not registered as an employee yet?{' '}
+            <div className="pt-1 text-center text-xs text-neutral-600">
+              New employee joining the company?{' '}
               <button
                 type="button"
                 onClick={() => {

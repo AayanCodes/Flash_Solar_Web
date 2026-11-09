@@ -97,28 +97,153 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
 
         </div>
 
+        {/* Company Owner & Executive Leadership Cards */}
+        {companyInfo.owners && companyInfo.owners.length > 0 && (
+          <div className="mb-16">
+            <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-8 gap-4">
+              <div>
+                <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#236B48] mb-2">
+                  <span>Executive Governance</span>
+                  <span aria-hidden="true">·</span>
+                  <span>Board of Directors</span>
+                </div>
+                <h3 className="text-2xl sm:text-3xl font-extrabold font-outfit text-[#20252B] tracking-tight">
+                  Company Owner & Leadership
+                </h3>
+                <p className="text-sm text-neutral-600 mt-1">
+                  Meet the visionary leadership and engineering architects driving industrial solar EPC excellence.
+                </p>
+              </div>
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-neutral-200 text-xs text-neutral-600 shrink-0">
+                <span className="w-2 h-2 rounded-full bg-[#236B48]" />
+                <span className="font-mono text-[11px]">CIN: {companyInfo.cin || 'U35105UP2024OPC212070'}</span>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+              {companyInfo.owners.map((owner) => (
+                <div
+                  key={owner.id}
+                  className="bg-white rounded-xl border border-neutral-200 hover:border-[#E9A923] p-6 shadow-sm hover:shadow-md transition-all flex flex-col justify-between group"
+                >
+                  <div className="space-y-4">
+                    {/* Header Avatar & Role Badge */}
+                    <div className="flex items-start justify-between">
+                      <div className="w-14 h-14 rounded-xl bg-gradient-to-br from-[#20252B] to-[#2c333c] text-white flex items-center justify-center font-outfit font-bold text-xl border-2 border-[#E9A923] shadow-sm">
+                        {owner.name.split(' ').map((n: string) => n[0]).slice(0, 2).join('')}
+                      </div>
+                      <span className="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-[#FFF9EB] text-[#20252B] border border-[#E9A923]/40">
+                        {owner.badge || 'Executive'}
+                      </span>
+                    </div>
+
+                    {/* Name & Title */}
+                    <div>
+                      <h4 className="font-outfit font-bold text-lg text-[#20252B] group-hover:text-[#E9A923] transition-colors">
+                        {owner.name}
+                      </h4>
+                      <p className="text-xs font-semibold text-[#236B48] mt-0.5">
+                        {owner.role}
+                      </p>
+                      <p className="text-[11px] text-neutral-500">
+                        {owner.title}
+                      </p>
+                    </div>
+
+                    {/* Bio */}
+                    <p className="text-xs text-neutral-600 leading-relaxed border-t border-neutral-100 pt-3">
+                      {owner.bio}
+                    </p>
+                  </div>
+
+                  {/* Contact Info & Actions */}
+                  <div className="pt-4 border-t border-neutral-100 mt-4 space-y-2 text-xs">
+                    <div className="text-[11px] text-neutral-500">
+                      <span>Location: </span>
+                      <strong className="text-neutral-700">{owner.location}</strong>
+                    </div>
+
+                    <div className="flex flex-col gap-1.5 pt-1">
+                      <a
+                        href={`mailto:${owner.email}`}
+                        className="inline-flex items-center gap-1.5 text-neutral-600 hover:text-[#20252B] text-[11px] font-medium"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#E9A923]" />
+                        <span>{owner.email}</span>
+                      </a>
+                      <a
+                        href={`tel:${owner.phone}`}
+                        className="inline-flex items-center gap-1.5 text-neutral-600 hover:text-[#20252B] text-[11px] font-mono"
+                      >
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#236B48]" />
+                        <span>{owner.phone}</span>
+                      </a>
+                    </div>
+
+                    {/* Direct Chat / Social */}
+                    <div className="pt-2 flex items-center gap-2">
+                      {owner.whatsapp && (
+                        <a
+                          href={owner.whatsapp}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 py-1.5 px-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 text-center rounded text-[11px] font-semibold transition-colors"
+                        >
+                          WhatsApp Direct
+                        </a>
+                      )}
+                      {owner.linkedin && (
+                        <a
+                          href={owner.linkedin}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex-1 py-1.5 px-2 bg-neutral-100 text-neutral-700 hover:bg-neutral-200 text-center rounded text-[11px] font-semibold transition-colors"
+                        >
+                          LinkedIn
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         {/* Corporate Trust Banner */}
-        <div className="p-6 sm:p-8 bg-white rounded-xl border border-neutral-200 shadow-sm flex flex-col md:flex-row items-center justify-between gap-6">
-          <div className="space-y-1">
-            <div className="text-xs font-semibold uppercase tracking-wider text-neutral-500">
-              Corporate Governance
+        <div className="p-6 sm:p-8 bg-white rounded-xl border border-neutral-200 shadow-sm flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+          <div className="space-y-1 max-w-xl">
+            <div className="text-xs font-semibold uppercase tracking-wider text-[#236B48]">
+              Statutory Incorporation & Corporate Governance
             </div>
             <div className="font-outfit font-bold text-lg text-[#20252B]">
               {companyInfo.company_name}
             </div>
-            <div className="text-xs text-neutral-600">
-              CIN / Legal Status: {companyInfo.legal_status} · Operating across {companyInfo.states_operational} Indian States
+            <div className="text-xs text-neutral-600 space-y-1">
+              <div>
+                <strong>CIN:</strong> {companyInfo.cin || 'U35105UP2024OPC212070'} · <strong>Registration:</strong> {companyInfo.roc || 'RoC Kanpur, Uttar Pradesh'}
+              </div>
+              <div className="text-[11px] text-neutral-500">
+                Operating across {companyInfo.states_operational} Indian States · High-Voltage CEIG Certified EPC
+              </div>
             </div>
           </div>
-          <div className="flex items-center gap-6 text-sm shrink-0">
-            <div className="text-right">
-              <span className="block text-xs text-neutral-500">Corporate Office</span>
-              <span className="font-medium text-[#20252B] text-xs">Sector 44, Gurugram</span>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs shrink-0 w-full lg:w-auto border-t lg:border-t-0 pt-4 lg:pt-0 border-neutral-200">
+            <div className="p-3 bg-neutral-50 rounded-lg">
+              <span className="block text-[11px] text-neutral-500 font-medium">Registered Office</span>
+              <span className="font-semibold text-[#20252B] text-xs block mt-0.5">Najibabad, Bijnor (U.P.)</span>
+              <span className="text-[10px] text-neutral-400 block mt-0.5">PIN: 246763</span>
             </div>
-            <div className="h-8 w-px bg-neutral-200" />
-            <div className="text-right">
-              <span className="block text-xs text-neutral-500">Registered Office</span>
-              <span className="font-medium text-[#20252B] text-xs">Sector 58, Faridabad</span>
+            <div className="p-3 bg-neutral-50 rounded-lg">
+              <span className="block text-[11px] text-neutral-500 font-medium">Corporate Office</span>
+              <span className="font-semibold text-[#20252B] text-xs block mt-0.5">Sector 44, Gurugram</span>
+              <span className="text-[10px] text-neutral-400 block mt-0.5">Haryana - 122003</span>
+            </div>
+            <div className="p-3 bg-neutral-50 rounded-lg">
+              <span className="block text-[11px] text-neutral-500 font-medium">Industrial Works</span>
+              <span className="font-semibold text-[#20252B] text-xs block mt-0.5">Sector 58, Faridabad</span>
+              <span className="text-[10px] text-neutral-400 block mt-0.5">Haryana - 121004</span>
             </div>
           </div>
         </div>

@@ -80,6 +80,8 @@ import {
 } from '../../types';
 import { EnrolmentModal } from './EnrolmentModal';
 import { WebsiteManager } from './WebsiteManager';
+import { EditEmployeeModal } from './EditEmployeeModal';
+import { DeleteEmployeeModal } from './DeleteEmployeeModal';
 
 interface ManagerERPProps {
   session: UserSession;
@@ -170,6 +172,8 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
   // Modals & Selections
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeDetails | null>(null);
+  const [editingEmployee, setEditingEmployee] = useState<EmployeeDetails | null>(null);
+  const [deletingEmployee, setDeletingEmployee] = useState<EmployeeDetails | null>(null);
   const [selectedApplication, setSelectedApplication] = useState<JobApplication | null>(null);
   const [enrollingApp, setEnrollingApp] = useState<JobApplication | null>(null);
   const [schedulingInterviewApp, setSchedulingInterviewApp] = useState<JobApplication | null>(null);
@@ -816,33 +820,35 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                                   {emp.employment_status}
                                 </span>
                               </td>
-                              <td className="px-4 py-3 text-right space-x-2">
-                                <button
-                                  onClick={() => setSelectedEmployee(emp)}
-                                  className="text-xs font-semibold text-[#E9A923] hover:underline"
-                                >
-                                  View Dossier
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    if (confirm(`Archive employee ${emp.full_name} (${emp.employee_id})?`)) {
-                                      db.archiveEmployee(emp.id, 'Manager archive');
-                                    }
-                                  }}
-                                  className="text-xs text-neutral-500 hover:text-amber-700"
-                                >
-                                  Archive
-                                </button>
-                                <button
-                                  onClick={() => {
-                                    if (confirm(`Permanently delete employee ${emp.employee_id}?`)) {
-                                      db.deleteEmployee(emp.id);
-                                    }
-                                  }}
-                                  className="text-xs text-red-600 hover:underline"
-                                >
-                                  Delete
-                                </button>
+                              <td className="px-4 py-3 text-right">
+                                <div className="inline-flex items-center gap-1.5 justify-end">
+                                  <button
+                                    onClick={() => setEditingEmployee(emp)}
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-md transition-colors"
+                                    title="Edit employee details"
+                                  >
+                                    <Edit2 className="w-3 h-3" />
+                                    <span>Edit</span>
+                                  </button>
+
+                                  <button
+                                    onClick={() => setSelectedEmployee(emp)}
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2.5 py-1 rounded-md transition-colors"
+                                    title="View full dossier"
+                                  >
+                                    <Eye className="w-3 h-3" />
+                                    <span>View</span>
+                                  </button>
+
+                                  <button
+                                    onClick={() => setDeletingEmployee(emp)}
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 bg-red-50 hover:bg-red-100 px-2 py-1 rounded-md transition-colors"
+                                    title="Delete or Archive employee"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                    <span>Delete</span>
+                                  </button>
+                                </div>
                               </td>
                             </tr>
                           ))}
@@ -871,7 +877,23 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                           <span className="font-mono font-bold text-[#20252B] bg-white px-2 py-0.5 rounded border border-neutral-200">
                             {emp.employee_id}
                           </span>
-                          <span className="font-semibold text-neutral-900">{emp.full_name}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="font-semibold text-neutral-900">{emp.full_name}</span>
+                            <button
+                              onClick={() => setEditingEmployee(emp)}
+                              className="p-1 text-amber-700 hover:text-amber-900 bg-amber-100 hover:bg-amber-200 rounded transition-colors"
+                              title="Edit personal details"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                            </button>
+                            <button
+                              onClick={() => setDeletingEmployee(emp)}
+                              className="p-1 text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 rounded transition-colors"
+                              title="Delete employee"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
                         </div>
                         <div className="grid grid-cols-2 gap-2 text-neutral-600">
                           <div>Father: <strong>{emp.father_name}</strong></div>
@@ -1722,10 +1744,36 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               <p className="text-neutral-600 bg-neutral-50 p-2.5 rounded">{selectedEmployee.permanent_address}</p>
             </div>
 
-            <div className="pt-3 border-t border-neutral-100 flex justify-end">
+            <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => {
+                    const emp = selectedEmployee;
+                    setSelectedEmployee(null);
+                    setEditingEmployee(emp);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 rounded-lg transition-colors"
+                >
+                  <Edit2 className="w-3.5 h-3.5" />
+                  <span>Edit Profile</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    const emp = selectedEmployee;
+                    setSelectedEmployee(null);
+                    setDeletingEmployee(emp);
+                  }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                  <span>Delete Record</span>
+                </button>
+              </div>
+
               <button
                 onClick={() => setSelectedEmployee(null)}
-                className="px-4 py-2 text-xs font-semibold text-neutral-600"
+                className="px-4 py-1.5 text-xs font-semibold text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-lg"
               >
                 Close Dossier
               </button>
@@ -1921,6 +1969,51 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
             </div>
           </div>
         </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL: Edit & Update Employee Details Modal */}
+      {/* ======================================================== */}
+      {editingEmployee && (
+        <EditEmployeeModal
+          employee={editingEmployee}
+          isOpen={true}
+          onClose={() => setEditingEmployee(null)}
+          onSave={(updatedData) => {
+            const updated = db.updateEmployee(editingEmployee.id, updatedData);
+            if (updated) {
+              showToast(`Employee ${editingEmployee.employee_id} (${updated.full_name}) updated successfully!`);
+            }
+            setEditingEmployee(null);
+          }}
+          departments={departments}
+          designations={designations}
+        />
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL: Delete & Archive Employee Confirmation Modal */}
+      {/* ======================================================== */}
+      {deletingEmployee && (
+        <DeleteEmployeeModal
+          employee={deletingEmployee}
+          isOpen={true}
+          onClose={() => setDeletingEmployee(null)}
+          onArchive={(id) => {
+            const empName = deletingEmployee.full_name;
+            const empId = deletingEmployee.employee_id;
+            db.archiveEmployee(id, 'Manager archival action');
+            showToast(`Employee ${empId} (${empName}) has been archived.`);
+            setDeletingEmployee(null);
+          }}
+          onDelete={(id) => {
+            const empName = deletingEmployee.full_name;
+            const empId = deletingEmployee.employee_id;
+            db.deleteEmployee(id);
+            showToast(`Employee ${empId} (${empName}) permanently deleted.`);
+            setDeletingEmployee(null);
+          }}
+        />
       )}
 
       {/* Toast Notification Banner */}

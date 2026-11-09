@@ -1,0 +1,506 @@
+import React, { useState } from 'react';
+import { X, Save, User, Building2, MapPin, CreditCard, ShieldCheck, AlertCircle } from 'lucide-react';
+import { EmployeeDetails, Department, Designation, EmploymentStatus } from '../../types';
+
+interface EditEmployeeModalProps {
+  employee: EmployeeDetails;
+  isOpen: boolean;
+  onClose: () => void;
+  onSave: (updatedData: Partial<EmployeeDetails>) => void;
+  departments: Department[];
+  designations: Designation[];
+}
+
+export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
+  employee,
+  isOpen,
+  onClose,
+  onSave,
+  departments,
+  designations
+}) => {
+  const [activeTab, setActiveTab] = useState<'personal' | 'employment' | 'contact' | 'bank'>('personal');
+
+  const [formData, setFormData] = useState<Partial<EmployeeDetails>>({
+    full_name: employee.full_name || '',
+    email: employee.email || '',
+    phone: employee.phone || '',
+    father_name: employee.father_name || '',
+    dob: employee.dob || '',
+    gender: employee.gender || 'Male',
+    marital_status: employee.marital_status || 'Single',
+    blood_group: employee.blood_group || '',
+
+    emergency_contact_name: employee.emergency_contact_name || '',
+    emergency_contact_phone: employee.emergency_contact_phone || '',
+    current_address: employee.current_address || '',
+    permanent_address: employee.permanent_address || '',
+
+    department_id: employee.department_id || (departments[0]?.name || 'EPC Solar Projects Engineering'),
+    designation_id: employee.designation_id || 'Senior Solar Engineer',
+    reporting_manager: employee.reporting_manager || '',
+    employment_status: employee.employment_status || 'Active',
+    work_location: employee.work_location || 'HQ - Sector 58 Faridabad',
+    joining_date: employee.joining_date || '',
+    probation_period_months: employee.probation_period_months || 6,
+    current_gross_salary: employee.current_gross_salary || 45000,
+
+    bank_name: employee.bank_name || '',
+    bank_account_number: employee.bank_account_number || '',
+    ifsc_code: employee.ifsc_code || '',
+    pan_number: employee.pan_number || '',
+    pf_uan_number: employee.pf_uan_number || '',
+    esi_number: employee.esi_number || ''
+  });
+
+  if (!isOpen) return null;
+
+  const handleChange = (field: keyof EmployeeDetails, value: any) => {
+    setFormData(prev => ({ ...prev, [field]: value }));
+  };
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    onSave(formData);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-6 border border-neutral-200 shadow-2xl max-h-[90vh] flex flex-col justify-between">
+        
+        {/* Header */}
+        <div className="flex items-center justify-between pb-4 border-b border-neutral-100 shrink-0">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="font-mono text-xs font-bold text-[#20252B] bg-[#FFF9EB] px-2.5 py-0.5 rounded border border-[#E9A923]/40">
+                {employee.employee_id}
+              </span>
+              <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">
+                Edit & Update Mode
+              </span>
+            </div>
+            <h3 className="font-outfit font-bold text-xl text-[#20252B] mt-1">
+              Edit Profile: {employee.full_name}
+            </h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 rounded-lg transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Tab Selection */}
+        <div className="flex border-b border-neutral-200 gap-2 shrink-0 overflow-x-auto text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => setActiveTab('personal')}
+            className={`flex items-center gap-1.5 pb-2.5 px-3 border-b-2 transition-colors whitespace-nowrap ${
+              activeTab === 'personal'
+                ? 'border-[#E9A923] text-[#20252B] font-bold'
+                : 'border-transparent text-neutral-500 hover:text-neutral-900'
+            }`}
+          >
+            <User className="w-4 h-4 text-[#E9A923]" />
+            <span>1. Personal Info</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('employment')}
+            className={`flex items-center gap-1.5 pb-2.5 px-3 border-b-2 transition-colors whitespace-nowrap ${
+              activeTab === 'employment'
+                ? 'border-[#E9A923] text-[#20252B] font-bold'
+                : 'border-transparent text-neutral-500 hover:text-neutral-900'
+            }`}
+          >
+            <Building2 className="w-4 h-4 text-[#E9A923]" />
+            <span>2. Role & Salary</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('contact')}
+            className={`flex items-center gap-1.5 pb-2.5 px-3 border-b-2 transition-colors whitespace-nowrap ${
+              activeTab === 'contact'
+                ? 'border-[#E9A923] text-[#20252B] font-bold'
+                : 'border-transparent text-neutral-500 hover:text-neutral-900'
+            }`}
+          >
+            <MapPin className="w-4 h-4 text-[#E9A923]" />
+            <span>3. Contact & Address</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setActiveTab('bank')}
+            className={`flex items-center gap-1.5 pb-2.5 px-3 border-b-2 transition-colors whitespace-nowrap ${
+              activeTab === 'bank'
+                ? 'border-[#E9A923] text-[#20252B] font-bold'
+                : 'border-transparent text-neutral-500 hover:text-neutral-900'
+            }`}
+          >
+            <CreditCard className="w-4 h-4 text-[#E9A923]" />
+            <span>4. Bank & Statutory</span>
+          </button>
+        </div>
+
+        {/* Form Content */}
+        <form id="edit-employee-form" onSubmit={handleSubmit} className="overflow-y-auto space-y-4 text-xs pr-1 flex-1">
+          
+          {/* TAB 1: PERSONAL INFO */}
+          {activeTab === 'personal' && (
+            <div className="space-y-4">
+              <div>
+                <label className="block font-semibold text-neutral-800 mb-1">Full Employee Name *</label>
+                <input
+                  type="text"
+                  required
+                  value={formData.full_name}
+                  onChange={(e) => handleChange('full_name', e.target.value)}
+                  className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                  placeholder="e.g. Alok Verma"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Father's Name *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.father_name}
+                    onChange={(e) => handleChange('father_name', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="Father Name"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Date of Birth *</label>
+                  <input
+                    type="date"
+                    required
+                    value={formData.dob}
+                    onChange={(e) => handleChange('dob', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Gender</label>
+                  <select
+                    value={formData.gender}
+                    onChange={(e) => handleChange('gender', e.target.value as any)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none bg-white"
+                  >
+                    <option value="Male">Male</option>
+                    <option value="Female">Female</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Marital Status</label>
+                  <select
+                    value={formData.marital_status}
+                    onChange={(e) => handleChange('marital_status', e.target.value as any)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none bg-white"
+                  >
+                    <option value="Single">Single</option>
+                    <option value="Married">Married</option>
+                    <option value="Divorced">Divorced</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Blood Group</label>
+                  <input
+                    type="text"
+                    value={formData.blood_group}
+                    onChange={(e) => handleChange('blood_group', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="e.g. O+, B+"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 2: EMPLOYMENT & ROLE */}
+          {activeTab === 'employment' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Department *</label>
+                  <select
+                    value={formData.department_id}
+                    onChange={(e) => handleChange('department_id', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none bg-white"
+                  >
+                    {departments.map(d => (
+                      <option key={d.id} value={d.name}>{d.name} ({d.code})</option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Designation Title *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.designation_id}
+                    onChange={(e) => handleChange('designation_id', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="e.g. Senior Solar Site Engineer"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Employment Status *</label>
+                  <select
+                    value={formData.employment_status}
+                    onChange={(e) => handleChange('employment_status', e.target.value as EmploymentStatus)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none bg-white"
+                  >
+                    <option value="Active">Active</option>
+                    <option value="On Probation">On Probation</option>
+                    <option value="Notice Period">Notice Period</option>
+                    <option value="Archived">Archived</option>
+                    <option value="Exited">Exited</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Primary Work Location *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.work_location}
+                    onChange={(e) => handleChange('work_location', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="e.g. HQ - Faridabad / Cavendish 6MW Site"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Joining Date *</label>
+                  <input
+                    type="date"
+                    required
+                    value={formData.joining_date}
+                    onChange={(e) => handleChange('joining_date', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Reporting Manager</label>
+                  <input
+                    type="text"
+                    value={formData.reporting_manager}
+                    onChange={(e) => handleChange('reporting_manager', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="Manager Name"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Current Gross Salary (₹)</label>
+                  <input
+                    type="number"
+                    value={formData.current_gross_salary}
+                    onChange={(e) => handleChange('current_gross_salary', parseFloat(e.target.value) || 0)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none font-semibold text-emerald-800"
+                    placeholder="45000"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* TAB 3: CONTACT & ADDRESS */}
+          {activeTab === 'contact' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Email Address *</label>
+                  <input
+                    type="email"
+                    required
+                    value={formData.email}
+                    onChange={(e) => handleChange('email', e.target.value.toLowerCase())}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="employee@flashsolar.in"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Phone Number *</label>
+                  <input
+                    type="text"
+                    required
+                    value={formData.phone}
+                    onChange={(e) => handleChange('phone', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="+91 98765 43210"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Emergency Contact Person</label>
+                  <input
+                    type="text"
+                    value={formData.emergency_contact_name}
+                    onChange={(e) => handleChange('emergency_contact_name', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="e.g. Ramesh Verma (Father)"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Emergency Phone Number</label>
+                  <input
+                    type="text"
+                    value={formData.emergency_contact_phone}
+                    onChange={(e) => handleChange('emergency_contact_phone', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="+91 98111 22233"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-neutral-800 mb-1">Current Address</label>
+                <textarea
+                  rows={2}
+                  value={formData.current_address}
+                  onChange={(e) => handleChange('current_address', e.target.value)}
+                  className="w-full px-3.5 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                  placeholder="Local residential address..."
+                />
+              </div>
+
+              <div>
+                <label className="block font-semibold text-neutral-800 mb-1">Permanent Hometown Address</label>
+                <textarea
+                  rows={2}
+                  value={formData.permanent_address}
+                  onChange={(e) => handleChange('permanent_address', e.target.value)}
+                  className="w-full px-3.5 py-2 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                  placeholder="Permanent village / town address..."
+                />
+              </div>
+            </div>
+          )}
+
+          {/* TAB 4: BANK & STATUTORY */}
+          {activeTab === 'bank' && (
+            <div className="space-y-4">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Bank Name</label>
+                  <input
+                    type="text"
+                    value={formData.bank_name}
+                    onChange={(e) => handleChange('bank_name', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                    placeholder="e.g. State Bank of India"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">Account Number</label>
+                  <input
+                    type="text"
+                    value={formData.bank_account_number}
+                    onChange={(e) => handleChange('bank_account_number', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none font-mono"
+                    placeholder="30981234567"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">IFSC Code</label>
+                  <input
+                    type="text"
+                    value={formData.ifsc_code}
+                    onChange={(e) => handleChange('ifsc_code', e.target.value.toUpperCase())}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none font-mono"
+                    placeholder="SBIN0001234"
+                  />
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">PAN Number</label>
+                  <input
+                    type="text"
+                    value={formData.pan_number}
+                    onChange={(e) => handleChange('pan_number', e.target.value.toUpperCase())}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none font-mono"
+                    placeholder="ABCDE1234F"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">PF UAN Number</label>
+                  <input
+                    type="text"
+                    value={formData.pf_uan_number}
+                    onChange={(e) => handleChange('pf_uan_number', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none font-mono"
+                    placeholder="100918273645"
+                  />
+                </div>
+
+                <div>
+                  <label className="block font-semibold text-neutral-800 mb-1">ESI Insurance No.</label>
+                  <input
+                    type="text"
+                    value={formData.esi_number}
+                    onChange={(e) => handleChange('esi_number', e.target.value)}
+                    className="w-full px-3.5 py-2.5 border border-neutral-300 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none font-mono"
+                    placeholder="1234567890"
+                  />
+                </div>
+              </div>
+            </div>
+          )}
+
+        </form>
+
+        {/* Footer */}
+        <div className="pt-4 border-t border-neutral-100 flex items-center justify-between shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-4 py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 bg-neutral-100 hover:bg-neutral-200 rounded-lg transition-colors"
+          >
+            Cancel
+          </button>
+
+          <button
+            type="submit"
+            form="edit-employee-form"
+            className="inline-flex items-center gap-2 px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-colors"
+          >
+            <Save className="w-4 h-4 text-[#20252B]" />
+            <span>Save & Update Profile</span>
+          </button>
+        </div>
+
+      </div>
+    </div>
+  );
+};

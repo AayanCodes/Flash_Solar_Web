@@ -430,6 +430,41 @@ export interface CompanyPolicy {
   is_active: boolean;
 }
 
+export interface ExecutiveLeader {
+  id: string;
+  name: string;
+  designation: string;
+  specialty: string;
+  experience: string;
+  phone: string;
+  email: string;
+  image_url: string;
+  role: UserRole;
+}
+
+export interface CompanyOwner {
+  id: string;
+  name: string;
+  role: string;
+  title: string;
+  badge?: string;
+  bio: string;
+  location: string;
+  email: string;
+  phone: string;
+  whatsapp?: string;
+  linkedin?: string;
+}
+
+export interface CompanySocialLinks {
+  linkedin?: string;
+  facebook?: string;
+  twitter?: string;
+  youtube?: string;
+  whatsapp?: string;
+  instagram?: string;
+}
+
 export interface CompanyInformation {
   id: string;
   company_name: string;
@@ -441,11 +476,19 @@ export interface CompanyInformation {
   primary_email: string;
   careers_email: string;
   primary_phone: string;
+  mobile_phone?: string;
+  cin?: string;
+  roc?: string;
   directors: string[];
+  owners?: CompanyOwner[];
+  social_links?: CompanySocialLinks;
   total_installed_capacity: string;
   total_projects_count: number;
   states_operational: number;
   safety_record_hours: string;
+  managing_director?: string;
+  system_admin?: string;
+  lead_engineer?: string;
 }
 
 export interface Announcement {

@@ -30,7 +30,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
               <span className="w-2 h-2 rounded-full bg-[#236B48]" />
               <span>{heroContent?.kicker || 'Turnkey Industrial Solar EPC Partner'}</span>
               <span className="text-neutral-300">|</span>
-              <span className="text-neutral-600 font-normal">{heroContent?.kicker_locations || 'Haryana · Rajasthan · Uttarakhand'}</span>
+              <span className="text-neutral-600 font-normal">{heroContent?.kicker_locations || 'Uttar Pradesh · Haryana · Rajasthan · Uttarakhand'}</span>
             </div>
 
             {/* Headline */}

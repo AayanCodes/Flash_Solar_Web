@@ -1,258 +1,241 @@
 import React, { useState } from 'react';
-import { Mail, Phone, MapPin, Send, CheckCircle2, Clock } from 'lucide-react';
+import { Mail, Phone, MapPin, Send, CheckCircle2, MessageCircle, ExternalLink, Linkedin, Facebook, Sun, ArrowRight } from 'lucide-react';
 import { CompanyInformation } from '../../types';
+import { FreeQuoteModal } from './FreeQuoteModal';
 
 interface ContactSectionProps {
   companyInfo: CompanyInformation;
+  onRequestQuote?: () => void;
 }
 
-export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo }) => {
-  const [formData, setFormData] = useState({
-    fullName: '',
-    company: '',
-    email: '',
-    phone: '',
-    projectCapacity: '',
-    message: ''
-  });
+export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onRequestQuote }) => {
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
 
-  const [submitted, setSubmitted] = useState(false);
-  const [loading, setLoading] = useState(false);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!formData.fullName || !formData.email || !formData.phone) return;
-
-    setLoading(true);
-    setTimeout(() => {
-      setLoading(false);
-      setSubmitted(true);
-    }, 600);
+  const handleOpenQuote = () => {
+    if (onRequestQuote) {
+      onRequestQuote();
+    } else {
+      setQuoteModalOpen(true);
+    }
   };
 
+  const whatsappUrl = `https://wa.me/919548833701?text=Hello%20Flash%20Solar%20Team%2C%20I%20would%20like%20to%20inquire%20about%20an%20industrial%20solar%20EPC%20solution.`;
+
   return (
-    <section id="contact" className="py-20 bg-[#FFF9EB]/60 border-b border-neutral-200">
+    <section id="contact" className="py-20 sm:py-24 bg-white border-b border-neutral-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-          
-          {/* Left Column: Office Details */}
-          <div className="lg:col-span-5 space-y-8">
-            <div>
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#236B48] mb-2">
-                <span>Direct Inquiries</span>
-                <span aria-hidden="true">·</span>
-                <span>Commercial EPC</span>
+        {/* Main Architectural Solar Grid Card (Themed in Flash Solar Dark Industrial Gold & Charcoal) */}
+        <div 
+          className="relative rounded-3xl overflow-hidden p-8 sm:p-12 lg:p-14 shadow-2xl border border-[#E9A923]/30"
+          style={{
+            backgroundColor: '#20252B',
+            backgroundImage: `
+              linear-gradient(to right, rgba(233, 169, 35, 0.08) 1px, transparent 1px),
+              linear-gradient(to bottom, rgba(233, 169, 35, 0.08) 1px, transparent 1px)
+            `,
+            backgroundSize: '32px 32px'
+          }}
+        >
+          {/* Subtle Ambient Sunlight Glow */}
+          <div className="absolute -top-24 -right-24 w-96 h-96 bg-[#E9A923]/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-24 -left-24 w-96 h-96 bg-[#236B48]/15 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="relative grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center">
+            
+            {/* Left Column: Headlines & Official Corporate Contact */}
+            <div className="lg:col-span-7 space-y-6">
+              
+              {/* Badge */}
+              <div>
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E9A923] text-[#20252B] font-bold text-xs shadow-sm uppercase tracking-wider">
+                  <Sun className="w-3.5 h-3.5 stroke-[2.5]" />
+                  <span>Get in Touch</span>
+                </span>
               </div>
-              <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-[#20252B] tracking-tight">
-                Let's Discuss Your Industrial Solar Project
+
+              {/* Headline */}
+              <h2 className="text-3xl sm:text-4xl lg:text-5xl font-extrabold font-outfit text-white tracking-tight leading-[1.12]">
+                Let's power your <br />
+                <span className="text-[#E9A923]">next industrial project.</span>
               </h2>
-              <p className="mt-3 text-base text-neutral-600 leading-relaxed">
-                Connect directly with our senior engineering and business development team for a complimentary rooftop structural feasibility review or DPR consultation.
-              </p>
-            </div>
 
-            <div className="space-y-6 pt-4 border-t border-neutral-200 text-sm">
-              <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-lg bg-white border border-neutral-200 text-[#E9A923] shrink-0">
-                  <MapPin className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-outfit font-bold text-[#20252B]">Registered Office</h4>
-                  <p className="text-xs text-neutral-600 mt-1">{companyInfo.registered_office}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-lg bg-white border border-neutral-200 text-[#E9A923] shrink-0">
-                  <MapPin className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-outfit font-bold text-[#20252B]">Corporate Office</h4>
-                  <p className="text-xs text-neutral-600 mt-1">{companyInfo.corporate_office}</p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-lg bg-white border border-neutral-200 text-[#E9A923] shrink-0">
-                  <Mail className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-outfit font-bold text-[#20252B]">Email Inquiries</h4>
-                  <p className="text-xs text-neutral-600 mt-1">
-                    Turnkey EPC: <a href={`mailto:${companyInfo.primary_email}`} className="text-[#20252B] font-medium hover:underline">{companyInfo.primary_email}</a>
-                  </p>
-                  <p className="text-xs text-neutral-600">
-                    Careers & HR: <a href={`mailto:${companyInfo.careers_email}`} className="text-[#20252B] font-medium hover:underline">{companyInfo.careers_email}</a>
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex items-start gap-3">
-                <div className="p-2.5 rounded-lg bg-white border border-neutral-200 text-[#E9A923] shrink-0">
-                  <Phone className="w-5 h-5" />
-                </div>
-                <div>
-                  <h4 className="font-outfit font-bold text-[#20252B]">Direct Desk</h4>
-                  <p className="text-xs text-neutral-600 mt-1 font-mono">{companyInfo.primary_phone}</p>
-                  <p className="text-[11px] text-neutral-400">Monday to Saturday: 09:00 - 18:30 IST</p>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* Right Column: Contact & Project Audit Form */}
-          <div className="lg:col-span-7">
-            <div className="bg-white rounded-2xl border border-neutral-200 p-8 sm:p-10 shadow-sm">
-              <h3 className="font-outfit font-bold text-2xl text-[#20252B] mb-2">
-                Request Technical Proposal
-              </h3>
-              <p className="text-xs text-neutral-500 mb-6">
-                Receive customized PVsyst generation calculations and commercial payback estimates within 48 hours.
+              {/* Subtitle */}
+              <p className="text-sm sm:text-base text-neutral-300 max-w-lg leading-relaxed">
+                Talk to our senior engineering desk for a complimentary industrial rooftop structural survey, PVsyst DPR, or a turnkey quote for your facility.
               </p>
 
-              {submitted ? (
-                <div className="p-6 bg-emerald-50 border border-emerald-200 rounded-xl text-center space-y-3">
-                  <div className="w-12 h-12 mx-auto rounded-full bg-emerald-100 text-[#236B48] flex items-center justify-center">
-                    <CheckCircle2 className="w-6 h-6" />
+              {/* Contact Items (with Solar Gold squircle icons) */}
+              <div className="space-y-4 pt-2">
+                
+                {/* 1. Registered Office */}
+                <div className="flex items-start gap-4">
+                  <div className="w-11 h-11 rounded-2xl bg-[#E9A923] text-[#20252B] flex items-center justify-center shrink-0 shadow-md">
+                    <MapPin className="w-5 h-5 stroke-[2.2]" />
                   </div>
-                  <h4 className="font-outfit font-bold text-lg text-emerald-950">
-                    Inquiry Received Successfully
-                  </h4>
-                  <p className="text-xs text-emerald-800 max-w-md mx-auto">
-                    Thank you, {formData.fullName}. A senior Solar EPC Solutions Engineer will review your facility requirements and contact you at {formData.phone || formData.email}.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setSubmitted(false);
-                      setFormData({
-                        fullName: '',
-                        company: '',
-                        email: '',
-                        phone: '',
-                        projectCapacity: '',
-                        message: ''
-                      });
-                    }}
-                    className="mt-3 px-4 py-2 text-xs font-semibold text-emerald-900 bg-white border border-emerald-300 rounded-lg hover:bg-emerald-100"
-                  >
-                    Submit Another Inquiry
-                  </button>
-                </div>
-              ) : (
-                <form onSubmit={handleSubmit} className="space-y-4">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-neutral-700 mb-1">
-                        Full Name *
-                      </label>
-                      <input
-                        type="text"
-                        required
-                        value={formData.fullName}
-                        onChange={(e) => setFormData({ ...formData, fullName: e.target.value })}
-                        placeholder="e.g. Rajiv Malhotra"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-1 focus:ring-[#E9A923]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-neutral-700 mb-1">
-                        Company / Industrial Facility
-                      </label>
-                      <input
-                        type="text"
-                        value={formData.company}
-                        onChange={(e) => setFormData({ ...formData, company: e.target.value })}
-                        placeholder="e.g. Auto Ancillaries Ltd."
-                        className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-1 focus:ring-[#E9A923]"
-                      />
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="block text-xs font-medium text-neutral-700 mb-1">
-                        Email Address *
-                      </label>
-                      <input
-                        type="email"
-                        required
-                        value={formData.email}
-                        onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                        placeholder="corporate@company.com"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-1 focus:ring-[#E9A923]"
-                      />
-                    </div>
-
-                    <div>
-                      <label className="block text-xs font-medium text-neutral-700 mb-1">
-                        Contact Phone *
-                      </label>
-                      <input
-                        type="tel"
-                        required
-                        value={formData.phone}
-                        onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
-                        placeholder="+91 98XXX XXXXX"
-                        className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-1 focus:ring-[#E9A923]"
-                      />
-                    </div>
-                  </div>
-
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1">
-                      Estimated Solar Project Capacity / Type
-                    </label>
-                    <select
-                      value={formData.projectCapacity}
-                      onChange={(e) => setFormData({ ...formData, projectCapacity: e.target.value })}
-                      className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-1 focus:ring-[#E9A923] bg-white"
+                    <h4 className="font-outfit font-bold text-sm text-white">
+                      Registered Office & Works
+                    </h4>
+                    <p className="text-xs text-neutral-300 leading-snug mt-0.5">
+                      {companyInfo.registered_office || 'Jagdishpur Urf Bajopur, Najibabad, Bijnor 246763, Uttar Pradesh, India'}
+                    </p>
+                  </div>
+                </div>
+
+                {/* 2. Direct Phone */}
+                <div className="flex items-start gap-4">
+                  <div className="w-11 h-11 rounded-2xl bg-[#E9A923] text-[#20252B] flex items-center justify-center shrink-0 shadow-md">
+                    <Phone className="w-5 h-5 stroke-[2.2]" />
+                  </div>
+                  <div>
+                    <a 
+                      href={`tel:${(companyInfo.primary_phone || '+91-9548833701').replace(/\s+/g, '')}`}
+                      className="font-outfit font-bold text-sm text-white hover:text-[#E9A923] transition-colors font-mono"
                     >
-                      <option value="">Select Estimated Capacity...</option>
-                      <option value="100 kWp - 500 kWp (Factory Rooftop)">100 kWp - 500 kWp (Factory Rooftop)</option>
-                      <option value="500 kWp - 1 MWp (Heavy Industrial Shed)">500 kWp - 1 MWp (Heavy Industrial Shed)</option>
-                      <option value="1 MWp - 5 MWp (Turnkey Industrial Complex)">1 MWp - 5 MWp (Turnkey Industrial Complex)</option>
-                      <option value="5 MWp+ (Ground-Mounted / Captive Solar Park)">5 MWp+ (Ground-Mounted / Captive Solar Park)</option>
-                      <option value="Open Access / Third-Party Power Purchase">Open Access / Third-Party Power Purchase</option>
-                    </select>
+                      {companyInfo.primary_phone || '+91-9548833701'}
+                    </a>
+                    <p className="text-xs text-neutral-400 mt-0.5">
+                      Managing Director: Shamsher Ali
+                    </p>
                   </div>
+                </div>
 
+                {/* 3. Official Email */}
+                <div className="flex items-start gap-4">
+                  <div className="w-11 h-11 rounded-2xl bg-[#E9A923] text-[#20252B] flex items-center justify-center shrink-0 shadow-md">
+                    <Mail className="w-5 h-5 stroke-[2.2]" />
+                  </div>
                   <div>
-                    <label className="block text-xs font-medium text-neutral-700 mb-1">
-                      Facility Location & Specific Inquiries
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={formData.message}
-                      onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                      placeholder="Specify your plant location, roof type (e.g., standing seam, tin sheet), and current monthly grid power consumption..."
-                      className="w-full px-3.5 py-2.5 text-xs rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-1 focus:ring-[#E9A923]"
-                    />
+                    <a 
+                      href={`mailto:${companyInfo.primary_email || 'alishamsher1975@gmail.com'}`}
+                      className="font-outfit font-bold text-sm text-white hover:text-[#E9A923] transition-colors"
+                    >
+                      {companyInfo.primary_email || 'alishamsher1975@gmail.com'}
+                    </a>
+                    <p className="text-xs text-neutral-400 mt-0.5">
+                      Official Corporate Mail
+                    </p>
                   </div>
+                </div>
 
-                  <button
-                    type="submit"
-                    disabled={loading}
-                    className="w-full flex items-center justify-center gap-2 py-3 px-4 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-all"
-                  >
-                    {loading ? (
-                      <span>Transmitting Inquiry...</span>
-                    ) : (
-                      <>
-                        <Send className="w-3.5 h-3.5" />
-                        <span>Submit EPC Technical Inquiry</span>
-                      </>
-                    )}
-                  </button>
-                </form>
-              )}
+              </div>
             </div>
-          </div>
 
+            {/* Right Column: Connect with us (Frosted Glass Panel with Flash Solar Styling) */}
+            <div className="lg:col-span-5">
+              <div className="bg-white/10 backdrop-blur-md rounded-2xl p-6 sm:p-8 shadow-2xl border border-white/15 space-y-5">
+                
+                <h3 className="font-outfit font-bold text-white text-base">
+                  Connect with us
+                </h3>
+
+                {/* 2x2 Grid */}
+                <div className="grid grid-cols-2 gap-3.5">
+                  
+                  {/* WhatsApp */}
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3.5 rounded-xl bg-white border border-transparent hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#25D366] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                      <MessageCircle className="w-5 h-5 fill-current" />
+                    </div>
+                    <div>
+                      <strong className="block text-xs font-bold text-[#20252B] group-hover:text-emerald-700 transition-colors">
+                        WhatsApp
+                      </strong>
+                      <span className="text-[11px] text-neutral-500 block">
+                        Chat now
+                      </span>
+                    </div>
+                  </a>
+
+                  {/* LinkedIn */}
+                  <a
+                    href="https://www.linkedin.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3.5 rounded-xl bg-white border border-transparent hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#0A66C2] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                      <Linkedin className="w-4 h-4 fill-current" />
+                    </div>
+                    <div>
+                      <strong className="block text-xs font-bold text-[#20252B] group-hover:text-blue-700 transition-colors">
+                        LinkedIn
+                      </strong>
+                      <span className="text-[11px] text-neutral-500 block">
+                        Follow us
+                      </span>
+                    </div>
+                  </a>
+
+                  {/* Facebook */}
+                  <a
+                    href="https://www.facebook.com"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="p-3.5 rounded-xl bg-white border border-transparent hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-indigo-50 text-[#1877F2] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                      <Facebook className="w-4 h-4 fill-current" />
+                    </div>
+                    <div>
+                      <strong className="block text-xs font-bold text-[#20252B] group-hover:text-indigo-700 transition-colors">
+                        Facebook
+                      </strong>
+                      <span className="text-[11px] text-neutral-500 block">
+                        Like page
+                      </span>
+                    </div>
+                  </a>
+
+                  {/* Email */}
+                  <a
+                    href={`mailto:${companyInfo.primary_email || 'alishamsher1975@gmail.com'}`}
+                    className="p-3.5 rounded-xl bg-white border border-transparent hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                  >
+                    <div className="w-8 h-8 rounded-lg bg-amber-50 text-[#E9A923] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                      <Mail className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <strong className="block text-xs font-bold text-[#20252B] group-hover:text-[#E9A923] transition-colors">
+                        Email
+                      </strong>
+                      <span className="text-[11px] text-neutral-500 block">
+                        Send message
+                      </span>
+                    </div>
+                  </a>
+
+                </div>
+
+                {/* Primary CTA: Request a Free Quote (Solar Gold Primary Theme) */}
+                <button
+                  type="button"
+                  onClick={handleOpenQuote}
+                  className="w-full py-3.5 px-5 rounded-xl font-bold text-xs sm:text-sm uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] shadow-md hover:shadow-lg transition-all active:scale-[0.99] text-center flex items-center justify-center gap-2 focus:outline-none focus:ring-2 focus:ring-[#E9A923]/50"
+                >
+                  <span>Request a Free Quote</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+              </div>
+            </div>
+
+          </div>
         </div>
 
       </div>
+
+      {/* Free Quote Feasibility Modal */}
+      <FreeQuoteModal
+        isOpen={quoteModalOpen}
+        onClose={() => setQuoteModalOpen(false)}
+      />
     </section>
   );
 };

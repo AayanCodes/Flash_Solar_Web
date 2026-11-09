@@ -4,6 +4,7 @@ import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
 import { HeroSection } from './components/public/HeroSection';
 import { AboutSection } from './components/public/AboutSection';
+import { ExecutiveLeadershipSection } from './components/public/ExecutiveLeadershipSection';
 import { ServicesSection } from './components/public/ServicesSection';
 import { ProjectsSection } from './components/public/ProjectsSection';
 import { ProcessSection } from './components/public/ProcessSection';
@@ -29,6 +30,7 @@ export default function App() {
 
   // Live database state
   const [companyInfo, setCompanyInfo] = useState(db.getCompanyInfo());
+  const [executives, setExecutives] = useState(db.getExecutives());
   const [projects, setProjects] = useState(db.getProjects());
   const [services, setServices] = useState(db.getServices());
   const [departments, setDepartments] = useState(db.getDepartments());
@@ -39,6 +41,7 @@ export default function App() {
     return db.subscribe(() => {
       setCurrentSession(db.getSession());
       setCompanyInfo(db.getCompanyInfo());
+      setExecutives(db.getExecutives());
       setProjects(db.getProjects());
       setServices(db.getServices());
       setDepartments(db.getDepartments());
@@ -120,6 +123,11 @@ export default function App() {
         {/* About Section */}
         <AboutSection companyInfo={companyInfo} />
 
+        {/* Key Executive Leadership Section (Matching Reference Design) */}
+        <ExecutiveLeadershipSection
+          executives={executives}
+        />
+
         {/* 6 Services Section */}
         <ServicesSection
           services={services}
@@ -148,7 +156,7 @@ export default function App() {
           onOpenRegistration={() => setEmployeeRegisterOpen(true)}
         />
 
-        {/* Contact & Technical Proposal Section */}
+        {/* Contact & Technical Proposal Section (Matching Blueprint Card Design) */}
         <ContactSection companyInfo={companyInfo} />
       </main>
 

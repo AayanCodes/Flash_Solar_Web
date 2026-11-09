@@ -1,5 +1,6 @@
 import {
   initialCompanyInfo,
+  initialExecutives,
   initialDepartments,
   initialDesignations,
   initialManagers,
@@ -33,6 +34,7 @@ import {
 } from './seedData';
 import {
   CompanyInformation,
+  ExecutiveLeader,
   Department,
   Designation,
   ManagerAccount,
@@ -73,10 +75,11 @@ const STORAGE_KEYS = {
   TERMS: 'fstp_v2_terms',
   TERMS_VERSIONS: 'fstp_v2_terms_versions',
   TERMS_ACCEPTANCES: 'fstp_v2_terms_acceptances',
-  COMPANY_INFO: 'fstp_v2_company_info',
+  COMPANY_INFO: 'fstp_v3_company_info',
+  EXECUTIVES: 'fstp_v3_executives',
   DEPARTMENTS: 'fstp_v2_departments',
   DESIGNATIONS: 'fstp_v2_designations',
-  MANAGERS: 'fstp_v2_managers',
+  MANAGERS: 'fstp_v3_managers',
   EMPLOYEES: 'fstp_v2_employees',
   APPLICATIONS: 'fstp_v2_applications',
   APPLICATION_HISTORY: 'fstp_v2_app_history',
@@ -160,8 +163,15 @@ export const db = {
     this.setSession(null);
   },
 
-  loginEmployee(email: string): { success: boolean; session?: UserSession; error?: string } {
+  loginEmployee(email: string, password?: string): { success: boolean; session?: UserSession; error?: string } {
     const trimmed = email.trim().toLowerCase();
+    if (!trimmed) {
+      return { success: false, error: 'Employee email or ID is required.' };
+    }
+    if (!password || password.trim().length < 3) {
+      return { success: false, error: 'Please enter your account password (minimum 3 characters).' };
+    }
+
     const employees = this.getEmployees();
     const existingEmp = employees.find(e => 
       e.email.toLowerCase() === trimmed ||
@@ -192,7 +202,7 @@ export const db = {
 
     // Check if it's a registered job applicant
     const applications = this.getJobApplications();
-    const existingApp = applications.find(a =>
+    const existingApp = applications.find(a => 
       a.email.toLowerCase() === trimmed ||
       a.application_number.toLowerCase() === trimmed
     );
@@ -239,15 +249,23 @@ export const db = {
       return { success: true, session };
     }
 
-    return { success: false, error: 'No active employee account or job application found matching this email or ID. Please check your credentials or register your application.' };
+    return { success: false, error: 'Invalid employee email/ID or account password. Please check your credentials or contact IT & HR.' };
   },
 
   loginManager(email: string, passCode?: string): { success: boolean; session?: UserSession; error?: string } {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed) {
+      return { success: false, error: 'Authorized managerial email is required.' };
+    }
+    if (!passCode || passCode.trim().length < 4) {
+      return { success: false, error: 'Please enter your administrative security password (minimum 4 characters).' };
+    }
+
     const managers = this.getManagers();
-    const mgr = managers.find(m => m.email.toLowerCase() === email.toLowerCase());
+    const mgr = managers.find(m => m.email.toLowerCase() === trimmed);
 
     if (!mgr) {
-      return { success: false, error: 'Access denied: Unauthorized managerial credentials.' };
+      return { success: false, error: 'Access denied: Unauthorized management credentials. This ERP console is strictly restricted to authorized company executives and department managers.' };
     }
 
     const user: Profile = {
@@ -882,6 +900,15 @@ export const db = {
 
   updateCompanyInfo(info: CompanyInformation): void {
     saveStored(STORAGE_KEYS.COMPANY_INFO, info);
+    notifyListeners();
+  },
+
+  getExecutives(): ExecutiveLeader[] {
+    return loadStored<ExecutiveLeader[]>(STORAGE_KEYS.EXECUTIVES, initialExecutives);
+  },
+
+  updateExecutives(execs: ExecutiveLeader[]): void {
+    saveStored(STORAGE_KEYS.EXECUTIVES, execs);
     notifyListeners();
   },
 
