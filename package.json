@@ -6,7 +6,10 @@
   "scripts": {
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
+    "build:cloudflare": "vite build",
+    "deploy:cloudflare": "wrangler pages deploy dist",
     "preview": "vite preview",
+    "preview:cloudflare": "wrangler pages dev dist",
     "clean": "rm -rf dist server.js",
     "lint": "tsc --noEmit"
   },

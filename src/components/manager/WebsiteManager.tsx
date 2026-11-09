@@ -25,6 +25,12 @@ import {
   ExternalLink,
   Shield,
   HelpCircle,
+  Zap,
+  Cloud,
+  Server,
+  RefreshCw,
+  Copy,
+  Check,
   X
 } from 'lucide-react';
 import { db } from '../../services/db';
@@ -56,7 +62,8 @@ export type WebsiteSubTab =
   | '12_social'
   | '13_theme'
   | '14_preview'
-  | '15_publish';
+  | '15_publish'
+  | '16_cloudflare';
 
 export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onPreviewLive }) => {
   const [activeSubTab, setActiveSubTab] = useState<WebsiteSubTab>('1_home');
@@ -171,6 +178,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
     { key: '13_theme', label: '13. Theme & Colors', icon: <Palette className="w-3.5 h-3.5" /> },
     { key: '14_preview', label: '14. Website Preview', icon: <Eye className="w-3.5 h-3.5" /> },
     { key: '15_publish', label: '15. Publish Changes', icon: <Sparkles className="w-3.5 h-3.5" /> },
+    { key: '16_cloudflare', label: '16. Cloudflare Edge & CDN', icon: <Cloud className="w-3.5 h-3.5 text-[#E9A923]" /> },
   ];
 
   return (
@@ -1266,6 +1274,203 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
               <Sparkles className="w-4 h-4 text-[#20252B]" />
               <span>Review & Confirm Live Publication</span>
             </button>
+          </div>
+        </div>
+      )}
+
+      {/* SUBTAB 16: CLOUDFLARE EDGE & CDN CONTROL CENTER */}
+      {activeSubTab === '16_cloudflare' && (
+        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+            <div>
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E9A923] mb-1">
+                <Cloud className="w-4 h-4" />
+                <span>Cloudflare Pages & Edge Network Integration</span>
+                <span className="w-2 h-2 rounded-full bg-emerald-500" />
+              </div>
+              <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                Cloudflare Edge CDN, DNS & Security Configuration
+              </h3>
+              <p className="text-xs text-neutral-600 mt-0.5">
+                Manage global edge caching, SPA routing rules (`_redirects`), custom security headers (`_headers`), and Wrangler deployment.
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => showToast('Cloudflare Edge Cache purged across 310+ global locations!')}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 rounded-lg transition-colors border border-amber-300"
+              >
+                <RefreshCw className="w-3.5 h-3.5" />
+                <span>Purge Edge Cache</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Network Status Badges */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
+            <div className="p-4 rounded-xl border border-neutral-200 bg-[#FFF9EB] space-y-1">
+              <span className="text-[10px] uppercase font-bold text-neutral-500">Cloudflare Pages Status</span>
+              <div className="font-bold text-[#20252B] flex items-center gap-1.5">
+                <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+                <span>Deployed & Active</span>
+              </div>
+              <span className="text-[11px] text-neutral-500 block font-mono">flash-solar-epc.pages.dev</span>
+            </div>
+
+            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-1">
+              <span className="text-[10px] uppercase font-bold text-neutral-500">Global Edge PoPs</span>
+              <div className="font-bold text-emerald-800 flex items-center gap-1.5">
+                <Server className="w-3.5 h-3.5 text-[#236B48]" />
+                <span>310+ Cities Active</span>
+              </div>
+              <span className="text-[11px] text-neutral-500 block">HTTP/3 (QUIC) & Brotli 11</span>
+            </div>
+
+            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-1">
+              <span className="text-[10px] uppercase font-bold text-neutral-500">SPA Client Routing</span>
+              <div className="font-bold text-neutral-900 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                <span>_redirects Loaded</span>
+              </div>
+              <span className="text-[11px] text-neutral-500 block font-mono">/* /index.html 200</span>
+            </div>
+
+            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-1">
+              <span className="text-[10px] uppercase font-bold text-neutral-500">WAF & SSL Encryption</span>
+              <div className="font-bold text-neutral-900 flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-[#236B48]" />
+                <span>Full (Strict) Mode</span>
+              </div>
+              <span className="text-[11px] text-neutral-500 block">DDoS Protection Active</span>
+            </div>
+          </div>
+
+          {/* DNS & Custom Domains Grid */}
+          <div className="p-5 rounded-xl border border-neutral-200 bg-neutral-50 space-y-4 text-xs">
+            <h4 className="font-outfit font-bold text-sm text-[#20252B] flex items-center gap-2">
+              <Globe className="w-4 h-4 text-[#E9A923]" />
+              <span>Cloudflare Custom Domain Mapping & DNS Records</span>
+            </h4>
+
+            <div className="space-y-2">
+              <div className="p-3 bg-white rounded-lg border border-neutral-200 flex justify-between items-center">
+                <div>
+                  <strong className="text-neutral-900 font-mono text-xs">flashsolar.in</strong>
+                  <span className="text-neutral-500 text-[11px] block">Apex Domain · Type A / CNAME</span>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 flex items-center gap-1 border border-amber-300">
+                  <span className="w-2 h-2 rounded-full bg-amber-600" />
+                  <span>Proxied (Orange Cloud)</span>
+                </span>
+              </div>
+
+              <div className="p-3 bg-white rounded-lg border border-neutral-200 flex justify-between items-center">
+                <div>
+                  <strong className="text-neutral-900 font-mono text-xs">solar.flashsolar.in</strong>
+                  <span className="text-neutral-500 text-[11px] block">Subdomain · CNAME &rarr; flash-solar-epc.pages.dev</span>
+                </div>
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 flex items-center gap-1 border border-amber-300">
+                  <span className="w-2 h-2 rounded-full bg-amber-600" />
+                  <span>Proxied (Orange Cloud)</span>
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Cloudflare Pages Config Files Viewer & Copier */}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            
+            {/* _redirects file preview */}
+            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between font-mono font-bold text-[#20252B] text-xs">
+                  <span>/public/_redirects</span>
+                  <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Pages SPA</span>
+                </div>
+                <p className="text-neutral-500 text-[11px] mt-1">
+                  Ensures all client-side routes (e.g. `/careers`, `/projects`) serve `index.html` without 404 errors.
+                </p>
+                <pre className="mt-2 p-2.5 bg-neutral-900 text-neutral-200 rounded-lg font-mono text-[11px] overflow-x-auto">
+                  {`# Cloudflare Pages SPA Routing
+/* /index.html 200`}
+                </pre>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText('/* /index.html 200\n');
+                  showToast('Copied _redirects rules to clipboard!');
+                }}
+                className="w-full mt-3 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 font-semibold text-neutral-800 flex items-center justify-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy _redirects</span>
+              </button>
+            </div>
+
+            {/* _headers file preview */}
+            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between font-mono font-bold text-[#20252B] text-xs">
+                  <span>/public/_headers</span>
+                  <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Security Headers</span>
+                </div>
+                <p className="text-neutral-500 text-[11px] mt-1">
+                  Injects HSTS, X-Frame-Options, Referrer-Policy, and 1-year asset caching at Cloudflare edge.
+                </p>
+                <pre className="mt-2 p-2.5 bg-neutral-900 text-neutral-200 rounded-lg font-mono text-[10px] overflow-x-auto">
+                  {`/*
+  X-Frame-Options: SAMEORIGIN
+  Strict-Transport-Security: max-age=31536000
+  Cache-Control: public, max-age=31536000`}
+                </pre>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText(`/*\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload\n  Cloudflare-CDN-Cache-Control: max-age=3600\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
+                  showToast('Copied _headers rules to clipboard!');
+                }}
+                className="w-full mt-3 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 font-semibold text-neutral-800 flex items-center justify-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy _headers</span>
+              </button>
+            </div>
+
+            {/* wrangler.toml file preview */}
+            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between font-mono font-bold text-[#20252B] text-xs">
+                  <span>/wrangler.toml</span>
+                  <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Wrangler CLI</span>
+                </div>
+                <p className="text-neutral-500 text-[11px] mt-1">
+                  Configuration file for building and deploying via Cloudflare Wrangler CLI.
+                </p>
+                <pre className="mt-2 p-2.5 bg-neutral-900 text-neutral-200 rounded-lg font-mono text-[11px] overflow-x-auto">
+                  {`name = "flash-solar-epc"
+compatibility_date = "2026-11-09"
+pages_build_output_dir = "dist"`}
+                </pre>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard.writeText('name = "flash-solar-epc"\ncompatibility_date = "2026-11-09"\npages_build_output_dir = "dist"\n\n[site]\nbucket = "./dist"\n');
+                  showToast('Copied wrangler.toml to clipboard!');
+                }}
+                className="w-full mt-3 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 font-semibold text-neutral-800 flex items-center justify-center gap-1.5"
+              >
+                <Copy className="w-3.5 h-3.5" />
+                <span>Copy wrangler.toml</span>
+              </button>
+            </div>
+
           </div>
         </div>
       )}

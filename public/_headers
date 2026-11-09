@@ -1,0 +1,21 @@
+# Cloudflare Pages Custom Security & Edge Performance Headers
+# Flash Solar Technology Projects Private Limited (OPC)
+
+/*
+  X-Frame-Options: SAMEORIGIN
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(self)
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Access-Control-Allow-Origin: *
+  Cloudflare-CDN-Cache-Control: max-age=3600
+  X-[#E9A923]-Powered-By: Flash-Solar-Cloudflare-Edge
+
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.jpg
+  Cache-Control: public, max-age=31536000, immutable
+
+/*.png
+  Cache-Control: public, max-age=31536000, immutable

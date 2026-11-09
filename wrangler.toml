@@ -1,0 +1,14 @@
+name = "flash-solar-epc"
+compatibility_date = "2026-11-09"
+pages_build_output_dir = "dist"
+
+[site]
+bucket = "./dist"
+
+[vars]
+VITE_COMPANY_NAME = "Flash Solar Technology Projects Private Limited (OPC)"
+VITE_CLOUDFLARE_EDGE_REGION = "global"
+
+# Cloudflare Pages Custom Domain Mapping:
+# Primary Domain: flashsolar.in
+# Subdomains: www.flashsolar.in, solar.flashsolar.in
