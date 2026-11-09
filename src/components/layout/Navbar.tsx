@@ -1,0 +1,272 @@
+import React, { useState } from 'react';
+import { Sun, Menu, X, Shield, User, UserPlus, ArrowRight, HardHat } from 'lucide-react';
+import { UserSession } from '../../services/db';
+
+interface NavbarProps {
+  currentSession: UserSession | null;
+  onNavigate: (view: string) => void;
+  onOpenEmployeeAuth: () => void;
+  onOpenEmployeeRegistration: () => void;
+  onOpenManagerAuth: () => void;
+  onLogout: () => void;
+  activeView: string;
+}
+
+export const Navbar: React.FC<NavbarProps> = ({
+  currentSession,
+  onNavigate,
+  onOpenEmployeeAuth,
+  onOpenEmployeeRegistration,
+  onOpenManagerAuth,
+  onLogout,
+  activeView
+}) => {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const handleNavClick = (view: string) => {
+    onNavigate(view);
+    setMobileMenuOpen(false);
+  };
+
+  return (
+    <header className="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-neutral-200 transition-all">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="flex items-center justify-between h-20 gap-6">
+          
+          {/* Brand Wordmark (Clean single-element zone) */}
+          <button
+            onClick={() => handleNavClick('home')}
+            className="flex items-center gap-3 text-left focus:outline-none group shrink-0"
+          >
+            <div className="w-10 h-10 rounded-lg bg-[#E9A923] flex items-center justify-center text-[#20252B] shadow-sm group-hover:scale-105 transition-transform">
+              <Sun className="w-6 h-6 stroke-[2.2]" />
+            </div>
+            <div>
+              <div className="font-outfit font-bold text-lg sm:text-xl tracking-tight text-[#20252B] leading-none">
+                FLASH SOLAR
+              </div>
+              <div className="text-[11px] font-medium tracking-wider text-neutral-500 uppercase mt-0.5">
+                Technology Projects (OPC)
+              </div>
+            </div>
+          </button>
+
+          {/* Desktop Navigation Links */}
+          <nav className="hidden lg:flex items-center gap-7 text-sm font-medium text-[#20252B]">
+            <button
+              onClick={() => handleNavClick('home')}
+              className={`hover:text-[#E9A923] transition-colors whitespace-nowrap ${
+                activeView === 'home' ? 'text-[#E9A923] font-semibold' : 'text-neutral-700'
+              }`}
+            >
+              Home
+            </button>
+            <a
+              href="#about"
+              onClick={() => handleNavClick('home')}
+              className="text-neutral-700 hover:text-[#E9A923] transition-colors whitespace-nowrap"
+            >
+              About Us
+            </a>
+            <a
+              href="#services"
+              onClick={() => handleNavClick('home')}
+              className="text-neutral-700 hover:text-[#E9A923] transition-colors whitespace-nowrap"
+            >
+              Our Services
+            </a>
+            <a
+              href="#projects"
+              onClick={() => handleNavClick('home')}
+              className="text-neutral-700 hover:text-[#E9A923] transition-colors whitespace-nowrap"
+            >
+              Projects
+            </a>
+            <a
+              href="#careers"
+              onClick={() => handleNavClick('home')}
+              className="text-neutral-700 hover:text-[#E9A923] transition-colors whitespace-nowrap"
+            >
+              Careers
+            </a>
+            <a
+              href="#contact"
+              onClick={() => handleNavClick('home')}
+              className="text-neutral-700 hover:text-[#E9A923] transition-colors whitespace-nowrap"
+            >
+              Contact
+            </a>
+          </nav>
+
+          {/* Action Zone: Logins */}
+          <div className="hidden sm:flex items-center gap-3 shrink-0">
+            {currentSession ? (
+              <div className="flex items-center gap-3">
+                <button
+                  onClick={() => onNavigate(currentSession.user.role === 'employee' ? 'employee-portal' : 'manager-erp')}
+                  className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold uppercase tracking-wider text-[#20252B] bg-[#FFF9EB] border border-[#E9A923]/40 rounded-lg hover:border-[#E9A923] transition-all"
+                >
+                  {currentSession.user.role === 'employee' ? (
+                    <User className="w-3.5 h-3.5 text-[#E9A923]" />
+                  ) : (
+                    <Shield className="w-3.5 h-3.5 text-[#236B48]" />
+                  )}
+                  <span>{currentSession.user.role === 'employee' ? 'Employee Portal' : 'Company ERP'}</span>
+                </button>
+                <button
+                  onClick={onLogout}
+                  className="px-3 py-2 text-xs font-medium text-neutral-600 hover:text-red-600 transition-colors"
+                >
+                  Logout
+                </button>
+              </div>
+            ) : (
+              <>
+                <button
+                  onClick={onOpenEmployeeRegistration}
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#236B48] bg-[#FFF9EB] hover:bg-[#F6C65B]/30 border border-[#E9A923]/50 transition-colors rounded-lg shadow-2xs whitespace-nowrap"
+                >
+                  <UserPlus className="w-3.5 h-3.5 text-[#236B48]" />
+                  <span>Employee Registration</span>
+                </button>
+
+                <button
+                  onClick={onOpenEmployeeAuth}
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-medium text-neutral-700 hover:text-[#20252B] transition-colors rounded-lg hover:bg-neutral-100 whitespace-nowrap border border-neutral-200"
+                >
+                  <User className="w-3.5 h-3.5 text-[#E9A923]" />
+                  <span>Employee Login</span>
+                </button>
+
+                <button
+                  onClick={onOpenManagerAuth}
+                  className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] transition-colors rounded-lg shadow-sm whitespace-nowrap"
+                >
+                  <Shield className="w-3.5 h-3.5 text-[#20252B]" />
+                  <span>Manager Login</span>
+                </button>
+              </>
+            )}
+          </div>
+
+          {/* Mobile hamburger button */}
+          <div className="flex sm:hidden items-center">
+            <button
+              onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
+              className="p-2 text-neutral-700 hover:text-black rounded-lg focus:outline-none"
+              aria-label="Toggle navigation menu"
+            >
+              {mobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* Mobile Drawer Menu */}
+      {mobileMenuOpen && (
+        <div className="sm:hidden border-b border-neutral-200 bg-white px-4 pt-3 pb-6 space-y-3">
+          <div className="flex flex-col space-y-2 text-sm font-medium text-neutral-800">
+            <button
+              onClick={() => handleNavClick('home')}
+              className="text-left px-3 py-2 rounded-md hover:bg-neutral-50"
+            >
+              Home
+            </button>
+            <a
+              href="#about"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-md hover:bg-neutral-50"
+            >
+              About Us
+            </a>
+            <a
+              href="#services"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-md hover:bg-neutral-50"
+            >
+              Our Services
+            </a>
+            <a
+              href="#projects"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-md hover:bg-neutral-50"
+            >
+              Projects
+            </a>
+            <a
+              href="#careers"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-md hover:bg-neutral-50"
+            >
+              Careers
+            </a>
+            <a
+              href="#contact"
+              onClick={() => setMobileMenuOpen(false)}
+              className="px-3 py-2 rounded-md hover:bg-neutral-50"
+            >
+              Contact
+            </a>
+          </div>
+
+          <div className="pt-4 border-t border-neutral-200 space-y-2">
+            {currentSession ? (
+              <>
+                <button
+                  onClick={() => {
+                    handleNavClick(currentSession.user.role === 'employee' ? 'employee-portal' : 'manager-erp');
+                  }}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#20252B] bg-[#FFF9EB] border border-[#E9A923] rounded-lg"
+                >
+                  Open {currentSession.user.role === 'employee' ? 'Employee Portal' : 'Manager ERP'}
+                </button>
+                <button
+                  onClick={() => {
+                    onLogout();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full text-center px-4 py-2 text-xs font-medium text-red-600"
+                >
+                  Sign Out
+                </button>
+              </>
+            ) : (
+              <>
+                <button
+                  onClick={() => {
+                    onOpenEmployeeRegistration();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#236B48] bg-[#FFF9EB] border border-[#E9A923]/50 rounded-lg shadow-2xs"
+                >
+                  <UserPlus className="w-4 h-4 text-[#236B48]" />
+                  <span>Employee Registration</span>
+                </button>
+                <button
+                  onClick={() => {
+                    onOpenEmployeeAuth();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-medium text-neutral-800 bg-neutral-100 rounded-lg"
+                >
+                  <User className="w-4 h-4 text-[#E9A923]" />
+                  <span>Employee Login</span>
+                </button>
+                <button
+                  onClick={() => {
+                    onOpenManagerAuth();
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#20252B] bg-[#E9A923] rounded-lg shadow-sm"
+                >
+                  <Shield className="w-4 h-4 text-[#20252B]" />
+                  <span>Manager Login</span>
+                </button>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </header>
+  );
+};

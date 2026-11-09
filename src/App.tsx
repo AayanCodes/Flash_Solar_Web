@@ -1,0 +1,204 @@
+import React, { useState, useEffect } from 'react';
+import { db, UserSession } from './services/db';
+import { Navbar } from './components/layout/Navbar';
+import { Footer } from './components/layout/Footer';
+import { HeroSection } from './components/public/HeroSection';
+import { AboutSection } from './components/public/AboutSection';
+import { ServicesSection } from './components/public/ServicesSection';
+import { ProjectsSection } from './components/public/ProjectsSection';
+import { ProcessSection } from './components/public/ProcessSection';
+import { WhyChooseUsSection } from './components/public/WhyChooseUsSection';
+import { CareersSection } from './components/public/CareersSection';
+import { ContactSection } from './components/public/ContactSection';
+import { EmployeeLoginForm } from './components/auth/EmployeeLoginForm';
+import { EmployeeRegistrationModal } from './components/auth/EmployeeRegistrationModal';
+import { ManagerLoginForm } from './components/auth/ManagerLoginForm';
+import { TermsModal } from './components/auth/TermsModal';
+import { EmployeeDashboard } from './components/employee/EmployeeDashboard';
+import { ManagerERP } from './components/manager/ManagerERP';
+
+export default function App() {
+  const [currentSession, setCurrentSession] = useState<UserSession | null>(db.getSession());
+  const [activeView, setActiveView] = useState<'home' | 'employee-portal' | 'manager-erp'>('home');
+
+  // Modals
+  const [employeeLoginOpen, setEmployeeLoginOpen] = useState(false);
+  const [employeeRegisterOpen, setEmployeeRegisterOpen] = useState(false);
+  const [managerLoginOpen, setManagerLoginOpen] = useState(false);
+  const [termsModalOpen, setTermsModalOpen] = useState(false);
+
+  // Live database state
+  const [companyInfo, setCompanyInfo] = useState(db.getCompanyInfo());
+  const [projects, setProjects] = useState(db.getProjects());
+  const [services, setServices] = useState(db.getServices());
+  const [departments, setDepartments] = useState(db.getDepartments());
+  const [latestTerms, setLatestTerms] = useState(db.getLatestTerms());
+  const [websiteContent, setWebsiteContent] = useState(db.getWebsiteContent());
+
+  useEffect(() => {
+    return db.subscribe(() => {
+      setCurrentSession(db.getSession());
+      setCompanyInfo(db.getCompanyInfo());
+      setProjects(db.getProjects());
+      setServices(db.getServices());
+      setDepartments(db.getDepartments());
+      setLatestTerms(db.getLatestTerms());
+      setWebsiteContent(db.getWebsiteContent());
+    });
+  }, []);
+
+  const handleOpenEmployeeAuth = () => {
+    setEmployeeLoginOpen(true);
+  };
+
+  const handleOpenManagerAuth = () => {
+    setManagerLoginOpen(true);
+  };
+
+  const handleLogout = () => {
+    db.logout();
+    setCurrentSession(null);
+    setActiveView('home');
+  };
+
+  // If user is viewing the Employee Portal
+  if (activeView === 'employee-portal' && currentSession?.user.role === 'employee') {
+    return (
+      <EmployeeDashboard
+        session={currentSession}
+        onLogout={handleLogout}
+        onNavigateHome={() => setActiveView('home')}
+      />
+    );
+  }
+
+  // If user is viewing the Manager ERP
+  if (activeView === 'manager-erp' && currentSession?.user.role && currentSession.user.role !== 'employee') {
+    return (
+      <ManagerERP
+        session={currentSession}
+        onLogout={handleLogout}
+        onNavigateHome={() => setActiveView('home')}
+      />
+    );
+  }
+
+  // DEFAULT VIEW: Corporate Homepage
+  return (
+    <div className="min-h-screen bg-white text-[#20252B] selection:bg-[#E9A923]/30 flex flex-col font-sans">
+      
+      {/* Top Navbar */}
+      <Navbar
+        currentSession={currentSession}
+        onNavigate={(view) => {
+          if (view === 'home') setActiveView('home');
+          else if (view === 'employee-portal') setActiveView('employee-portal');
+          else if (view === 'manager-erp') setActiveView('manager-erp');
+        }}
+        onOpenEmployeeAuth={handleOpenEmployeeAuth}
+        onOpenEmployeeRegistration={() => setEmployeeRegisterOpen(true)}
+        onOpenManagerAuth={handleOpenManagerAuth}
+        onLogout={handleLogout}
+        activeView={activeView}
+      />
+
+      {/* Main Corporate Homepage Sections */}
+      <main className="flex-1">
+        {/* Hero Section */}
+        <HeroSection
+          companyInfo={companyInfo}
+          heroContent={websiteContent?.hero}
+          onExploreProjects={() => {
+            const el = document.getElementById('projects');
+            el?.scrollIntoView({ behavior: 'smooth' });
+          }}
+          onJoinTeam={() => {
+            setEmployeeRegisterOpen(true);
+          }}
+        />
+
+        {/* About Section */}
+        <AboutSection companyInfo={companyInfo} />
+
+        {/* 6 Services Section */}
+        <ServicesSection
+          services={services}
+          onContactClick={() => {
+            const el = document.getElementById('contact');
+            el?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+
+        {/* 7 Flagship Projects Section */}
+        <ProjectsSection projects={projects} />
+
+        {/* Why Choose Us Section */}
+        <WhyChooseUsSection companyInfo={companyInfo} />
+
+        {/* Our Work Process Section */}
+        <ProcessSection />
+
+        {/* Technical Divisions & Engineering Workforce Section */}
+        <CareersSection
+          departments={departments}
+          onContactClick={() => {
+            const el = document.getElementById('contact');
+            el?.scrollIntoView({ behavior: 'smooth' });
+          }}
+        />
+
+        {/* Contact & Technical Proposal Section */}
+        <ContactSection companyInfo={companyInfo} />
+      </main>
+
+      {/* Footer */}
+      <Footer
+        companyInfo={companyInfo}
+        onOpenTerms={() => setTermsModalOpen(true)}
+        onOpenEmployeeAuth={handleOpenEmployeeAuth}
+        onOpenManagerAuth={handleOpenManagerAuth}
+      />
+
+      {/* Employee Registration Modal */}
+      <EmployeeRegistrationModal
+        isOpen={employeeRegisterOpen}
+        onClose={() => setEmployeeRegisterOpen(false)}
+        onOpenTerms={() => setTermsModalOpen(true)}
+        onRegistrationSuccess={(_applicationNumber) => {
+          setEmployeeRegisterOpen(false);
+          setEmployeeLoginOpen(true);
+        }}
+      />
+
+      {/* Employee Login Modal */}
+      <EmployeeLoginForm
+        isOpen={employeeLoginOpen}
+        onClose={() => setEmployeeLoginOpen(false)}
+        onLoginSuccess={() => {
+          setActiveView('employee-portal');
+        }}
+        onOpenRegistration={() => {
+          setEmployeeLoginOpen(false);
+          setEmployeeRegisterOpen(true);
+        }}
+      />
+
+      {/* Manager Login Modal */}
+      <ManagerLoginForm
+        isOpen={managerLoginOpen}
+        onClose={() => setManagerLoginOpen(false)}
+        onLoginSuccess={() => {
+          setActiveView('manager-erp');
+        }}
+      />
+
+      {/* Statutory Terms & Conditions Modal */}
+      <TermsModal
+        terms={latestTerms}
+        isOpen={termsModalOpen}
+        onClose={() => setTermsModalOpen(false)}
+      />
+
+    </div>
+  );
+}

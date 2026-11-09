@@ -1,0 +1,6 @@
+{
+  "name": "Flash Solar Technology Projects",
+  "description": "Corporate website and Employee Management ERP for Flash Solar Technology Projects Private Limited (OPC) - Industrial Solar EPC solutions.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

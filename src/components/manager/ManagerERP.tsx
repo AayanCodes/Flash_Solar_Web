@@ -1,0 +1,1922 @@
+import React, { useState, useEffect } from 'react';
+import {
+  LayoutDashboard,
+  Users,
+  CalendarCheck,
+  CreditCard,
+  DollarSign,
+  Calendar,
+  Clock,
+  Briefcase,
+  Building,
+  Zap,
+  FileCheck,
+  BarChart3,
+  Settings,
+  ChevronDown,
+  ChevronRight,
+  Plus,
+  Search,
+  Filter,
+  Download,
+  Printer,
+  Trash2,
+  Edit2,
+  Archive,
+  CheckCircle2,
+  XCircle,
+  AlertTriangle,
+  Eye,
+  LogOut,
+  Save,
+  Shield,
+  Menu,
+  X,
+  Copy,
+  Lock,
+  Unlock,
+  Building2,
+  HardHat,
+  Globe,
+  UserCheck,
+  UserPlus,
+  Compass,
+  FileText,
+  Phone,
+  Mail,
+  MapPin,
+  ExternalLink,
+  RotateCcw,
+  Sparkles,
+  ArrowRight
+} from 'lucide-react';
+import { db, UserSession } from '../../services/db';
+import { getSupabaseStatus } from '../../services/supabaseClient';
+import {
+  EmployeeDetails,
+  AttendanceRecord,
+  AttendanceCorrectionRequest,
+  SalaryStructure,
+  PayrollPeriod,
+  PayslipRecord,
+  SalaryAdvance,
+  EmployeeLoan,
+  LeaveRequest,
+  LeaveBalance,
+  Shift,
+  OvertimeRecord,
+  Department,
+  Designation,
+  CompanyProject,
+  ProjectSiteAssignment,
+  CompanyPolicy,
+  Announcement,
+  ManagerAccount,
+  AuditLog,
+  JobApplication,
+  TermsVersion,
+  TermsAcceptanceRecord,
+  ApplicationStatus
+} from '../../types';
+import { EnrolmentModal } from './EnrolmentModal';
+import { WebsiteManager } from './WebsiteManager';
+
+interface ManagerERPProps {
+  session: UserSession;
+  onLogout: () => void;
+  onNavigateHome: () => void;
+}
+
+type MainModule = 
+  | 'overview'
+  | 'employee_mgmt'
+  | 'website_mgmt'
+  | 'recruitment_mgmt'
+  | 'project_mgmt'
+  | 'company_mgmt'
+  | 'reports_mgmt'
+  | 'settings_mgmt';
+
+type EmployeeSubTab =
+  | '4.1_registration'
+  | '4.2_applications'
+  | '4.3_all_employees'
+  | '4.4_personal'
+  | '4.5_education'
+  | '4.6_attendance'
+  | '4.7_payroll'
+  | '4.8_advances'
+  | '4.9_leaves'
+  | '4.10_shifts'
+  | '4.11_experience'
+  | '4.12_documents'
+  | '4.13_departments'
+  | '4.14_projects_sites'
+  | '4.15_reports';
+
+export const ManagerERP: React.FC<ManagerERPProps> = ({
+  session,
+  onLogout,
+  onNavigateHome
+}) => {
+  const [activeModule, setActiveModule] = useState<MainModule>('overview');
+  const [employeeSubSection, setEmployeeSubSection] = useState<EmployeeSubTab>('4.3_all_employees');
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [employeeMgmtExpanded, setEmployeeMgmtExpanded] = useState(true);
+  const [searchTerm, setSearchTerm] = useState('');
+  const [refreshKey, setRefreshKey] = useState(0);
+
+  useEffect(() => {
+    return db.subscribe(() => setRefreshKey(k => k + 1));
+  }, []);
+
+  // Live Database Queries
+  const employees = db.getEmployees();
+  const applications = db.getJobApplications();
+  const attendance = db.getAttendance();
+  const correctionRequests = db.getCorrectionRequests();
+  const salaryStructures = db.getSalaryStructures();
+  const payrollPeriods = db.getPayrollPeriods();
+  const payslips = db.getPayslips();
+  const advances = db.getAdvances();
+  const loans = db.getLoans();
+  const leaveRequests = db.getLeaveRequests();
+  const leaveBalances = db.getLeaveBalances();
+  const holidays = db.getHolidays();
+  const shifts = db.getShifts();
+  const overtimes = db.getOvertime();
+  const departments = db.getDepartments();
+  const designations = db.getDesignations();
+  const projects = db.getProjects();
+  const projectAssignments = db.getProjectAssignments();
+  const policies = db.getPolicies();
+  const announcements = db.getAnnouncements();
+  const managers = db.getManagers();
+  const auditLogs = db.getAuditLogs();
+  const companyInfo = db.getCompanyInfo();
+  const termsVersions = db.getTermsVersions();
+  const termsAcceptances = db.getTermsAcceptances();
+  const supabaseStatus = getSupabaseStatus();
+
+  // Active Manager Role & Permissions
+  const managerRole = session.managerDetails?.role || 'super_admin';
+  const managerName = session.managerDetails?.full_name || session.user.full_name;
+
+  // Modals & Selections
+  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeDetails | null>(null);
+  const [selectedApplication, setSelectedApplication] = useState<JobApplication | null>(null);
+  const [enrollingApp, setEnrollingApp] = useState<JobApplication | null>(null);
+  const [schedulingInterviewApp, setSchedulingInterviewApp] = useState<JobApplication | null>(null);
+  const [showAddEmployeeModal, setShowAddEmployeeModal] = useState(false);
+  const [showAddProjectModal, setShowAddProjectModal] = useState(false);
+  const [showAssignSiteModal, setShowAssignSiteModal] = useState(false);
+  const [showNewTermsModal, setShowNewTermsModal] = useState(false);
+  const [previewPayslip, setPreviewPayslip] = useState<PayslipRecord | null>(null);
+
+  // Filter counters
+  const pendingCorrectionsCount = correctionRequests.filter(c => c.status === 'Pending').length;
+  const pendingAdvancesCount = advances.filter(a => a.status === 'Pending').length;
+  const pendingLeavesCount = leaveRequests.filter(l => l.status === 'Pending').length;
+  const pendingApplicationsCount = applications.filter(a => a.status === 'Submitted' || a.status === 'Under Review').length;
+
+  // Selected period for payroll
+  const [selectedPeriodId, setSelectedPeriodId] = useState<string>(payrollPeriods[0]?.id || 'pay-per-nov2026');
+  const currentPeriod = payrollPeriods.find(p => p.id === selectedPeriodId) || payrollPeriods[0];
+
+  // Helper for Exporting CSV
+  const exportToCSV = (filename: string, headers: string[], rows: (string | number)[][]) => {
+    const csvContent = 'data:text/csv;charset=utf-8,' +
+      [headers.join(','), ...rows.map(e => e.map(x => `"${x}"`).join(','))].join('\n');
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement('a');
+    link.setAttribute('href', encodedUri);
+    link.setAttribute('download', `${filename}_${new Date().toISOString().split('T')[0]}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
+  // Subsections for Employee Management
+  const employeeSubSections: { key: EmployeeSubTab; label: string; icon: any; count?: number }[] = [
+    { key: '4.1_registration', label: '4.1 Registration & Enrolment', icon: <UserPlus className="w-3.5 h-3.5" />, count: pendingApplicationsCount },
+    { key: '4.2_applications', label: '4.2 Applications & Approval', icon: <UserCheck className="w-3.5 h-3.5" />, count: applications.length },
+    { key: '4.3_all_employees', label: '4.3 All Employees', icon: <Users className="w-3.5 h-3.5" />, count: employees.length },
+    { key: '4.4_personal', label: '4.4 Personal & Family Details', icon: <Building className="w-3.5 h-3.5" /> },
+    { key: '4.5_education', label: '4.5 Education & Past Experience', icon: <Briefcase className="w-3.5 h-3.5" /> },
+    { key: '4.6_attendance', label: '4.6 Attendance Management', icon: <CalendarCheck className="w-3.5 h-3.5" />, count: pendingCorrectionsCount },
+    { key: '4.7_payroll', label: '4.7 Salary & Payroll', icon: <CreditCard className="w-3.5 h-3.5" /> },
+    { key: '4.8_advances', label: '4.8 Advance & Loans', icon: <DollarSign className="w-3.5 h-3.5" />, count: pendingAdvancesCount },
+    { key: '4.9_leaves', label: '4.9 Leave Management', icon: <Calendar className="w-3.5 h-3.5" />, count: pendingLeavesCount },
+    { key: '4.10_shifts', label: '4.10 Shift & Working Hours', icon: <Clock className="w-3.5 h-3.5" /> },
+    { key: '4.11_experience', label: '4.11 Experience & Tenure', icon: <HardHat className="w-3.5 h-3.5" /> },
+    { key: '4.12_documents', label: '4.12 Documents & Certificates', icon: <FileCheck className="w-3.5 h-3.5" /> },
+    { key: '4.13_departments', label: '4.13 Departments & Designations', icon: <Building2 className="w-3.5 h-3.5" /> },
+    { key: '4.14_projects_sites', label: '4.14 Employee Site Allocations', icon: <Zap className="w-3.5 h-3.5" /> },
+    { key: '4.15_reports', label: '4.15 Employee Reports', icon: <BarChart3 className="w-3.5 h-3.5" /> }
+  ];
+
+  return (
+    <div className="min-h-screen bg-[#F8F9FA] flex flex-col md:flex-row text-neutral-800 font-sans selection:bg-[#E9A923]/30">
+      
+      {/* SIDEBAR NAVIGATION */}
+      <aside className={`fixed inset-y-0 left-0 z-40 w-72 bg-[#20252B] text-neutral-300 transform transition-transform duration-200 ease-in-out md:static md:translate-x-0 flex flex-col justify-between border-r border-neutral-800 ${
+        sidebarOpen ? 'translate-x-0' : '-translate-x-full'
+      }`}>
+        <div>
+          {/* Brand Wordmark */}
+          <div className="p-5 border-b border-neutral-800 flex items-center justify-between">
+            <button onClick={onNavigateHome} className="flex items-center gap-3 text-left">
+              <div className="w-9 h-9 rounded-lg bg-[#E9A923] text-[#20252B] flex items-center justify-center font-bold shadow-xs">
+                FS
+              </div>
+              <div>
+                <span className="font-outfit font-bold text-base text-white block leading-tight">
+                  FLASH SOLAR
+                </span>
+                <span className="text-[10px] text-[#F6C65B] uppercase tracking-wider block">
+                  Enterprise ERP Suite
+                </span>
+              </div>
+            </button>
+            <button onClick={() => setSidebarOpen(false)} className="md:hidden text-neutral-400 hover:text-white">
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+
+          {/* Manager Role Card */}
+          <div className="p-3.5 mx-4 mt-4 bg-neutral-800/80 rounded-xl border border-neutral-700/60 text-xs">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-bold uppercase tracking-wider text-[#E9A923]">
+                {managerRole.replace('_', ' ')}
+              </span>
+              <span className="w-2 h-2 rounded-full bg-emerald-400" />
+            </div>
+            <div className="font-bold text-white text-sm mt-0.5 truncate">{managerName}</div>
+            <div className="text-[11px] text-neutral-400 truncate mt-0.5">Corporate Operations Lead</div>
+          </div>
+
+          {/* Main Navigation Items (Parts 3, 4, 5, 6, 7, 8) */}
+          <nav className="p-3 space-y-1.5 max-h-[calc(100vh-270px)] overflow-y-auto text-xs font-medium">
+            
+            {/* 1. Dashboard */}
+            <button
+              onClick={() => { setActiveModule('overview'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'overview'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <LayoutDashboard className="w-4 h-4 text-[#E9A923]" />
+                <span>1. Dashboard</span>
+              </div>
+            </button>
+
+            {/* 2. EMPLOYEE MANAGEMENT (ONE MAIN SECTION - Expandable Subsections 4.1 to 4.15) */}
+            <div className="pt-1">
+              <button
+                onClick={() => {
+                  setActiveModule('employee_mgmt');
+                  setEmployeeMgmtExpanded(!employeeMgmtExpanded);
+                }}
+                className={`w-full flex items-center justify-between px-3 py-2 rounded-lg font-bold text-xs uppercase tracking-wider transition-colors ${
+                  activeModule === 'employee_mgmt'
+                    ? 'bg-neutral-800 text-[#F6C65B]'
+                    : 'text-neutral-400 hover:text-white hover:bg-neutral-800/40'
+                }`}
+              >
+                <div className="flex items-center gap-2.5 truncate">
+                  <Users className="w-4 h-4 text-[#E9A923]" />
+                  <span className="truncate">2. Employee Management</span>
+                </div>
+                {employeeMgmtExpanded ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronRight className="w-3.5 h-3.5" />}
+              </button>
+
+              {employeeMgmtExpanded && (
+                <div className="mt-1 space-y-0.5 pl-2 border-l border-neutral-700/60 ml-3">
+                  {employeeSubSections.map((sub) => {
+                    const isSubActive = activeModule === 'employee_mgmt' && employeeSubSection === sub.key;
+                    return (
+                      <button
+                        key={sub.key}
+                        onClick={() => {
+                          setActiveModule('employee_mgmt');
+                          setEmployeeSubSection(sub.key);
+                          setSidebarOpen(false);
+                        }}
+                        className={`w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs transition-colors ${
+                          isSubActive
+                            ? 'bg-[#E9A923] text-[#20252B] font-bold'
+                            : 'text-neutral-400 hover:text-white hover:bg-neutral-800/50'
+                        }`}
+                      >
+                        <div className="flex items-center gap-2 truncate">
+                          <span className={isSubActive ? 'text-[#20252B]' : 'text-neutral-400'}>{sub.icon}</span>
+                          <span className="truncate text-[11px]">{sub.label}</span>
+                        </div>
+                        {sub.count !== undefined && sub.count > 0 && (
+                          <span className={`text-[9px] font-bold px-1.5 py-0.2 rounded-full ${
+                            isSubActive ? 'bg-[#20252B] text-white' : 'bg-amber-500 text-black'
+                          }`}>
+                            {sub.count}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+
+            {/* 3. Website Management */}
+            <button
+              onClick={() => { setActiveModule('website_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'website_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Globe className="w-4 h-4 text-[#E9A923]" />
+                <span>3. Website Management</span>
+              </div>
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300">CMS</span>
+            </button>
+
+            {/* 4. Recruitment & Enrolment */}
+            <button
+              onClick={() => { setActiveModule('recruitment_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'recruitment_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <UserCheck className="w-4 h-4 text-[#E9A923]" />
+                <span>4. Recruitment Pipeline</span>
+              </div>
+              {pendingApplicationsCount > 0 && (
+                <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-black animate-pulse">
+                  {pendingApplicationsCount}
+                </span>
+              )}
+            </button>
+
+            {/* 5. Project Management */}
+            <button
+              onClick={() => { setActiveModule('project_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'project_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Compass className="w-4 h-4 text-[#E9A923]" />
+                <span>5. Project Management</span>
+              </div>
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300">{projects.length}</span>
+            </button>
+
+            {/* 6. Company Management */}
+            <button
+              onClick={() => { setActiveModule('company_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'company_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Building className="w-4 h-4 text-[#E9A923]" />
+                <span>6. Company Management</span>
+              </div>
+            </button>
+
+            {/* 7. Reports & Analytics */}
+            <button
+              onClick={() => { setActiveModule('reports_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'reports_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <BarChart3 className="w-4 h-4 text-[#E9A923]" />
+                <span>7. Reports & Analytics</span>
+              </div>
+            </button>
+
+            {/* 8. Settings & Security */}
+            <button
+              onClick={() => { setActiveModule('settings_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'settings_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Settings className="w-4 h-4 text-[#E9A923]" />
+                <span>8. Settings & Security</span>
+              </div>
+            </button>
+
+          </nav>
+        </div>
+
+        {/* Sidebar Bottom Controls */}
+        <div className="p-4 border-t border-neutral-800 space-y-2">
+          <button
+            onClick={onNavigateHome}
+            className="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors"
+          >
+            <Globe className="w-3.5 h-3.5 text-[#E9A923]" />
+            <span>View Public Website</span>
+          </button>
+
+          <button
+            onClick={onLogout}
+            className="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold text-neutral-400 hover:text-red-400 hover:bg-red-950/40 rounded-lg transition-colors"
+          >
+            <LogOut className="w-3.5 h-3.5" />
+            <span>Sign Out ERP</span>
+          </button>
+        </div>
+      </aside>
+
+      {/* MAIN VIEWPORT */}
+      <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
+        
+        {/* Top Header Bar */}
+        <header className="bg-white border-b border-neutral-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+          <div className="flex items-center gap-3">
+            <button
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              className="p-1.5 md:hidden text-neutral-600 hover:text-neutral-900 rounded-md"
+            >
+              <Menu className="w-5 h-5" />
+            </button>
+            <div>
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+                Flash Solar Technology Projects Private Limited (OPC)
+              </span>
+              <h1 className="font-outfit font-extrabold text-xl text-[#20252B] leading-none">
+                {activeModule === 'overview' && 'Executive Operations Dashboard'}
+                {activeModule === 'employee_mgmt' && `Employee Management · ${employeeSubSections.find(s => s.key === employeeSubSection)?.label}`}
+                {activeModule === 'website_mgmt' && 'Website Management & CMS Engine'}
+                {activeModule === 'recruitment_mgmt' && 'Talent Recruitment & Enrolment Pipeline'}
+                {activeModule === 'project_mgmt' && 'Turnkey Solar EPC Project Management'}
+                {activeModule === 'company_mgmt' && 'Company Governance & Statutory Policies'}
+                {activeModule === 'reports_mgmt' && 'Management Reports & Statutory Registers'}
+                {activeModule === 'settings_mgmt' && 'System Settings, Permissions & Audit Trail'}
+              </h1>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-3">
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-[#FFF9EB] border border-[#E9A923]/40 rounded-lg text-xs font-semibold text-[#20252B]">
+              <span className="w-2 h-2 rounded-full bg-[#236B48]" />
+              <span>Solar EPC Production Mode</span>
+            </div>
+          </div>
+        </header>
+
+        {/* Content Body */}
+        <main className="p-4 sm:p-6 lg:p-8 space-y-6">
+
+          {/* ======================================================== */}
+          {/* 1. EXECUTIVE DASHBOARD OVERVIEW */}
+          {/* ======================================================== */}
+          {activeModule === 'overview' && (
+            <div className="space-y-6">
+              {/* Stat Cards */}
+              <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">Total Active Staff</span>
+                  <span className="font-outfit font-extrabold text-3xl text-[#20252B] mt-1 block tabular-nums">{employees.length}</span>
+                  <span className="text-[10px] text-[#236B48] font-semibold">100% Verified Personnel</span>
+                </div>
+
+                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">Pending Applications</span>
+                  <span className="font-outfit font-extrabold text-3xl text-amber-700 mt-1 block tabular-nums">{pendingApplicationsCount}</span>
+                  <span className="text-[10px] text-neutral-500">Ready for review & enrolment</span>
+                </div>
+
+                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">Flagship Solar Sites</span>
+                  <span className="font-outfit font-extrabold text-3xl text-[#20252B] mt-1 block tabular-nums">{projects.length}</span>
+                  <span className="text-[10px] text-neutral-500">16.5+ MWp Turnkey EPC</span>
+                </div>
+
+                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">Safe Man-Hours</span>
+                  <span className="font-outfit font-extrabold text-3xl text-[#236B48] mt-1 block tabular-nums">1.25M+</span>
+                  <span className="text-[10px] text-neutral-500">Zero rooftop accident record</span>
+                </div>
+              </div>
+
+              {/* Action Banner for Pending Tasks */}
+              {(pendingApplicationsCount > 0 || pendingCorrectionsCount > 0 || pendingAdvancesCount > 0) && (
+                <div className="p-5 bg-[#FFF9EB] border border-[#E9A923]/50 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                  <div className="flex items-center gap-3">
+                    <div className="w-10 h-10 rounded-xl bg-[#E9A923] text-[#20252B] flex items-center justify-center font-bold shrink-0">
+                      <AlertTriangle className="w-5 h-5" />
+                    </div>
+                    <div>
+                      <h4 className="font-outfit font-bold text-sm text-[#20252B]">
+                        Pending Operational Approvals & Actions
+                      </h4>
+                      <p className="text-xs text-neutral-600 mt-0.5">
+                        {pendingApplicationsCount > 0 && `${pendingApplicationsCount} Registered Applications awaiting review · `}
+                        {pendingCorrectionsCount > 0 && `${pendingCorrectionsCount} Attendance Corrections · `}
+                        {pendingAdvancesCount > 0 && `${pendingAdvancesCount} Advance Requests`}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {pendingApplicationsCount > 0 && (
+                      <button
+                        onClick={() => { setActiveModule('employee_mgmt'); setEmployeeSubSection('4.1_registration'); }}
+                        className="px-3.5 py-2 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
+                      >
+                        Review New Applicants
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* 2-Column: Active Projects & Recent Audits */}
+              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-outfit font-bold text-base text-[#20252B]">Active Solar Project Sites</h3>
+                    <button onClick={() => setActiveModule('project_mgmt')} className="text-xs font-semibold text-[#E9A923] hover:underline">View All ({projects.length})</button>
+                  </div>
+                  <div className="space-y-2.5">
+                    {projects.slice(0, 4).map((p) => (
+                      <div key={p.id} className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 text-xs flex justify-between items-center">
+                        <div>
+                          <strong className="text-neutral-900 block">{p.title}</strong>
+                          <span className="text-neutral-500 text-[11px]">{p.client} · {p.location}</span>
+                        </div>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">{p.capacity}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-outfit font-bold text-base text-[#20252B]">System Audit Trail</h3>
+                    <span className="text-xs text-neutral-400 font-mono">Immutable</span>
+                  </div>
+                  <div className="space-y-2.5">
+                    {auditLogs.slice(0, 4).map((log) => (
+                      <div key={log.id} className="p-3 bg-neutral-50 rounded-lg text-xs space-y-0.5">
+                        <div className="flex justify-between font-semibold text-neutral-900">
+                          <span>{log.action}</span>
+                          <span className="text-[10px] text-neutral-400 font-normal">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                        </div>
+                        <p className="text-[11px] text-neutral-600">{log.details}</p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* 2. EMPLOYEE MANAGEMENT (Expandable Subsections 4.1 - 4.15) */}
+          {/* ======================================================== */}
+          {activeModule === 'employee_mgmt' && (
+            <div className="space-y-6">
+
+              {/* Subsection 4.1: Employee Registration & Enrolment */}
+              {employeeSubSection === '4.1_registration' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                    <div>
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                        4.1 Newly Registered Applicants & Talent Enrolment
+                      </h3>
+                      <p className="text-xs text-neutral-600 mt-0.5">
+                        Inspect candidates who submitted applications via the public registration form. Review details and initiate the official Enrolment workflow.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                        <tr>
+                          <th className="px-4 py-3">App #</th>
+                          <th className="px-4 py-3">Candidate & Father</th>
+                          <th className="px-4 py-3">Contact</th>
+                          <th className="px-4 py-3">Preferred Position</th>
+                          <th className="px-4 py-3">Experience</th>
+                          <th className="px-4 py-3">Expected Salary</th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100">
+                        {applications.map((app) => (
+                          <tr key={app.id} className="hover:bg-neutral-50 transition-colors">
+                            <td className="px-4 py-3 font-mono font-bold text-[#20252B]">{app.application_number}</td>
+                            <td className="px-4 py-3 font-semibold text-neutral-900">
+                              {app.full_name}
+                              <span className="block text-[11px] text-neutral-500 font-normal">S/O {app.father_name}</span>
+                            </td>
+                            <td className="px-4 py-3 text-neutral-700">
+                              <div>{app.phone}</div>
+                              <div className="text-neutral-500 text-[11px]">{app.email}</div>
+                            </td>
+                            <td className="px-4 py-3 font-semibold text-neutral-800">{app.preferred_position}</td>
+                            <td className="px-4 py-3 text-neutral-600">{app.years_of_experience} Yrs</td>
+                            <td className="px-4 py-3 font-semibold text-neutral-800">₹{app.expected_salary.toLocaleString()}</td>
+                            <td className="px-4 py-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                app.status === 'Approved' ? 'bg-green-100 text-[#236B48]' :
+                                app.status === 'Joined' ? 'bg-neutral-200 text-neutral-800' :
+                                app.status === 'Interview Scheduled' ? 'bg-amber-100 text-amber-900' :
+                                'bg-blue-50 text-blue-900'
+                              }`}>
+                                {app.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right space-x-2">
+                              <button
+                                onClick={() => setSelectedApplication(app)}
+                                className="text-xs font-semibold text-[#E9A923] hover:underline"
+                              >
+                                Review
+                              </button>
+                              {app.status !== 'Joined' && (
+                                <button
+                                  onClick={() => setEnrollingApp(app)}
+                                  className="text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] px-2.5 py-1 rounded"
+                                >
+                                  Enrol
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.2: Employee Applications & Approval */}
+              {employeeSubSection === '4.2_applications' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                    <div>
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                        4.2 Employee Applications & Approval Pipeline
+                      </h3>
+                      <p className="text-xs text-neutral-600 mt-0.5">
+                        Lifecycle stages: Submitted &rarr; Under Review &rarr; Shortlisted &rarr; Interview Scheduled &rarr; Approved &rarr; Joined.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    {applications.map((app) => (
+                      <div key={app.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 text-xs shadow-2xs flex flex-col justify-between">
+                        <div>
+                          <div className="flex items-center justify-between mb-2">
+                            <span className="font-mono text-xs font-bold text-[#20252B] bg-[#FFF9EB] px-2 py-0.5 rounded border border-[#E9A923]/30">
+                              {app.application_number}
+                            </span>
+                            <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                              app.status === 'Approved' ? 'bg-green-100 text-[#236B48]' :
+                              app.status === 'Joined' ? 'bg-neutral-100 text-neutral-800' :
+                              app.status === 'Interview Scheduled' ? 'bg-amber-100 text-amber-900' :
+                              'bg-blue-50 text-blue-900'
+                            }`}>
+                              {app.status}
+                            </span>
+                          </div>
+
+                          <h4 className="font-outfit font-bold text-sm text-[#20252B]">{app.full_name}</h4>
+                          <div className="text-neutral-500 text-[11px] mt-0.5">Position: <strong className="text-neutral-800">{app.preferred_position}</strong></div>
+                          <div className="text-neutral-500 text-[11px]">Experience: {app.years_of_experience} Years · Expected: ₹{app.expected_salary.toLocaleString()}</div>
+                          
+                          {app.internal_remarks && (
+                            <div className="mt-2 p-2 bg-neutral-50 rounded text-[11px] text-neutral-600 border border-neutral-200/60">
+                              <em>"{app.internal_remarks}"</em>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="pt-3 border-t border-neutral-100 flex items-center justify-between gap-2">
+                          <button
+                            onClick={() => setSelectedApplication(app)}
+                            className="text-xs font-semibold text-neutral-700 hover:text-black"
+                          >
+                            Dossier & Remarks
+                          </button>
+
+                          {app.status === 'Joined' ? (
+                            <span className="text-[10px] font-bold text-neutral-500 font-mono">Enrolled: {app.enrolled_employee_id}</span>
+                          ) : (
+                            <button
+                              onClick={() => setEnrollingApp(app)}
+                              className="text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] px-3 py-1.5 rounded-lg shadow-2xs"
+                            >
+                              Enrol Staff
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.3: All Employees Directory */}
+              {employeeSubSection === '4.3_all_employees' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                    <div>
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                        4.3 All Enrolled Employees Directory
+                      </h3>
+                      <p className="text-xs text-neutral-600 mt-0.5">
+                        Active staff roster with verified IDs, assigned departments, designations, joining dates, and employment statuses.
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-3">
+                      <input
+                        type="text"
+                        placeholder="Search ID, Name, Dept..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="px-3.5 py-2 text-xs rounded-lg border border-neutral-300 w-48 sm:w-64 bg-white"
+                      />
+                      <button
+                        onClick={() => setShowAddEmployeeModal(true)}
+                        className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        <span>Direct Add Staff</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                        <tr>
+                          <th className="px-4 py-3">Employee ID</th>
+                          <th className="px-4 py-3">Name & Contact</th>
+                          <th className="px-4 py-3">Department</th>
+                          <th className="px-4 py-3">Designation</th>
+                          <th className="px-4 py-3">Location</th>
+                          <th className="px-4 py-3">Joining Date</th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3 text-right">Actions</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100">
+                        {employees
+                          .filter(e => e.full_name.toLowerCase().includes(searchTerm.toLowerCase()) || e.employee_id.toLowerCase().includes(searchTerm.toLowerCase()))
+                          .map((emp) => (
+                            <tr key={emp.id} className="hover:bg-neutral-50 transition-colors">
+                              <td className="px-4 py-3 font-mono font-bold text-[#20252B]">{emp.employee_id}</td>
+                              <td className="px-4 py-3 font-semibold text-neutral-900">
+                                {emp.full_name}
+                                <span className="block text-[11px] text-neutral-500 font-normal">{emp.phone} · {emp.email}</span>
+                              </td>
+                              <td className="px-4 py-3 text-neutral-700">{emp.department_id}</td>
+                              <td className="px-4 py-3 text-neutral-700">{emp.designation_id}</td>
+                              <td className="px-4 py-3 text-neutral-600">{emp.work_location}</td>
+                              <td className="px-4 py-3 text-neutral-500">{emp.joining_date}</td>
+                              <td className="px-4 py-3">
+                                <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                  emp.employment_status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-100 text-neutral-700'
+                                }`}>
+                                  {emp.employment_status}
+                                </span>
+                              </td>
+                              <td className="px-4 py-3 text-right space-x-2">
+                                <button
+                                  onClick={() => setSelectedEmployee(emp)}
+                                  className="text-xs font-semibold text-[#E9A923] hover:underline"
+                                >
+                                  View Dossier
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    if (confirm(`Archive employee ${emp.full_name} (${emp.employee_id})?`)) {
+                                      db.archiveEmployee(emp.id, 'Manager archive');
+                                    }
+                                  }}
+                                  className="text-xs text-neutral-500 hover:text-amber-700"
+                                >
+                                  Archive
+                                </button>
+                                <button
+                                  onClick={() => {
+                                    if (confirm(`Permanently delete employee ${emp.employee_id}?`)) {
+                                      db.deleteEmployee(emp.id);
+                                    }
+                                  }}
+                                  className="text-xs text-red-600 hover:underline"
+                                >
+                                  Delete
+                                </button>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.4: Personal & Family Details */}
+              {employeeSubSection === '4.4_personal' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      4.4 Personal Information, Emergency Contacts & Family Details
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      Emergency contact records, blood groups, residential addresses, and statutory Aadhaar/PAN registrations.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {employees.map(emp => (
+                      <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-3 text-xs">
+                        <div className="flex items-center justify-between">
+                          <span className="font-mono font-bold text-[#20252B] bg-white px-2 py-0.5 rounded border border-neutral-200">
+                            {emp.employee_id}
+                          </span>
+                          <span className="font-semibold text-neutral-900">{emp.full_name}</span>
+                        </div>
+                        <div className="grid grid-cols-2 gap-2 text-neutral-600">
+                          <div>Father: <strong>{emp.father_name}</strong></div>
+                          <div>DOB: <strong>{emp.dob}</strong></div>
+                          <div>Phone: <strong>{emp.phone}</strong></div>
+                          <div>Emergency: <strong>{emp.emergency_contact_name} ({emp.emergency_contact_phone})</strong></div>
+                        </div>
+                        <div className="text-[11px] text-neutral-500 pt-1 border-t border-neutral-200">
+                          Current Address: {emp.current_address}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.5: Education & Previous Experience */}
+              {employeeSubSection === '4.5_education' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      4.5 Academic Qualifications & Previous Work Experience
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      Previous company tenures kept completely distinct and separate from Flash Solar Technology Projects service records.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    {employees.map(emp => (
+                      <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2 text-xs">
+                        <div className="flex justify-between items-center">
+                          <h4 className="font-bold text-neutral-900">{emp.full_name} ({emp.employee_id})</h4>
+                          <span className="text-neutral-500">Past Experience: <strong>{emp.past_experience_years} Years</strong></span>
+                        </div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-neutral-600">
+                          <div className="p-2.5 rounded bg-neutral-50 border border-neutral-100">
+                            <span className="font-semibold text-neutral-800 block mb-1">Academic Degree / Institution:</span>
+                            {emp.education_details.map((edu, idx) => (
+                              <div key={idx}>{edu.degree} · {edu.institution} ({edu.passing_year})</div>
+                            ))}
+                          </div>
+                          <div className="p-2.5 rounded bg-neutral-50 border border-neutral-100">
+                            <span className="font-semibold text-neutral-800 block mb-1">Previous Employer / Role:</span>
+                            <div>{emp.previous_company || 'Previous Solar EPC Enterprise'}</div>
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.6: Attendance Management */}
+              {employeeSubSection === '4.6_attendance' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                    <div>
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                        4.6 Attendance Register, Roll Call & Corrections
+                      </h3>
+                      <p className="text-xs text-neutral-600">
+                        Check-in/out timestamps, site duty allocations, overtime records, and correction approvals.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => exportToCSV('Attendance_Register', ['Date', 'ID', 'Name', 'CheckIn', 'CheckOut', 'Hours', 'Status', 'Site'], attendance.map(a => [a.date, a.employee_id, a.employee_name, a.check_in, a.check_out || '', a.work_hours, a.status, a.site_location]))}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold hover:border-[#E9A923]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Export Attendance CSV</span>
+                    </button>
+                  </div>
+
+                  {/* Correction Requests Queue */}
+                  {correctionRequests.filter(c => c.status === 'Pending').length > 0 && (
+                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3 text-xs">
+                      <span className="font-bold text-amber-900 block">Pending Attendance Correction Requests:</span>
+                      <div className="space-y-2">
+                        {correctionRequests.filter(c => c.status === 'Pending').map(cr => (
+                          <div key={cr.id} className="p-3 bg-white rounded-lg border border-amber-200 flex justify-between items-center">
+                            <div>
+                              <strong className="text-neutral-900">{cr.employee_name} ({cr.date})</strong>
+                              <p className="text-neutral-600 text-[11px] mt-0.5">Reason: {cr.reason}</p>
+                            </div>
+                            <div className="flex gap-2">
+                              <button
+                                onClick={() => db.reviewCorrection(cr.id, 'Approved', 'Approved by Manager', managerName)}
+                                className="px-3 py-1 text-xs font-bold bg-[#E9A923] rounded"
+                              >
+                                Approve
+                              </button>
+                              <button
+                                onClick={() => db.reviewCorrection(cr.id, 'Rejected', 'Reason insufficient', managerName)}
+                                className="px-3 py-1 text-xs text-neutral-600 bg-neutral-100 rounded hover:bg-neutral-200"
+                              >
+                                Reject
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Attendance Log Table */}
+                  <div className="overflow-x-auto">
+                    <table className="w-full text-left text-xs">
+                      <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                        <tr>
+                          <th className="px-4 py-3">Date</th>
+                          <th className="px-4 py-3">Employee</th>
+                          <th className="px-4 py-3">Check-In</th>
+                          <th className="px-4 py-3">Hours</th>
+                          <th className="px-4 py-3">Status</th>
+                          <th className="px-4 py-3">Site Location</th>
+                        </tr>
+                      </thead>
+                      <tbody className="divide-y divide-neutral-100">
+                        {attendance.slice(0, 10).map(a => (
+                          <tr key={a.id} className="hover:bg-neutral-50">
+                            <td className="px-4 py-3 font-mono">{a.date}</td>
+                            <td className="px-4 py-3 font-semibold text-neutral-900">{a.employee_name} ({a.employee_id})</td>
+                            <td className="px-4 py-3 font-mono">{a.check_in}</td>
+                            <td className="px-4 py-3">{a.work_hours}h</td>
+                            <td className="px-4 py-3">
+                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                                a.status === 'Present' ? 'bg-green-100 text-[#236B48]' : 'bg-neutral-100'
+                              }`}>
+                                {a.status}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-neutral-600">{a.site_location}</td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.7: Salary & Payroll */}
+              {employeeSubSection === '4.7_payroll' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                    <div>
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                        4.7 Monthly Salary & Payroll Processing Engine
+                      </h3>
+                      <p className="text-xs text-neutral-600">
+                        Attendance-based payable days, earnings breakdown, statutory PF/ESI deductions, advance recovery, and payslip generation.
+                      </p>
+                    </div>
+                    <button
+                      onClick={() => exportToCSV('Salary_Register', ['EmpID', 'Name', 'Gross', 'Net', 'PF', 'ESI', 'AdvanceRecovery'], payslips.map(p => [p.employee_id, p.employee_name, (p.gross_salary ?? p.gross_earnings), p.net_salary, p.pf_deduction, p.esi_deduction, p.advance_recovery]))}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold hover:border-[#E9A923]"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      <span>Export Salary Register</span>
+                    </button>
+                  </div>
+
+                  <div className="space-y-3">
+                    {payslips.map(ps => (
+                      <div key={ps.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                        <div>
+                          <div className="font-bold text-sm text-[#20252B]">{ps.employee_name} ({ps.employee_id})</div>
+                          <div className="text-neutral-500 mt-0.5">
+                            Period: {ps.period_name ?? ps.month_year} · Gross: <strong>₹{(ps.gross_salary ?? ps.gross_earnings).toLocaleString()}</strong> · Payable Days: <strong>{ps.payable_days}</strong>
+                          </div>
+                        </div>
+
+                        <div className="flex items-center gap-4">
+                          <div className="text-right">
+                            <span className="text-[10px] text-neutral-400 block uppercase">Net Payable</span>
+                            <span className="font-bold text-sm text-[#236B48]">₹{ps.net_salary.toLocaleString()}</span>
+                          </div>
+                          <button
+                            onClick={() => setPreviewPayslip(ps)}
+                            className="px-3 py-1.5 rounded-lg border border-neutral-300 bg-neutral-50 hover:border-[#E9A923] font-semibold"
+                          >
+                            View Payslip
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.8: Advance & Loans */}
+              {employeeSubSection === '4.8_advances' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      4.8 Salary Advances & Employee Loan Ledger
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      Recovered directly through payroll cycles with programmatic safeguards against double deduction.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    {advances.map(adv => (
+                      <div key={adv.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex justify-between items-center text-xs">
+                        <div>
+                          <strong className="text-neutral-900 block">{adv.employee_name} ({adv.employee_id})</strong>
+                          <span className="text-neutral-500 text-[11px]">Sanctioned: ₹{adv.amount.toLocaleString()} · Outstanding: ₹{adv.outstanding_balance.toLocaleString()}</span>
+                          <p className="text-neutral-600 text-[11px] mt-0.5">Reason: {adv.reason}</p>
+                        </div>
+                        <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                          adv.status === 'Active' ? 'bg-amber-100 text-amber-900' : 'bg-green-100 text-[#236B48]'
+                        }`}>
+                          {adv.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.9: Leave Management */}
+              {employeeSubSection === '4.9_leaves' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      4.9 Leave Applications, Balances & Approvals
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      Casual Leave (CL), Sick Leave (SL), and Earned Leave (EL) balances and holiday schedules.
+                    </p>
+                  </div>
+
+                  <div className="space-y-3">
+                    {leaveRequests.map(lr => (
+                      <div key={lr.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex justify-between items-center text-xs">
+                        <div>
+                          <strong className="text-neutral-900 block">{lr.employee_name} ({lr.employee_id})</strong>
+                          <span className="text-neutral-500 text-[11px]">{lr.leave_type} · {lr.start_date} to {lr.end_date} ({lr.days_count} Days)</span>
+                          <p className="text-neutral-600 text-[11px] mt-0.5">Reason: {lr.reason}</p>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
+                            lr.status === 'Approved' ? 'bg-green-100 text-[#236B48]' : 'bg-amber-100 text-amber-900'
+                          }`}>
+                            {lr.status}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.10: Shift & Working Hours */}
+              {employeeSubSection === '4.10_shifts' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      4.10 Shifts, Working Hours & Overtime Records
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      Different operating shifts for Corporate HQ (09:30 - 18:00) vs Industrial Solar Sites (08:30 - 17:30).
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {shifts.map(sh => (
+                      <div key={sh.id} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2 text-xs">
+                        <div className="flex justify-between items-center">
+                          <strong className="text-neutral-900 font-outfit text-sm">{sh.name}</strong>
+                          <span className="font-mono text-[#E9A923] bg-white px-2 py-0.5 rounded border border-neutral-200">{sh.code || sh.name.slice(0, 4).toUpperCase()}</span>
+                        </div>
+                        <div className="text-neutral-600">Timings: {sh.start_time} to {sh.end_time}</div>
+                        <div className="text-neutral-500 text-[11px]">Break: {sh.break_duration_minutes ?? sh.break_minutes} Minutes · Days: {(sh.working_days || ['Mon - Sat']).join(', ')}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.11: Experience & Tenure */}
+              {employeeSubSection === '4.11_experience' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      4.11 Company Experience & Employment History
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      Calculated automatically using joining date. Promotions, transfers, and salary revisions recorded in permanent history.
+                    </p>
+                  </div>
+
+                  <div className="space-y-4">
+                    {employees.map(emp => {
+                      const joining = new Date(emp.joining_date);
+                      const now = new Date();
+                      const diffMonths = (now.getFullYear() - joining.getFullYear()) * 12 + (now.getMonth() - joining.getMonth());
+                      const years = Math.floor(diffMonths / 12);
+                      const months = diffMonths % 12;
+                      return (
+                        <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2 text-xs">
+                          <div className="flex justify-between items-center">
+                            <span className="font-bold text-neutral-900">{emp.full_name} ({emp.employee_id})</span>
+                            <span className="font-bold text-[#236B48] bg-green-50 px-2.5 py-1 rounded border border-green-200">
+                              Tenure: {years} Years, {months} Months
+                            </span>
+                          </div>
+                          <div className="text-neutral-500 text-[11px]">Joined Flash Solar: {emp.joining_date}</div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.12: Documents & Certificates */}
+              {employeeSubSection === '4.12_documents' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      4.12 Employee Documents & Verified Credentials
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      ID Proofs, Degree Certificates, Resumes, and Appointment Letters.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
+                    {employees.map(emp => (
+                      <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2">
+                        <strong className="text-neutral-900 block">{emp.full_name} ({emp.employee_id})</strong>
+                        <div className="text-neutral-600 text-[11px]">
+                          Documents on file: {emp.documents.length > 0 ? emp.documents.map(d => d.name).join(', ') : 'Verified upon Joining'}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.13: Department & Designation */}
+              {employeeSubSection === '4.13_departments' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      4.13 Departments, Designations & Staff Allocations
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      Manage dynamic organizational divisions and engineering hierarchy.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    {departments.map(dept => (
+                      <div key={dept.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2 text-xs">
+                        <div className="flex justify-between items-center">
+                          <strong className="font-outfit font-bold text-sm text-neutral-900">{dept.name}</strong>
+                          <span className="font-mono text-[#E9A923] bg-[#FFF9EB] px-2 py-0.5 rounded border border-[#E9A923]/30">{dept.code}</span>
+                        </div>
+                        <p className="text-neutral-600 text-[11px]">{dept.description}</p>
+                        <div className="pt-2 border-t border-neutral-100 flex justify-between text-neutral-500">
+                          <span>Head: <strong>{dept.head_name}</strong></span>
+                          <span>Staff: <strong>{dept.employee_count}</strong></span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.14: Employee Projects & Site Allocation */}
+              {employeeSubSection === '4.14_projects_sites' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 flex justify-between items-center">
+                    <div>
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                        4.14 Industrial Solar Project Site Allocations
+                      </h3>
+                      <p className="text-xs text-neutral-600">
+                        Assignments of engineers and site technicians across the 7 flagship industrial solar plants.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {projectAssignments.map(pa => (
+                      <div key={pa.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex justify-between items-center text-xs">
+                        <div>
+                          <strong className="text-neutral-900 block">{pa.project_title}</strong>
+                          <span className="text-neutral-500 text-[11px]">{pa.employee_name} · Role: {pa.role_on_site}</span>
+                        </div>
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-green-100 text-[#236B48]">
+                          {pa.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Subsection 4.15: Employee Reports */}
+              {employeeSubSection === '4.15_reports' && (
+                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      4.15 Downloadable Employee Reports & Registers
+                    </h3>
+                    <p className="text-xs text-neutral-600">
+                      Export complete HR registers in CSV format compatible with Microsoft Excel and audit tools.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+                    <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2">
+                      <strong className="font-bold text-neutral-900 block">Master Employee Directory</strong>
+                      <p className="text-neutral-500 text-[11px]">All personnel profiles, contact details, designations, and joining dates.</p>
+                      <button
+                        onClick={() => exportToCSV('Employee_Directory', ['ID', 'Name', 'Email', 'Phone', 'Dept', 'Designation', 'Status'], employees.map(e => [e.employee_id, e.full_name, e.email, e.phone, e.department_id, e.designation_id, e.employment_status]))}
+                        className="w-full mt-2 py-2 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] text-center"
+                      >
+                        Download Directory CSV
+                      </button>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2">
+                      <strong className="font-bold text-neutral-900 block">Monthly Attendance Register</strong>
+                      <p className="text-neutral-500 text-[11px]">Day-by-day attendance punches, work hours, overtime, and site duty logs.</p>
+                      <button
+                        onClick={() => exportToCSV('Attendance_Register', ['Date', 'EmpID', 'Name', 'CheckIn', 'Hours', 'Status'], attendance.map(a => [a.date, a.employee_id, a.employee_name, a.check_in, a.work_hours, a.status]))}
+                        className="w-full mt-2 py-2 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] text-center"
+                      >
+                        Download Attendance CSV
+                      </button>
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2">
+                      <strong className="font-bold text-neutral-900 block">Payroll & Salary Register</strong>
+                      <p className="text-neutral-500 text-[11px]">Gross earnings, PF/ESI deductions, advance repayments, and net pay.</p>
+                      <button
+                        onClick={() => exportToCSV('Payroll_Register', ['EmpID', 'Name', 'Gross', 'Net', 'PF', 'ESI', 'AdvanceRecovery'], payslips.map(p => [p.employee_id, p.employee_name, (p.gross_salary ?? p.gross_earnings), p.net_salary, p.pf_deduction, p.esi_deduction, p.advance_recovery]))}
+                        className="w-full mt-2 py-2 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] text-center"
+                      >
+                        Download Payroll CSV
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
+
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* 3. WEBSITE MANAGEMENT (15 SUBSECTIONS) */}
+          {/* ======================================================== */}
+          {activeModule === 'website_mgmt' && (
+            <WebsiteManager
+              managerName={managerName}
+              onPreviewLive={onNavigateHome}
+            />
+          )}
+
+          {/* ======================================================== */}
+          {/* 4. RECRUITMENT & ENROLMENT MAIN SECTION */}
+          {/* ======================================================== */}
+          {activeModule === 'recruitment_mgmt' && (
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                    Talent Recruitment Pipeline & Candidate Applications
+                  </h3>
+                  <p className="text-xs text-neutral-600">
+                    Manage applicant stages from submission to interview scheduling and final staff enrolment.
+                  </p>
+                </div>
+              </div>
+
+              {/* Stage Metrics Strip */}
+              <div className="grid grid-cols-2 sm:grid-cols-6 gap-3 text-xs">
+                {['Submitted', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Approved', 'Joined'].map(stage => {
+                  const count = applications.filter(a => a.status === stage).length;
+                  return (
+                    <div key={stage} className="p-3 rounded-xl border border-neutral-200 bg-neutral-50 text-center">
+                      <div className="font-mono font-bold text-xl text-[#20252B]">{count}</div>
+                      <div className="text-[10px] text-neutral-500 uppercase mt-0.5">{stage}</div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="space-y-3">
+                {applications.map(app => (
+                  <div key={app.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                    <div>
+                      <div className="flex items-center gap-2">
+                        <span className="font-mono font-bold text-[#E9A923]">{app.application_number}</span>
+                        <h4 className="font-outfit font-bold text-sm text-[#20252B]">{app.full_name}</h4>
+                      </div>
+                      <div className="text-neutral-500 mt-0.5">
+                        Position: <strong>{app.preferred_position}</strong> · Qualification: {app.qualification} · Exp: {app.years_of_experience} Yrs
+                      </div>
+                    </div>
+
+                    <div className="flex items-center gap-3">
+                      <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
+                        app.status === 'Approved' ? 'bg-green-100 text-[#236B48]' :
+                        app.status === 'Joined' ? 'bg-neutral-100 text-neutral-800' :
+                        app.status === 'Interview Scheduled' ? 'bg-amber-100 text-amber-900' :
+                        'bg-blue-50 text-blue-900'
+                      }`}>
+                        {app.status}
+                      </span>
+
+                      <button
+                        onClick={() => setSelectedApplication(app)}
+                        className="text-xs font-semibold text-[#E9A923] hover:underline"
+                      >
+                        Review
+                      </button>
+
+                      {app.status !== 'Joined' && (
+                        <button
+                          onClick={() => setEnrollingApp(app)}
+                          className="px-3 py-1.5 rounded-lg text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B]"
+                        >
+                          Enrol
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* 5. PROJECT MANAGEMENT */}
+          {/* ======================================================== */}
+          {activeModule === 'project_mgmt' && (
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                    Industrial Solar EPC Project Management
+                  </h3>
+                  <p className="text-xs text-neutral-600">
+                    Flagship client installations, inverter architectures, capacities, and site allocations.
+                  </p>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {projects.map(p => (
+                  <div key={p.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 text-xs flex flex-col justify-between">
+                    <div>
+                      <div className="flex justify-between items-start gap-2">
+                        <div>
+                          <h4 className="font-outfit font-bold text-base text-[#20252B]">{p.title}</h4>
+                          <span className="text-neutral-500 text-[11px] block">Client: {p.client} · Location: {p.location}</span>
+                        </div>
+                        <span className="font-bold text-xs text-[#E9A923] bg-[#FFF9EB] px-2 py-0.5 rounded border border-[#E9A923]/30">
+                          {p.capacity}
+                        </span>
+                      </div>
+                      <p className="text-neutral-600 mt-2 line-clamp-2">{p.description}</p>
+                    </div>
+
+                    <div className="pt-2 border-t border-neutral-100 flex justify-between items-center text-[11px]">
+                      <span className="text-neutral-500">Inverter: {p.inverter_spec || 'Tier-1 String Inverter'}</span>
+                      <span className="font-bold text-[#236B48]">{p.status}</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* 6. COMPANY MANAGEMENT */}
+          {/* ======================================================== */}
+          {activeModule === 'company_mgmt' && (
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                  <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                    Company Management & Statutory Regulations
+                  </h3>
+                  <p className="text-xs text-neutral-600">
+                    Company profile, terms & conditions editor with versioning, policies, and manager accounts.
+                  </p>
+                </div>
+              </div>
+
+              {/* Terms & Conditions Section */}
+              <div className="p-5 rounded-xl border border-[#E9A923]/40 bg-[#FFF9EB]/30 space-y-4 text-xs">
+                <div className="flex justify-between items-center">
+                  <div>
+                    <h4 className="font-outfit font-bold text-base text-[#20252B]">
+                      Statutory Employment Regulations & Terms (v2.0)
+                    </h4>
+                    <span className="text-neutral-500 text-[11px]">All new registered applicants must accept the active published terms.</span>
+                  </div>
+                  <button
+                    onClick={() => setShowNewTermsModal(true)}
+                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B]"
+                  >
+                    Edit & Publish New Terms Version
+                  </button>
+                </div>
+
+                <div className="text-neutral-600 text-xs">
+                  Recorded Acceptances: <strong>{termsAcceptances.length} Personnel / Applicants</strong>
+                </div>
+              </div>
+
+              {/* Policies & Announcements */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="p-4 rounded-xl border border-neutral-200 bg-neutral-50 space-y-2 text-xs">
+                  <h4 className="font-bold text-neutral-900">Safety & HSE Policies</h4>
+                  <ul className="space-y-1 text-neutral-600">
+                    {policies.map(pol => (
+                      <li key={pol.id}>• {pol.title} (v{pol.version})</li>
+                    ))}
+                  </ul>
+                </div>
+
+                <div className="p-4 rounded-xl border border-neutral-200 bg-neutral-50 space-y-2 text-xs">
+                  <h4 className="font-bold text-neutral-900">Company Announcements</h4>
+                  <ul className="space-y-1 text-neutral-600">
+                    {announcements.map(ann => (
+                      <li key={ann.id}>• {ann.title}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* 7. REPORTS & ANALYTICS */}
+          {/* ======================================================== */}
+          {activeModule === 'reports_mgmt' && (
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100">
+                <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                  Corporate Reports & Compliance Registers
+                </h3>
+                <p className="text-xs text-neutral-600">
+                  Generate and download verified reports across personnel, attendance, payroll, advances, and project sites.
+                </p>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
+                <button
+                  onClick={() => exportToCSV('Master_Employees', ['ID', 'Name', 'Email', 'Phone', 'Dept', 'Status'], employees.map(e => [e.employee_id, e.full_name, e.email, e.phone, e.department_id, e.employment_status]))}
+                  className="p-4 rounded-xl border border-neutral-200 bg-white hover:border-[#E9A923] text-left transition-all"
+                >
+                  <strong className="font-bold text-neutral-900 block">1. Employee Directory Register</strong>
+                  <span className="text-neutral-500 text-[11px] mt-1 block">Full personnel roster with contact details</span>
+                </button>
+
+                <button
+                  onClick={() => exportToCSV('Attendance_Roll', ['Date', 'EmpID', 'Name', 'CheckIn', 'Status'], attendance.map(a => [a.date, a.employee_id, a.employee_name, a.check_in, a.status]))}
+                  className="p-4 rounded-xl border border-neutral-200 bg-white hover:border-[#E9A923] text-left transition-all"
+                >
+                  <strong className="font-bold text-neutral-900 block">2. Monthly Attendance Log</strong>
+                  <span className="text-neutral-500 text-[11px] mt-1 block">Daily check-in, check-out and hours</span>
+                </button>
+
+                <button
+                  onClick={() => exportToCSV('Payroll_Disbursement', ['EmpID', 'Name', 'Gross', 'Net'], payslips.map(p => [p.employee_id, p.employee_name, (p.gross_salary ?? p.gross_earnings), p.net_salary]))}
+                  className="p-4 rounded-xl border border-neutral-200 bg-white hover:border-[#E9A923] text-left transition-all"
+                >
+                  <strong className="font-bold text-neutral-900 block">3. Salary Disbursement Sheet</strong>
+                  <span className="text-neutral-500 text-[11px] mt-1 block">Gross earnings, statutory deductions, net</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* ======================================================== */}
+          {/* 8. SETTINGS & SECURITY */}
+          {/* ======================================================== */}
+          {activeModule === 'settings_mgmt' && (
+            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100">
+                <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                  System Settings, Role-Based Access & Security Audit
+                </h3>
+                <p className="text-xs text-neutral-600">
+                  Role-based access control (Super Admin, HR Manager, Accounts Manager, Project Manager) and permanent activity audit logs.
+                </p>
+              </div>
+
+              <div className="space-y-4 text-xs">
+                <div className="p-4 bg-neutral-50 rounded-xl border border-neutral-200 space-y-2">
+                  <div className="flex justify-between items-center font-bold text-neutral-900">
+                    <span>Database Engine & Storage Connection</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] bg-green-100 text-[#236B48]">Connected</span>
+                  </div>
+                  <p className="text-neutral-600 text-[11px]">
+                    Schema: 21 PostgreSQL tables with Row-Level Security (RLS) active.
+                  </p>
+                </div>
+
+                <div className="p-4 bg-white rounded-xl border border-neutral-200 space-y-3">
+                  <h4 className="font-bold text-neutral-900">Managerial Accounts ({managers.length})</h4>
+                  <div className="space-y-2">
+                    {managers.map(m => (
+                      <div key={m.id} className="p-2.5 rounded bg-neutral-50 border border-neutral-200 flex justify-between items-center text-xs">
+                        <div>
+                          <strong>{m.full_name}</strong> ({m.email})
+                          <span className="text-neutral-500 block text-[11px]">{m.designation} · Role: {m.role}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+        </main>
+      </div>
+
+      {/* ======================================================== */}
+      {/* MODAL: Enrolment Confirmation Workflow */}
+      {/* ======================================================== */}
+      {enrollingApp && (
+        <EnrolmentModal
+          application={enrollingApp}
+          isOpen={true}
+          onClose={() => setEnrollingApp(null)}
+          onSuccess={(empId) => {
+            alert(`Candidate ${enrollingApp.full_name} has officially been enrolled as Employee ID ${empId}!`);
+            setEnrollingApp(null);
+            setActiveModule('employee_mgmt');
+            setEmployeeSubSection('4.3_all_employees');
+          }}
+          departments={departments}
+          designations={designations}
+          salaryStructures={salaryStructures}
+          managerName={managerName}
+        />
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL: Application Review & Remarks */}
+      {/* ======================================================== */}
+      {selectedApplication && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-8 space-y-5 border border-neutral-200 shadow-2xl">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
+              <div>
+                <span className="text-[11px] font-mono text-[#E9A923] font-bold">{selectedApplication.application_number}</span>
+                <h3 className="font-outfit font-bold text-lg text-neutral-900">{selectedApplication.full_name}</h3>
+              </div>
+              <button onClick={() => setSelectedApplication(null)}><X className="w-5 h-5" /></button>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-xs">
+              <div className="p-2.5 bg-neutral-50 rounded">Position: <strong>{selectedApplication.preferred_position}</strong></div>
+              <div className="p-2.5 bg-neutral-50 rounded">Experience: <strong>{selectedApplication.years_of_experience} Years</strong></div>
+              <div className="p-2.5 bg-neutral-50 rounded">Mobile: <strong>{selectedApplication.phone}</strong></div>
+              <div className="p-2.5 bg-neutral-50 rounded">Expected: <strong>₹{selectedApplication.expected_salary.toLocaleString()}</strong></div>
+            </div>
+
+            <div className="text-xs space-y-1">
+              <span className="font-semibold text-neutral-800">Technical Skills:</span>
+              <p className="text-neutral-600 bg-neutral-50 p-2.5 rounded border border-neutral-100">{selectedApplication.technical_skills}</p>
+            </div>
+
+            {/* Status Change Selector */}
+            <div className="text-xs space-y-1">
+              <label className="font-semibold text-neutral-800">Update Application Status:</label>
+              <div className="flex flex-wrap gap-2 pt-1">
+                {(['Submitted', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Approved', 'Rejected'] as ApplicationStatus[]).map(st => (
+                  <button
+                    key={st}
+                    onClick={() => {
+                      db.updateApplicationStatus(selectedApplication.id, st, `Status updated by ${managerName}`, managerName);
+                      setSelectedApplication({ ...selectedApplication, status: st });
+                    }}
+                    className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-all ${
+                      selectedApplication.status === st ? 'bg-[#E9A923] text-[#20252B] font-bold' : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'
+                    }`}
+                  >
+                    {st}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="pt-3 border-t border-neutral-100 flex justify-between items-center">
+              <button
+                onClick={() => setSelectedApplication(null)}
+                className="px-4 py-2 text-xs font-semibold text-neutral-600"
+              >
+                Close
+              </button>
+
+              {selectedApplication.status !== 'Joined' && (
+                <button
+                  onClick={() => {
+                    const appToEnrol = selectedApplication;
+                    setSelectedApplication(null);
+                    setEnrollingApp(appToEnrol);
+                  }}
+                  className="px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
+                >
+                  Enrol into All Employees &rarr;
+                </button>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL: Employee Dossier Modal */}
+      {/* ======================================================== */}
+      {selectedEmployee && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-4 border border-neutral-200 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
+              <div>
+                <span className="font-mono text-xs font-bold text-[#20252B] bg-[#FFF9EB] px-2 py-0.5 rounded border border-[#E9A923]/30">
+                  {selectedEmployee.employee_id}
+                </span>
+                <h3 className="font-outfit font-bold text-xl text-neutral-900 mt-1">{selectedEmployee.full_name}</h3>
+              </div>
+              <button onClick={() => setSelectedEmployee(null)}><X className="w-5 h-5" /></button>
+            </div>
+
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
+              <div className="p-3 bg-neutral-50 rounded-lg">Department: <strong>{selectedEmployee.department_id}</strong></div>
+              <div className="p-3 bg-neutral-50 rounded-lg">Designation: <strong>{selectedEmployee.designation_id}</strong></div>
+              <div className="p-3 bg-neutral-50 rounded-lg">Status: <strong>{selectedEmployee.employment_status}</strong></div>
+              <div className="p-3 bg-neutral-50 rounded-lg">Joining Date: <strong>{selectedEmployee.joining_date}</strong></div>
+              <div className="p-3 bg-neutral-50 rounded-lg">Location: <strong>{selectedEmployee.work_location}</strong></div>
+              <div className="p-3 bg-neutral-50 rounded-lg">Gross Salary: <strong>₹{selectedEmployee.current_gross_salary?.toLocaleString()}</strong></div>
+            </div>
+
+            <div className="text-xs space-y-1">
+              <span className="font-semibold text-neutral-800">Permanent Address:</span>
+              <p className="text-neutral-600 bg-neutral-50 p-2.5 rounded">{selectedEmployee.permanent_address}</p>
+            </div>
+
+            <div className="pt-3 border-t border-neutral-100 flex justify-end">
+              <button
+                onClick={() => setSelectedEmployee(null)}
+                className="px-4 py-2 text-xs font-semibold text-neutral-600"
+              >
+                Close Dossier
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL: Direct Add Employee Modal */}
+      {/* ======================================================== */}
+      {showAddEmployeeModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
+              <h3 className="font-outfit font-bold text-lg text-neutral-900">Add New Company Employee</h3>
+              <button onClick={() => setShowAddEmployeeModal(false)}><X className="w-5 h-5" /></button>
+            </div>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const name = (form.elements.namedItem('name') as HTMLInputElement).value;
+              const email = (form.elements.namedItem('email') as HTMLInputElement).value;
+              const phone = (form.elements.namedItem('phone') as HTMLInputElement).value;
+              const father = (form.elements.namedItem('father') as HTMLInputElement).value;
+              const dob = (form.elements.namedItem('dob') as HTMLInputElement).value;
+              const dept = (form.elements.namedItem('dept') as HTMLSelectElement).value;
+              const desig = (form.elements.namedItem('desig') as HTMLInputElement).value;
+              const location = (form.elements.namedItem('location') as HTMLSelectElement).value;
+
+              db.addEmployee({
+                user_id: `usr-${Date.now()}`,
+                full_name: name,
+                email: email.toLowerCase(),
+                phone,
+                emergency_contact_name: `${name} (Emergency Relative)`,
+                emergency_contact_phone: phone,
+                father_name: father,
+                dob,
+                gender: 'Male',
+                marital_status: 'Single',
+                current_address: 'Staff Quarters, Faridabad',
+                permanent_address: 'Verified Document',
+                family_details: [],
+                education_details: [{ degree: 'Engineering Degree / Diploma', institution: 'State Board', passing_year: 2018, score_percentage: '75%' }],
+                previous_experience: [],
+                past_experience_years: 2,
+                joining_date: new Date().toISOString().split('T')[0],
+                probation_period_months: 6,
+                department_id: dept,
+                designation_id: desig,
+                reporting_manager: managerName,
+                employment_status: 'Active',
+                work_location: location,
+                documents: [],
+                history: [{ id: `h-${Date.now()}`, date: new Date().toISOString().split('T')[0], type: 'Joining', description: `Joined Flash Solar as ${desig}.`, approved_by: managerName }],
+                salary_structure_id: salaryStructures[0].id,
+                current_gross_salary: 40000
+              });
+
+              setShowAddEmployeeModal(false);
+              alert('New employee enrolled into Flash Solar HRMS.');
+            }} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-medium text-neutral-700 mb-1">Full Name</label>
+                <input name="name" required placeholder="e.g. Alok Verma" className="w-full px-3 py-2 border rounded-lg" />
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-medium text-neutral-700 mb-1">Email</label>
+                  <input name="email" type="email" required placeholder="alok@flashsolar.in" className="w-full px-3 py-2 border rounded-lg" />
+                </div>
+                <div>
+                  <label className="block font-medium text-neutral-700 mb-1">Phone</label>
+                  <input name="phone" required placeholder="+91 98765 00000" className="w-full px-3 py-2 border rounded-lg" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-medium text-neutral-700 mb-1">Father's Name</label>
+                  <input name="father" required placeholder="Father Name" className="w-full px-3 py-2 border rounded-lg" />
+                </div>
+                <div>
+                  <label className="block font-medium text-neutral-700 mb-1">Date of Birth</label>
+                  <input name="dob" type="date" defaultValue="1995-01-01" required className="w-full px-3 py-2 border rounded-lg" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-medium text-neutral-700 mb-1">Department</label>
+                  <select name="dept" className="w-full px-3 py-2 border rounded-lg">
+                    {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-medium text-neutral-700 mb-1">Designation</label>
+                  <input name="desig" defaultValue="Solar Site Engineer" className="w-full px-3 py-2 border rounded-lg" />
+                </div>
+              </div>
+              <div>
+                <label className="block font-medium text-neutral-700 mb-1">Primary Work Location</label>
+                <select name="location" className="w-full px-3 py-2 border rounded-lg">
+                  <option value="Corporate HQ - Sector 58 Faridabad">Corporate HQ - Sector 58 Faridabad</option>
+                  <option value="Cavendish Industries 6 MW Site - Laksar">Cavendish Industries 6 MW Site - Laksar</option>
+                  <option value="Honda Cars 1808 kWp Site - Tapukara">Honda Cars 1808 kWp Site - Tapukara</option>
+                </select>
+              </div>
+              <div className="pt-2 flex justify-end gap-2">
+                <button type="button" onClick={() => setShowAddEmployeeModal(false)} className="px-3 py-1.5 text-neutral-600 font-semibold">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 bg-[#E9A923] font-bold text-[#20252B] rounded-lg">Enroll Employee</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL: Publish New Terms & Conditions Version */}
+      {/* ======================================================== */}
+      {showNewTermsModal && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
+              <h3 className="font-outfit font-bold text-lg text-neutral-900">Publish New Terms & Conditions Version</h3>
+              <button onClick={() => setShowNewTermsModal(false)}><X className="w-5 h-5" /></button>
+            </div>
+            <form onSubmit={(e) => {
+              e.preventDefault();
+              const form = e.currentTarget;
+              const title = (form.elements.namedItem('title') as HTMLInputElement).value;
+              const content = (form.elements.namedItem('content') as HTMLTextAreaElement).value;
+              db.publishNewTermsVersion(title, content, managerName);
+              setShowNewTermsModal(false);
+              alert('New version of statutory terms & conditions published!');
+            }} className="space-y-3 text-xs">
+              <div>
+                <label className="block font-medium text-neutral-700 mb-1">Title</label>
+                <input name="title" defaultValue="Statutory Employment Regulations & High Altitude Safety Code" required className="w-full px-3 py-2 border rounded-lg" />
+              </div>
+              <div>
+                <label className="block font-medium text-neutral-700 mb-1">Content (Markdown Supported)</label>
+                <textarea
+                  name="content"
+                  rows={8}
+                  defaultValue={db.getLatestTerms().content}
+                  required
+                  className="w-full px-3 py-2 border rounded-lg font-mono text-xs"
+                />
+              </div>
+              <div className="pt-2 flex justify-end gap-2">
+                <button type="button" onClick={() => setShowNewTermsModal(false)} className="px-3 py-1.5 text-neutral-600 font-semibold">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 bg-[#E9A923] font-bold text-[#20252B] rounded-lg">Publish Version</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* ======================================================== */}
+      {/* MODAL: Payslip Viewer */}
+      {/* ======================================================== */}
+      {previewPayslip && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
+              <h3 className="font-outfit font-bold text-base text-neutral-900">Payslip · {previewPayslip.period_name ?? previewPayslip.month_year}</h3>
+              <button onClick={() => setPreviewPayslip(null)}><X className="w-4 h-4" /></button>
+            </div>
+            <div className="space-y-2 text-xs">
+              <div className="flex justify-between">
+                <span>Employee:</span>
+                <strong>{previewPayslip.employee_name} ({previewPayslip.employee_id})</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Gross Salary:</span>
+                <strong>₹{(previewPayslip.gross_salary ?? previewPayslip.gross_earnings).toLocaleString()}</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>PF Deduction:</span>
+                <span className="text-red-600">-₹{previewPayslip.pf_deduction.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between">
+                <span>Advance Recovery:</span>
+                <span className="text-red-600">-₹{previewPayslip.advance_recovery.toLocaleString()}</span>
+              </div>
+              <div className="flex justify-between pt-2 border-t border-neutral-200 font-bold text-sm">
+                <span>Net Pay:</span>
+                <span className="text-[#236B48]">₹{previewPayslip.net_salary.toLocaleString()}</span>
+              </div>
+            </div>
+            <div className="pt-2 flex justify-end">
+              <button onClick={() => setPreviewPayslip(null)} className="px-4 py-1.5 bg-neutral-100 rounded-lg text-xs font-semibold">Close</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+    </div>
+  );
+};
