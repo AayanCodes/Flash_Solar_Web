@@ -145,6 +145,7 @@ export default function App() {
             const el = document.getElementById('contact');
             el?.scrollIntoView({ behavior: 'smooth' });
           }}
+          onOpenRegistration={() => setEmployeeRegisterOpen(true)}
         />
 
         {/* Contact & Technical Proposal Section */}

@@ -5,9 +5,10 @@ import { Department } from '../../types';
 interface CareersSectionProps {
   departments: Department[];
   onContactClick: () => void;
+  onOpenRegistration?: () => void;
 }
 
-export const CareersSection: React.FC<CareersSectionProps> = ({ departments, onContactClick }) => {
+export const CareersSection: React.FC<CareersSectionProps> = ({ departments, onContactClick, onOpenRegistration }) => {
   return (
     <section id="careers" className="py-20 bg-white border-b border-neutral-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -81,19 +82,29 @@ export const CareersSection: React.FC<CareersSectionProps> = ({ departments, onC
             </div>
             <div>
               <h4 className="font-outfit font-bold text-sm text-[#20252B]">
-                Corporate Employment & Contractor Enquiries
+                Looking to Join Flash Solar's Engineering Team?
               </h4>
               <p className="text-xs text-neutral-600">
-                Direct all credential verifications, engineering resumes, and vendor representations to <a href="mailto:careers@flashsolar.in" className="text-[#20252B] font-semibold underline">careers@flashsolar.in</a>.
+                Submit your credentials and track your application status online via our employee registration portal.
               </p>
             </div>
           </div>
-          <button
-            onClick={onContactClick}
-            className="text-xs font-bold text-[#20252B] bg-white border border-neutral-300 px-4 py-2 rounded-lg hover:border-[#E9A923] shrink-0"
-          >
-            Submit Corporate Inquiry
-          </button>
+          <div className="flex items-center gap-3 shrink-0">
+            {onOpenRegistration && (
+              <button
+                onClick={onOpenRegistration}
+                className="text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] px-4 py-2.5 rounded-lg shadow-sm transition-all"
+              >
+                Register as Candidate / Employee
+              </button>
+            )}
+            <button
+              onClick={onContactClick}
+              className="text-xs font-bold text-[#20252B] bg-white border border-neutral-300 px-4 py-2 rounded-lg hover:border-[#E9A923]"
+            >
+              Contact HR Desk
+            </button>
+          </div>
         </div>
 
       </div>

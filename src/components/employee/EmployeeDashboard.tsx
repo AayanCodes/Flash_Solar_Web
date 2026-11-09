@@ -97,6 +97,12 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [showAttendanceCorrectionModal, setShowAttendanceCorrectionModal] = useState(false);
   const [checkInSuccess, setCheckInSuccess] = useState(false);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3500);
+  };
 
   // Quick Check-in/Check-out
   const todayStr = new Date().toISOString().split('T')[0];
@@ -1240,7 +1246,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                       <span className="text-neutral-400 text-[11px]">Category: {doc.category} · Uploaded: {doc.upload_date}</span>
                     </div>
                     <button
-                      onClick={() => alert(`Simulated secure download of ${doc.name} from Supabase Encrypted Storage.`)}
+                      onClick={() => showToast(`Simulated secure download of ${doc.name} from Supabase Encrypted Storage.`)}
                       className="px-3 py-1.5 text-xs font-semibold text-[#20252B] bg-[#FFF9EB] border border-[#E9A923] rounded hover:bg-[#E9A923]"
                     >
                       Download File
@@ -1402,7 +1408,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               });
 
               setShowLeaveModal(false);
-              alert('Leave request submitted to HR manager for approval.');
+              showToast('Leave request submitted to HR manager for approval.');
             }} className="space-y-3 text-xs">
               <div>
                 <label className="block text-neutral-700 font-medium mb-1">Leave Type</label>
@@ -1465,7 +1471,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               });
 
               setShowAdvanceModal(false);
-              alert('Advance request submitted to Accounts Manager for approval.');
+              showToast('Advance request submitted to Accounts Manager for approval.');
             }} className="space-y-3 text-xs">
               <div>
                 <label className="block text-neutral-700 font-medium mb-1">Advance Amount Requested (₹)</label>
@@ -1517,7 +1523,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               });
 
               setShowAttendanceCorrectionModal(false);
-              alert('Attendance correction submitted to manager for review.');
+              showToast('Attendance correction submitted to manager for review.');
             }} className="space-y-3 text-xs">
               <div>
                 <label className="block text-neutral-700 font-medium mb-1">Date of Duty</label>
@@ -1551,6 +1557,17 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               </div>
             </form>
           </div>
+        </div>
+      )}
+
+      {/* Toast Notification Banner */}
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 bg-[#20252B] text-white rounded-xl shadow-2xl border border-[#E9A923] animate-in fade-in slide-in-from-bottom-2">
+          <CheckCircle2 className="w-4 h-4 text-[#E9A923] shrink-0" />
+          <span className="text-xs font-medium">{toastMsg}</span>
+          <button onClick={() => setToastMsg(null)} className="ml-2 text-neutral-400 hover:text-white">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

@@ -79,6 +79,12 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
   // Service Edit Modal
   const [editingService, setEditingService] = useState<CompanyService | null>(null);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 3500);
+  };
 
   // Re-read draft on changes
   const refreshDraft = () => {
@@ -626,7 +632,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                     setServices(list);
                     localStorage.setItem('fstp_v2_services', JSON.stringify(list));
                     setEditingService(null);
-                    alert('Service scope updated in database.');
+                    showToast('Service scope updated in database.');
                   }}
                   className="px-4 py-1.5 rounded-lg text-[#20252B] font-bold bg-[#E9A923] hover:bg-[#F6C65B]"
                 >
@@ -1316,6 +1322,17 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
               </button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Toast Notification Banner */}
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 bg-[#20252B] text-white rounded-xl shadow-2xl border border-[#E9A923] animate-in fade-in slide-in-from-bottom-2">
+          <CheckCircle2 className="w-4 h-4 text-[#E9A923] shrink-0" />
+          <span className="text-xs font-medium">{toastMsg}</span>
+          <button onClick={() => setToastMsg(null)} className="ml-2 text-neutral-400 hover:text-white">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 

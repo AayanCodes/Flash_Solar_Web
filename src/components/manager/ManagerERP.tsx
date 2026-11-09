@@ -125,6 +125,12 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   const [employeeMgmtExpanded, setEmployeeMgmtExpanded] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [refreshKey, setRefreshKey] = useState(0);
+  const [toastMsg, setToastMsg] = useState<string | null>(null);
+
+  const showToast = (msg: string) => {
+    setToastMsg(msg);
+    setTimeout(() => setToastMsg(null), 4000);
+  };
 
   useEffect(() => {
     return db.subscribe(() => setRefreshKey(k => k + 1));
@@ -1602,7 +1608,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           isOpen={true}
           onClose={() => setEnrollingApp(null)}
           onSuccess={(empId) => {
-            alert(`Candidate ${enrollingApp.full_name} has officially been enrolled as Employee ID ${empId}!`);
+            showToast(`Candidate ${enrollingApp.full_name} has officially been enrolled as Employee ID ${empId}!`);
             setEnrollingApp(null);
             setActiveModule('employee_mgmt');
             setEmployeeSubSection('4.3_all_employees');
@@ -1781,7 +1787,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               });
 
               setShowAddEmployeeModal(false);
-              alert('New employee enrolled into Flash Solar HRMS.');
+              showToast('New employee enrolled into Flash Solar HRMS.');
             }} className="space-y-3 text-xs">
               <div>
                 <label className="block font-medium text-neutral-700 mb-1">Full Name</label>
@@ -1853,7 +1859,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               const content = (form.elements.namedItem('content') as HTMLTextAreaElement).value;
               db.publishNewTermsVersion(title, content, managerName);
               setShowNewTermsModal(false);
-              alert('New version of statutory terms & conditions published!');
+              showToast('New version of statutory terms & conditions published!');
             }} className="space-y-3 text-xs">
               <div>
                 <label className="block font-medium text-neutral-700 mb-1">Title</label>
@@ -1914,6 +1920,17 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               <button onClick={() => setPreviewPayslip(null)} className="px-4 py-1.5 bg-neutral-100 rounded-lg text-xs font-semibold">Close</button>
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Toast Notification Banner */}
+      {toastMsg && (
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 bg-[#20252B] text-white rounded-xl shadow-2xl border border-[#E9A923] animate-in fade-in slide-in-from-bottom-2">
+          <CheckCircle2 className="w-4 h-4 text-[#E9A923] shrink-0" />
+          <span className="text-xs font-medium">{toastMsg}</span>
+          <button onClick={() => setToastMsg(null)} className="ml-2 text-neutral-400 hover:text-white">
+            <X className="w-3.5 h-3.5" />
+          </button>
         </div>
       )}
 
