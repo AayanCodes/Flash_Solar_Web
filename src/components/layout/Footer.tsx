@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sun, Mail, Phone, MapPin, Shield, CheckCircle2, ArrowUpRight, MessageCircle, ExternalLink, Globe, Lock, User } from 'lucide-react';
+import { Sun, Mail, Phone, MapPin, CheckCircle2, ArrowUpRight, MessageCircle, ExternalLink, Globe, Lock, User } from 'lucide-react';
 import { CompanyInformation } from '../../types';
 
 interface FooterProps {
@@ -143,22 +143,6 @@ export const Footer: React.FC<FooterProps> = ({
                   </div>
                 </div>
                 <ArrowUpRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white" />
-              </button>
-
-              <button 
-                onClick={onOpenManagerAuth} 
-                className="w-full text-left p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-[#E9A923] transition-all flex items-center justify-between group cursor-pointer"
-              >
-                <div className="flex items-center gap-2">
-                  <Shield className="w-4 h-4 text-[#E9A923]" />
-                  <div>
-                    <div className="text-white text-xs font-semibold">Manager ERP Console</div>
-                    <div className="text-[10px] text-neutral-400">Management & Admin</div>
-                  </div>
-                </div>
-                <span className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-[#236B48]/30 text-[#8CE3B2] border border-[#236B48]">
-                  Restricted
-                </span>
               </button>
 
               <ul className="pt-2 space-y-2 text-neutral-400">

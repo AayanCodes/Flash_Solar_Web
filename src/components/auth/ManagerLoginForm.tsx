@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Shield, Lock, ArrowRight, AlertTriangle, Eye, EyeOff, ShieldAlert } from 'lucide-react';
+import { X, Shield, ArrowRight, AlertTriangle, Eye, EyeOff } from 'lucide-react';
 import { db } from '../../services/db';
 
 interface ManagerLoginFormProps {
@@ -83,14 +83,6 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
           </button>
         </div>
 
-        {/* Security Warning Notice */}
-        <div className="px-6 py-3 bg-[#FFF9EB] border-b border-[#E9A923]/40 flex items-start gap-2.5 text-xs text-[#20252B]">
-          <ShieldAlert className="w-4 h-4 text-[#E9A923] shrink-0 mt-0.5" />
-          <p className="leading-tight text-[11px]">
-            <strong>Restricted Access:</strong> Access to the Company Management ERP is restricted to appointed directors, officers, and department heads.
-          </p>
-        </div>
-
         {/* Form Body */}
         <div className="p-6 sm:p-8 space-y-6">
           {error && (
@@ -117,9 +109,6 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                   className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all font-mono placeholder:font-sans"
                 />
               </div>
-              <p className="text-[10px] text-neutral-400 mt-1">
-                Enter your company-assigned managerial or executive address.
-              </p>
             </div>
 
             <div>
@@ -150,9 +139,6 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-[10px] text-neutral-400 mt-1">
-                Session token is validated against the active Board roster.
-              </p>
             </div>
 
             <div className="pt-2">
@@ -172,16 +158,6 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
               </button>
             </div>
           </form>
-
-          {/* Compliance & Security Audit Footnote */}
-          <div className="pt-3 border-t border-neutral-100 text-center space-y-1">
-            <p className="text-[11px] text-neutral-500 leading-relaxed">
-              All management access attempts, IP origins, and active administrative actions are logged in the immutable corporate audit trail.
-            </p>
-            <p className="text-[10px] text-neutral-400 font-mono">
-              Secured by Flash Solar IT Infrastructure · ISO/IEC 27001
-            </p>
-          </div>
 
         </div>
       </div>

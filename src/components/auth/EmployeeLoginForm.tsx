@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, User, Lock, ArrowRight, ShieldCheck, Eye, EyeOff } from 'lucide-react';
+import { X, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import { db } from '../../services/db';
 
 interface EmployeeLoginFormProps {
@@ -84,12 +84,6 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
           </button>
         </div>
 
-        {/* Security Sub-banner */}
-        <div className="px-6 py-2.5 bg-[#FFF9EB] border-b border-[#E9A923]/30 text-[11px] text-[#20252B] flex items-center gap-2">
-          <ShieldCheck className="w-3.5 h-3.5 text-[#236B48] shrink-0" />
-          <span className="font-medium">Confidential access for confirmed Flash Solar employees.</span>
-        </div>
-
         {/* Form Body */}
         <div className="p-6 sm:p-8 space-y-6">
           {error && (
@@ -116,9 +110,6 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                   className="w-full pl-3.5 pr-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all font-mono placeholder:font-sans"
                 />
               </div>
-              <p className="text-[10px] text-neutral-400 mt-1">
-                Enter your company-issued email or employee badge ID.
-              </p>
             </div>
 
             <div>
@@ -149,9 +140,6 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                   {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                 </button>
               </div>
-              <p className="text-[10px] text-neutral-400 mt-1">
-                Passwords are case-sensitive and end-to-end encrypted.
-              </p>
             </div>
 
             <div className="pt-2">
@@ -171,13 +159,6 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
               </button>
             </div>
           </form>
-
-          {/* Security Notice */}
-          <div className="pt-3 border-t border-neutral-100 text-center">
-            <p className="text-[11px] text-neutral-500 leading-relaxed">
-              Protected by Flash Solar Identity & Access Management. Unauthorized access attempts are logged with system origin.
-            </p>
-          </div>
 
           {onOpenRegistration && (
             <div className="pt-1 text-center text-xs text-neutral-600">

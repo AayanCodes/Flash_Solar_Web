@@ -91,7 +91,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
           <div className="lg:col-span-5 relative">
             <div className="relative rounded-2xl overflow-hidden border border-neutral-200 shadow-xl bg-neutral-100 group">
               <img
-                src="/src/assets/images/hero_industrial_solar_rooftop_1794194810836.jpg"
+                src={heroContent?.hero_image ? heroContent.hero_image.replace('/src/assets/', '/assets/') : "/assets/images/hero_industrial_solar_rooftop_1794194810836.jpg"}
                 alt="Industrial rooftop solar EPC installation by Flash Solar Technology Projects"
                 referrerPolicy="no-referrer"
                 className="w-full h-[360px] sm:h-[420px] object-cover group-hover:scale-102 transition-transform duration-700"

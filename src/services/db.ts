@@ -111,7 +111,16 @@ const STORAGE_KEYS = {
 function loadStored<T>(key: string, fallback: T): T {
   try {
     const item = localStorage.getItem(key);
-    return item ? JSON.parse(item) : fallback;
+    if (!item) return fallback;
+    const parsed = JSON.parse(item);
+    // Automatically sanitize legacy /src/assets/ image paths to /assets/ for Cloudflare deployment compatibility
+    const jsonStr = JSON.stringify(parsed);
+    if (jsonStr.includes('/src/assets/')) {
+      const sanitized = JSON.parse(jsonStr.replace(/\/src\/assets\//g, '/assets/'));
+      saveStored(key, sanitized);
+      return sanitized;
+    }
+    return parsed;
   } catch (e) {
     console.warn(`Error reading ${key} from storage:`, e);
     return fallback;
