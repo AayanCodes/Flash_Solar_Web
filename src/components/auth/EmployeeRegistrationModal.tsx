@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, UserPlus, CheckCircle2, ShieldCheck, ArrowRight, FileText, Upload, Briefcase, User, MapPin } from 'lucide-react';
+import { X, UserPlus, CheckCircle2, ShieldCheck, ArrowRight, FileText, Upload, Briefcase, User, MapPin, Search } from 'lucide-react';
 import { db } from '../../services/db';
 
 interface EmployeeRegistrationModalProps {
@@ -201,13 +201,26 @@ export const EmployeeRegistrationModal: React.FC<EmployeeRegistrationModalProps>
                 </div>
               </div>
 
-              <div className="pt-2 flex justify-center gap-3">
+              <div className="pt-2 flex flex-col sm:flex-row justify-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const code = submittedAppNumber;
+                    handleResetAndClose();
+                    onRegistrationSuccess(code);
+                  }}
+                  className="px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-all flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Search className="w-4 h-4 text-[#20252B]" />
+                  <span>Track Live Application Status Now</span>
+                </button>
+
                 <button
                   type="button"
                   onClick={handleResetAndClose}
-                  className="px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-all"
+                  className="px-5 py-2.5 text-xs font-semibold text-neutral-600 hover:text-neutral-900 border border-neutral-300 rounded-lg transition-all"
                 >
-                  Done & Return to Homepage
+                  Return to Homepage
                 </button>
               </div>
             </div>

@@ -112,6 +112,9 @@ export interface EmployeeDetails {
   salary_structure_id?: string;
   current_gross_salary?: number;
 
+  // Security & Authentication
+  password?: string;
+
   created_at: string;
   updated_at: string;
 }
@@ -122,6 +125,7 @@ export interface ManagerAccount {
   manager_code: string;
   full_name: string;
   email: string;
+  password?: string;
   designation: string;
   department: string;
   role: UserRole;
@@ -588,6 +592,7 @@ export interface JobApplication {
   interview_venue?: string;
   internal_remarks?: string;
   enrolled_employee_id?: string;
+  password?: string;
 
   created_at: string;
   updated_at: string;

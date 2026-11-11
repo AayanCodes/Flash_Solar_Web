@@ -1,0 +1,90 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user profile and role definition",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "email": { "type": "string" },
+        "full_name": { "type": "string" },
+        "role": { "type": "string", "enum": ["employee", "super_admin", "hr_manager", "accounts_manager", "project_manager", "attendance_manager"] },
+        "phone": { "type": "string" },
+        "created_at": { "type": "string" },
+        "updated_at": { "type": "string" }
+      },
+      "required": ["id", "email", "full_name", "role"]
+    },
+    "Employee": {
+      "title": "Employee",
+      "description": "Complete Flash Solar employee details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "user_id": { "type": "string" },
+        "employee_id": { "type": "string" },
+        "full_name": { "type": "string" },
+        "email": { "type": "string" },
+        "father_name": { "type": "string" },
+        "phone": { "type": "string" },
+        "department_id": { "type": "string" },
+        "designation_id": { "type": "string" },
+        "joining_date": { "type": "string" },
+        "employment_status": { "type": "string" },
+        "work_location": { "type": "string" },
+        "created_at": { "type": "string" },
+        "updated_at": { "type": "string" }
+      },
+      "required": ["id", "employee_id", "full_name", "email", "employment_status"]
+    },
+    "Attendance": {
+      "title": "Attendance",
+      "description": "Daily employee attendance record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "employee_id": { "type": "string" },
+        "employee_name": { "type": "string" },
+        "date": { "type": "string" },
+        "status": { "type": "string" },
+        "check_in": { "type": "string" },
+        "check_out": { "type": "string" }
+      },
+      "required": ["id", "employee_id", "date", "status"]
+    },
+    "CompanyProject": {
+      "title": "CompanyProject",
+      "description": "Industrial solar EPC project details",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "client": { "type": "string" },
+        "capacity": { "type": "string" },
+        "location": { "type": "string" },
+        "status": { "type": "string" },
+        "type": { "type": "string" },
+        "image_url": { "type": "string" }
+      },
+      "required": ["id", "title", "client", "capacity", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles and RBAC role assignment"
+    },
+    "/employees/{employeeId}": {
+      "schema": { "$ref": "#/entities/Employee" },
+      "description": "Flash Solar staff records"
+    },
+    "/attendance/{attendanceId}": {
+      "schema": { "$ref": "#/entities/Attendance" },
+      "description": "Attendance logs"
+    },
+    "/projects/{projectId}": {
+      "schema": { "$ref": "#/entities/CompanyProject" },
+      "description": "Industrial solar projects"
+    }
+  }
+}

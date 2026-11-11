@@ -24,6 +24,8 @@ export default function App() {
 
   // Modals
   const [employeeLoginOpen, setEmployeeLoginOpen] = useState(false);
+  const [employeeAuthMode, setEmployeeAuthMode] = useState<'login' | 'track'>('login');
+  const [initialTrackingCode, setInitialTrackingCode] = useState('');
   const [employeeRegisterOpen, setEmployeeRegisterOpen] = useState(false);
   const [managerLoginOpen, setManagerLoginOpen] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
@@ -50,7 +52,8 @@ export default function App() {
     });
   }, []);
 
-  const handleOpenEmployeeAuth = () => {
+  const handleOpenEmployeeAuth = (mode: 'login' | 'track' = 'login') => {
+    setEmployeeAuthMode(mode);
     setEmployeeLoginOpen(true);
   };
 
@@ -173,16 +176,20 @@ export default function App() {
         isOpen={employeeRegisterOpen}
         onClose={() => setEmployeeRegisterOpen(false)}
         onOpenTerms={() => setTermsModalOpen(true)}
-        onRegistrationSuccess={(_applicationNumber) => {
+        onRegistrationSuccess={(applicationNumber) => {
           setEmployeeRegisterOpen(false);
+          setEmployeeAuthMode('track');
+          setInitialTrackingCode(applicationNumber);
           setEmployeeLoginOpen(true);
         }}
       />
 
-      {/* Employee Login Modal */}
+      {/* Employee Login / Track Modal */}
       <EmployeeLoginForm
         isOpen={employeeLoginOpen}
         onClose={() => setEmployeeLoginOpen(false)}
+        initialMode={employeeAuthMode}
+        initialTrackingCode={initialTrackingCode}
         onLoginSuccess={() => {
           setActiveView('employee-portal');
         }}

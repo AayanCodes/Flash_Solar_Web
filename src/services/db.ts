@@ -143,12 +143,76 @@ export interface UserSession {
   isPendingApplicant?: boolean;
 }
 
+import { firebaseService } from '../firebase/firebaseService';
+import { testFirebaseConnection } from '../firebase/config';
+
 type Listener = () => void;
 const listeners: Set<Listener> = new Set();
 
 function notifyListeners() {
   listeners.forEach(cb => {
     try { cb(); } catch (err) { console.error(err); }
+  });
+}
+
+// Initialize Firebase & sync listeners
+testFirebaseConnection();
+
+if (typeof window !== 'undefined') {
+  firebaseService.subscribeCollection<EmployeeDetails>('employees', (items) => {
+    if (items && items.length > 0) {
+      saveStored(STORAGE_KEYS.EMPLOYEES, items);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<AttendanceRecord>('attendance', (items) => {
+    if (items && items.length > 0) {
+      saveStored(STORAGE_KEYS.ATTENDANCE, items);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<CompanyProject>('projects', (items) => {
+    if (items && items.length > 0) {
+      saveStored(STORAGE_KEYS.PROJECTS, items);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<JobApplication>('jobApplications', (items) => {
+    if (items && items.length > 0) {
+      saveStored(STORAGE_KEYS.APPLICATIONS, items);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<PayrollPeriod>('payrollPeriods', (items) => {
+    if (items && items.length > 0) {
+      saveStored(STORAGE_KEYS.PAYROLL_PERIODS, items);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<PayslipRecord>('payslips', (items) => {
+    if (items && items.length > 0) {
+      saveStored(STORAGE_KEYS.PAYSLIPS, items);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<Announcement>('announcements', (items) => {
+    if (items && items.length > 0) {
+      saveStored(STORAGE_KEYS.ANNOUNCEMENTS, items);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<AuditLog>('auditLogs', (items) => {
+    if (items && items.length > 0) {
+      saveStored(STORAGE_KEYS.AUDIT_LOGS, items);
+      notifyListeners();
+    }
   });
 }
 
@@ -188,6 +252,10 @@ export const db = {
     );
 
     if (existingEmp) {
+      if (existingEmp.password && existingEmp.password !== password.trim()) {
+        return { success: false, error: 'Invalid password for employee account. If you forgot your password, please click "Forgot Password?" below to reset it.' };
+      }
+
       const user: Profile = {
         id: existingEmp.user_id,
         email: existingEmp.email.toLowerCase(),
@@ -217,6 +285,10 @@ export const db = {
     );
 
     if (existingApp) {
+      if (existingApp.password && existingApp.password !== password.trim()) {
+        return { success: false, error: 'Invalid passcode for candidate tracking portal. Please check your passcode or click "Forgot Password?" to reset.' };
+      }
+
       // If joined, see if we can find their enrolled employee profile
       if (existingApp.status === 'Joined' && existingApp.enrolled_employee_id) {
         const enrolledEmp = employees.find(e => e.employee_id === existingApp.enrolled_employee_id);
@@ -258,7 +330,112 @@ export const db = {
       return { success: true, session };
     }
 
-    return { success: false, error: 'Invalid employee email/ID or account password. Please check your credentials or contact IT & HR.' };
+    return { success: false, error: 'Invalid employee email/ID, application tracking code, or account password. Please check your credentials.' };
+  },
+
+  trackApplication(identifier: string): { success: boolean; session?: UserSession; error?: string } {
+    const trimmed = identifier.trim().toLowerCase();
+    if (!trimmed) {
+      return { success: false, error: 'Please enter your Application Tracking Code (e.g. APP-2026-101) or registered Email.' };
+    }
+
+    const applications = this.getJobApplications();
+    const app = applications.find(a => 
+      a.application_number.toLowerCase() === trimmed ||
+      a.email.toLowerCase() === trimmed
+    );
+
+    if (!app) {
+      return { success: false, error: `No registered application found matching "${identifier}". Please verify your Application Tracking Code (e.g., APP-2026-101) or submit a new registration.` };
+    }
+
+    const employees = this.getEmployees();
+    if (app.status === 'Joined' && app.enrolled_employee_id) {
+      const enrolledEmp = employees.find(e => e.employee_id === app.enrolled_employee_id);
+      if (enrolledEmp) {
+        const user: Profile = {
+          id: enrolledEmp.user_id,
+          email: enrolledEmp.email.toLowerCase(),
+          full_name: enrolledEmp.full_name,
+          role: 'employee',
+          phone: enrolledEmp.phone,
+          created_at: enrolledEmp.created_at,
+          updated_at: new Date().toISOString()
+        };
+        const session: UserSession = { user, employeeDetails: enrolledEmp, isPendingApplicant: false };
+        this.setSession(session);
+        return { success: true, session };
+      }
+    }
+
+    const user: Profile = {
+      id: `applicant-${app.id}`,
+      email: app.email.toLowerCase(),
+      full_name: app.full_name,
+      role: 'employee',
+      phone: app.phone,
+      created_at: app.created_at,
+      updated_at: new Date().toISOString()
+    };
+
+    const session: UserSession = {
+      user,
+      applicationDetails: app,
+      isPendingApplicant: true
+    };
+
+    this.setSession(session);
+    this.logAction(user.full_name, user.email, 'APPLICANT_STATUS_CHECK', 'JobApplication', app.id, `Candidate tracked application status for ${app.application_number}.`);
+    return { success: true, session };
+  },
+
+  resetEmployeePassword(identifier: string, newPassword: string): { success: boolean; message?: string; error?: string } {
+    const trimmed = identifier.trim().toLowerCase();
+    if (!trimmed) {
+      return { success: false, error: 'Please enter your registered Employee Email Address or Employee ID.' };
+    }
+    if (!newPassword || newPassword.trim().length < 4) {
+      return { success: false, error: 'New password must be at least 4 characters long.' };
+    }
+
+    const employees = this.getEmployees();
+    const idx = employees.findIndex(e => 
+      e.email.toLowerCase() === trimmed ||
+      e.employee_id.toLowerCase() === trimmed
+    );
+
+    if (idx >= 0) {
+      employees[idx] = {
+        ...employees[idx],
+        password: newPassword.trim(),
+        updated_at: new Date().toISOString()
+      };
+      saveStored(STORAGE_KEYS.EMPLOYEES, employees);
+      this.logAction(employees[idx].full_name, employees[idx].email, 'PASSWORD_RESET', 'EmployeeDetails', employees[idx].id, `Password reset successfully for ${employees[idx].employee_id}.`);
+      notifyListeners();
+      return { success: true, message: `Password reset successfully for ${employees[idx].full_name} (${employees[idx].employee_id}). You can now log in with your new password.` };
+    }
+
+    // Check job applications
+    const applications = this.getJobApplications();
+    const appIdx = applications.findIndex(a => 
+      a.email.toLowerCase() === trimmed ||
+      a.application_number.toLowerCase() === trimmed
+    );
+
+    if (appIdx >= 0) {
+      applications[appIdx] = {
+        ...applications[appIdx],
+        password: newPassword.trim(),
+        updated_at: new Date().toISOString()
+      };
+      saveStored(STORAGE_KEYS.APPLICATIONS, applications);
+      this.logAction(applications[appIdx].full_name, applications[appIdx].email, 'APPLICANT_PASSWORD_RESET', 'JobApplication', applications[appIdx].id, `Password reset for application ${applications[appIdx].application_number}.`);
+      notifyListeners();
+      return { success: true, message: `Access passcode updated for Application ${applications[appIdx].application_number}. You can now log in with your new password.` };
+    }
+
+    return { success: false, error: 'No employee record or job application found matching the entered email or ID.' };
   },
 
   loginManager(email: string, passCode?: string): { success: boolean; session?: UserSession; error?: string } {
@@ -275,6 +452,10 @@ export const db = {
 
     if (!mgr) {
       return { success: false, error: 'Access denied: Unauthorized management credentials. This ERP console is strictly restricted to authorized company executives and department managers.' };
+    }
+
+    if (mgr.password && mgr.password !== passCode.trim()) {
+      return { success: false, error: 'Invalid administrative security password. Click "Forgot Password?" to reset your credentials.' };
     }
 
     const user: Profile = {
@@ -294,6 +475,32 @@ export const db = {
     this.setSession(session);
     this.logAction(user.full_name, user.email, 'MANAGER_LOGIN', 'ManagerAccount', mgr.id, `Manager ${mgr.manager_code} (${mgr.role}) authenticated into Company Management ERP.`);
     return { success: true, session };
+  },
+
+  resetManagerPassword(email: string, newPassword: string): { success: boolean; message?: string; error?: string } {
+    const trimmed = email.trim().toLowerCase();
+    if (!trimmed) {
+      return { success: false, error: 'Please enter your authorized managerial email address.' };
+    }
+    if (!newPassword || newPassword.trim().length < 4) {
+      return { success: false, error: 'New administrative password must be at least 4 characters long.' };
+    }
+
+    const managers = this.getManagers();
+    const idx = managers.findIndex(m => m.email.toLowerCase() === trimmed);
+
+    if (idx >= 0) {
+      managers[idx] = {
+        ...managers[idx],
+        password: newPassword.trim()
+      };
+      saveStored(STORAGE_KEYS.MANAGERS, managers);
+      this.logAction(managers[idx].full_name, managers[idx].email, 'MANAGER_PASSWORD_RESET', 'ManagerAccount', managers[idx].id, `Administrative password updated for Manager ${managers[idx].manager_code}.`);
+      notifyListeners();
+      return { success: true, message: `Administrative password updated successfully for ${managers[idx].full_name}. You can now access the ERP Console.` };
+    }
+
+    return { success: false, error: 'No authorized manager account found for the entered email address.' };
   },
 
   // --- 1. EMPLOYEE MANAGEMENT ---
@@ -333,6 +540,7 @@ export const db = {
 
     list.unshift(newEmp);
     saveStored(STORAGE_KEYS.EMPLOYEES, list);
+    firebaseService.setDocument('employees', newEmp);
 
     // Initialize leave balance
     this.initializeLeaveBalance(newEmp.employee_id);
@@ -348,6 +556,7 @@ export const db = {
     if (idx >= 0) {
       list[idx] = { ...list[idx], ...updates, updated_at: new Date().toISOString() };
       saveStored(STORAGE_KEYS.EMPLOYEES, list);
+      firebaseService.setDocument('employees', list[idx]);
 
       // Sync active session if this employee is logged in
       const session = this.getSession();
@@ -375,6 +584,7 @@ export const db = {
   deleteEmployee(id: string): void {
     const list = this.getEmployees().filter(e => e.id !== id && e.employee_id !== id);
     saveStored(STORAGE_KEYS.EMPLOYEES, list);
+    firebaseService.deleteDocument('employees', id);
     this.logAction('Manager', 'admin@flashsolar.in', 'EMPLOYEE_DELETED', 'EmployeeDetails', id, `Permanently removed employee record ${id}.`);
     notifyListeners();
   },
@@ -392,6 +602,7 @@ export const db = {
     };
     list.unshift(newRecord);
     saveStored(STORAGE_KEYS.ATTENDANCE, list);
+    firebaseService.setDocument('attendance', newRecord);
     this.logAction(record.marked_by || 'Staff', 'admin@flashsolar.in', 'ATTENDANCE_MARKED', 'AttendanceRecord', newRecord.id, `Marked attendance for ${record.employee_name} on ${record.date} as ${record.status}.`);
     notifyListeners();
     return newRecord;
@@ -408,6 +619,7 @@ export const db = {
         correction_reason: reason
       };
       saveStored(STORAGE_KEYS.ATTENDANCE, list);
+      firebaseService.setDocument('attendance', list[idx]);
       this.logAction(managerName, 'admin@flashsolar.in', 'ATTENDANCE_CORRECTED', 'AttendanceRecord', id, `Corrected attendance for ${list[idx].employee_name}. Reason: ${reason}`);
       notifyListeners();
     }
@@ -854,12 +1066,14 @@ export const db = {
     if (idx >= 0) list[idx] = project;
     else list.push(project);
     saveStored(STORAGE_KEYS.PROJECTS, list);
+    firebaseService.setDocument('projects', project);
     notifyListeners();
   },
 
   deleteProject(id: string): void {
     const list = this.getProjects().filter(p => p.id !== id);
     saveStored(STORAGE_KEYS.PROJECTS, list);
+    firebaseService.deleteDocument('projects', id);
     notifyListeners();
   },
 
@@ -935,6 +1149,7 @@ export const db = {
     };
     list.unshift(newAnn);
     saveStored(STORAGE_KEYS.ANNOUNCEMENTS, list);
+    firebaseService.setDocument('announcements', newAnn);
     this.logAction(ann.author_name, 'admin@flashsolar.in', 'ANNOUNCEMENT_CREATED', 'Announcement', newAnn.id, `Dispatched corporate announcement: ${ann.title}`);
     notifyListeners();
     return newAnn;
@@ -979,6 +1194,7 @@ export const db = {
     list.unshift(log);
     if (list.length > 150) list.pop();
     saveStored(STORAGE_KEYS.AUDIT_LOGS, list);
+    firebaseService.setDocument('auditLogs', log);
     notifyListeners();
   },
 
@@ -1006,6 +1222,7 @@ export const db = {
 
     list.unshift(newApp);
     saveStored(STORAGE_KEYS.APPLICATIONS, list);
+    firebaseService.setDocument('jobApplications', newApp);
 
     // Initial status history
     this.addApplicationHistory({
@@ -1043,6 +1260,7 @@ export const db = {
     if (remarks) app.internal_remarks = remarks;
 
     saveStored(STORAGE_KEYS.APPLICATIONS, list);
+    firebaseService.setDocument('jobApplications', app);
     this.addApplicationHistory({
       application_id: applicationId,
       old_status: oldStatus,

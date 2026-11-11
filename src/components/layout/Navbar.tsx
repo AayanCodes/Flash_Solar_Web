@@ -1,11 +1,11 @@
 import React, { useState } from 'react';
-import { Sun, Menu, X, Shield, User, UserPlus, ArrowRight, HardHat } from 'lucide-react';
+import { Sun, Menu, X, Shield, User, UserPlus, ArrowRight, HardHat, Search } from 'lucide-react';
 import { UserSession } from '../../services/db';
 
 interface NavbarProps {
   currentSession: UserSession | null;
   onNavigate: (view: string) => void;
-  onOpenEmployeeAuth: () => void;
+  onOpenEmployeeAuth: (mode?: 'login' | 'track') => void;
   onOpenEmployeeRegistration: () => void;
   onOpenManagerAuth: () => void;
   onLogout: () => void;
@@ -130,15 +130,23 @@ export const Navbar: React.FC<NavbarProps> = ({
             ) : (
               <>
                 <button
+                  onClick={() => onOpenEmployeeAuth('track')}
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-neutral-800 bg-[#FFF9EB] hover:bg-[#F6C65B]/30 border border-[#E9A923]/60 transition-colors rounded-lg shadow-2xs whitespace-nowrap cursor-pointer"
+                >
+                  <Search className="w-3.5 h-3.5 text-[#E9A923]" />
+                  <span>Track Application</span>
+                </button>
+
+                <button
                   onClick={onOpenEmployeeRegistration}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#236B48] bg-[#FFF9EB] hover:bg-[#F6C65B]/30 border border-[#E9A923]/50 transition-colors rounded-lg shadow-2xs whitespace-nowrap"
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#236B48] bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-300 transition-colors rounded-lg shadow-2xs whitespace-nowrap"
                 >
                   <UserPlus className="w-3.5 h-3.5 text-[#236B48]" />
                   <span>Employee Registration</span>
                 </button>
 
                 <button
-                  onClick={onOpenEmployeeAuth}
+                  onClick={() => onOpenEmployeeAuth('login')}
                   className="flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] transition-colors rounded-lg shadow-sm whitespace-nowrap cursor-pointer"
                 >
                   <User className="w-3.5 h-3.5 text-[#20252B]" />
@@ -240,17 +248,27 @@ export const Navbar: React.FC<NavbarProps> = ({
               <>
                 <button
                   onClick={() => {
+                    onOpenEmployeeAuth('track');
+                    setMobileMenuOpen(false);
+                  }}
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#20252B] bg-[#FFF9EB] border border-[#E9A923]/60 rounded-lg shadow-2xs"
+                >
+                  <Search className="w-4 h-4 text-[#E9A923]" />
+                  <span>Track Application Code</span>
+                </button>
+                <button
+                  onClick={() => {
                     onOpenEmployeeRegistration();
                     setMobileMenuOpen(false);
                   }}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#236B48] bg-[#FFF9EB] border border-[#E9A923]/50 rounded-lg shadow-2xs"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#236B48] bg-emerald-50 border border-emerald-300 rounded-lg shadow-2xs"
                 >
                   <UserPlus className="w-4 h-4 text-[#236B48]" />
                   <span>Employee Registration</span>
                 </button>
                 <button
                   onClick={() => {
-                    onOpenEmployeeAuth();
+                    onOpenEmployeeAuth('login');
                     setMobileMenuOpen(false);
                   }}
                   className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"

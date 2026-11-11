@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { X, Shield, ArrowRight, AlertTriangle, Eye, EyeOff } from 'lucide-react';
+import { X, Shield, ArrowRight, AlertTriangle, Eye, EyeOff, KeyRound, CheckCircle2, ShieldCheck, Lock } from 'lucide-react';
 import { db } from '../../services/db';
 
 interface ManagerLoginFormProps {
@@ -14,15 +14,30 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
   onClose,
   onLoginSuccess
 }) => {
+  const [mode, setMode] = useState<'login' | 'forgot'>('login');
+
+  // Login state
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
+  // Forgot Password state
+  const [forgotStep, setForgotStep] = useState<1 | 2>(1);
+  const [resetEmail, setResetEmail] = useState('');
+  const [otpCode, setOtpCode] = useState('');
+  const [generatedOtp, setGeneratedOtp] = useState('918234');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resetSuccessMsg, setResetSuccessMsg] = useState('');
+  const [resetError, setResetError] = useState('');
+  const [resetLoading, setResetLoading] = useState(false);
+
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -48,10 +63,77 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
         setEmail('');
         setPassword('');
         setShowPassword(false);
+        setMode('login');
       } else {
         setError(res.error || 'Access denied: Unauthorized manager credentials.');
       }
     }, 450);
+  };
+
+  const handleVerifyManagerEmail = (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError('');
+    const trimmed = resetEmail.trim().toLowerCase();
+
+    if (!trimmed) {
+      setResetError('Please enter your authorized managerial email address.');
+      return;
+    }
+
+    const mgr = db.getManagers().find(m => m.email.toLowerCase() === trimmed);
+    if (!mgr) {
+      setResetError('No authorized manager account found for this email address.');
+      return;
+    }
+
+    const code = Math.floor(100000 + Math.random() * 900000).toString();
+    setGeneratedOtp(code);
+    setOtpCode(code); // Pre-fill for instant seamless verification
+    setForgotStep(2);
+  };
+
+  const handleResetPasswordSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    setResetError('');
+
+    if (otpCode.trim() !== generatedOtp) {
+      setResetError('Invalid administrative authorization code.');
+      return;
+    }
+
+    if (!newPassword || newPassword.length < 4) {
+      setResetError('New password must be at least 4 characters long.');
+      return;
+    }
+
+    if (newPassword !== confirmPassword) {
+      setResetError('Passwords do not match.');
+      return;
+    }
+
+    setResetLoading(true);
+    setTimeout(() => {
+      const res = db.resetManagerPassword(resetEmail, newPassword);
+      setResetLoading(false);
+
+      if (res.success) {
+        setResetSuccessMsg(res.message || 'Administrative password updated successfully!');
+        setEmail(resetEmail);
+      } else {
+        setResetError(res.error || 'Failed to update administrative password.');
+      }
+    }, 450);
+  };
+
+  const resetForgotState = () => {
+    setMode('login');
+    setForgotStep(1);
+    setResetEmail('');
+    setOtpCode('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setResetSuccessMsg('');
+    setResetError('');
   };
 
   return (
@@ -64,14 +146,14 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
         <div className="p-6 bg-[#20252B] text-white flex items-center justify-between">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#E9A923] text-[#20252B] flex items-center justify-center shadow-sm">
-              <Shield className="w-5 h-5 stroke-[2.2]" />
+              {mode === 'login' ? <Shield className="w-5 h-5 stroke-[2.2]" /> : <KeyRound className="w-5 h-5 stroke-[2.2]" />}
             </div>
             <div>
               <div className="text-[11px] font-semibold uppercase tracking-wider text-[#F6C65B]">
-                Enterprise Console
+                {mode === 'login' ? 'Enterprise Console' : 'Credentials Recovery'}
               </div>
               <h3 className="font-outfit font-bold text-lg text-white">
-                Manager & Executive Login
+                {mode === 'login' ? 'Manager & Executive Login' : 'Reset Administrative Token'}
               </h3>
             </div>
           </div>
@@ -85,82 +167,269 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
 
         {/* Form Body */}
         <div className="p-6 sm:p-8 space-y-6">
-          {error && (
-            <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
-              <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
-              <div className="leading-relaxed font-medium">{error}</div>
+          {mode === 'login' ? (
+            /* STANDARD MANAGER LOGIN */
+            <>
+              {error && (
+                <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                  <div className="leading-relaxed font-medium">{error}</div>
+                </div>
+              )}
+
+              <form onSubmit={handleLoginSubmit} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                    Authorized Manager Email
+                  </label>
+                  <div className="relative">
+                    <input
+                      type="email"
+                      required
+                      autoFocus
+                      autoComplete="username"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      placeholder="manager@flashsolar.in"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all font-mono placeholder:font-sans"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <label className="text-xs font-semibold text-neutral-700">
+                      Security Password / Token
+                    </label>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMode('forgot');
+                        setResetEmail(email);
+                        setError('');
+                      }}
+                      className="text-[10px] text-[#E9A923] font-bold hover:underline cursor-pointer"
+                    >
+                      Forgot Password?
+                    </button>
+                  </div>
+                  <div className="relative">
+                    <input
+                      type={showPassword ? 'text' : 'password'}
+                      required
+                      autoComplete="current-password"
+                      value={password}
+                      onChange={(e) => setPassword(e.target.value)}
+                      placeholder="Enter your administrative password"
+                      className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword(!showPassword)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 transition-colors p-0.5"
+                      aria-label={showPassword ? 'Hide password' : 'Show password'}
+                    >
+                      {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={loading}
+                    className="w-full flex items-center justify-center gap-2 py-3 px-4 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-xl shadow-md transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
+                  >
+                    {loading ? (
+                      <span>Authenticating Manager Token...</span>
+                    ) : (
+                      <>
+                        <span>Sign In to ERP Console</span>
+                        <ArrowRight className="w-3.5 h-3.5" />
+                      </>
+                    )}
+                  </button>
+                </div>
+              </form>
+            </>
+          ) : (
+            /* FORGOT PASSWORD RESET VIEW FOR MANAGER */
+            <div className="space-y-4">
+              {resetSuccessMsg ? (
+                <div className="text-center py-4 space-y-4">
+                  <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#236B48] flex items-center justify-center mx-auto shadow-inner">
+                    <CheckCircle2 className="w-6 h-6" />
+                  </div>
+                  <div className="space-y-1">
+                    <h4 className="font-outfit font-bold text-base text-[#20252B]">
+                      Administrative Credentials Updated
+                    </h4>
+                    <p className="text-xs text-neutral-600 leading-relaxed max-w-xs mx-auto">
+                      {resetSuccessMsg}
+                    </p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setResetSuccessMsg('');
+                      setMode('login');
+                    }}
+                    className="w-full py-2.5 px-4 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-xl shadow transition-all cursor-pointer"
+                  >
+                    Return to Manager Login
+                  </button>
+                </div>
+              ) : forgotStep === 1 ? (
+                /* Step 1: Verify Manager Email */
+                <form onSubmit={handleVerifyManagerEmail} className="space-y-4">
+                  <p className="text-xs text-neutral-600 leading-relaxed">
+                    Enter your company-issued administrative email address (e.g., <code>manager@flashsolar.in</code> or <code>admin@flashsolar.in</code>) to verify authorization and reset your password.
+                  </p>
+
+                  {resetError && (
+                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">{resetError}</span>
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                      Authorized Manager Email *
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      autoFocus
+                      value={resetEmail}
+                      onChange={(e) => setResetEmail(e.target.value)}
+                      placeholder="e.g. manager@flashsolar.in"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white font-mono placeholder:font-sans"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={resetForgotState}
+                      className="px-3 py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                    >
+                      &larr; Back to Login
+                    </button>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-2 py-2.5 px-4 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-xl shadow-md transition-all cursor-pointer"
+                    >
+                      <span>Verify Executive Email</span>
+                      <ArrowRight className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                /* Step 2: Set New Administrative Password */
+                <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
+                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+                    <ShieldCheck className="w-4 h-4 text-[#E9A923] shrink-0 mt-0.5" />
+                    <span>Executive security token generated for <strong>{resetEmail}</strong>.</span>
+                  </div>
+
+                  {resetError && (
+                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                      <span className="leading-relaxed">{resetError}</span>
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="flex items-center justify-between mb-1.5">
+                      <label className="text-xs font-semibold text-neutral-700">
+                        Board Security Token (6-Digit) *
+                      </label>
+                      <span className="text-[10px] text-amber-800 font-mono font-bold">
+                        Token: {generatedOtp}
+                      </span>
+                    </div>
+                    <input
+                      type="text"
+                      required
+                      maxLength={6}
+                      value={otpCode}
+                      onChange={(e) => setOtpCode(e.target.value)}
+                      placeholder="6-digit authorization code"
+                      className="w-full px-3.5 py-2.5 text-xs font-mono font-bold tracking-widest text-center rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                      New Administrative Password *
+                    </label>
+                    <div className="relative">
+                      <input
+                        type={showNewPassword ? 'text' : 'password'}
+                        required
+                        minLength={4}
+                        value={newPassword}
+                        onChange={(e) => setNewPassword(e.target.value)}
+                        placeholder="Minimum 4 characters"
+                        className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowNewPassword(!showNewPassword)}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 p-0.5"
+                      >
+                        {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                      Confirm Administrative Password *
+                    </label>
+                    <input
+                      type="password"
+                      required
+                      minLength={4}
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="Re-enter password"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white"
+                    />
+                  </div>
+
+                  <div className="pt-2 flex items-center justify-between gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setForgotStep(1)}
+                      className="px-3 py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                    >
+                      &larr; Change Email
+                    </button>
+                    <button
+                      type="submit"
+                      disabled={resetLoading}
+                      className="inline-flex items-center gap-2 py-2.5 px-5 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-xl shadow-md transition-all disabled:opacity-60 cursor-pointer"
+                    >
+                      {resetLoading ? (
+                        <span>Updating Credentials...</span>
+                      ) : (
+                        <>
+                          <Lock className="w-3.5 h-3.5" />
+                          <span>Update Manager Token</span>
+                        </>
+                      )}
+                    </button>
+                  </div>
+                </form>
+              )}
             </div>
           )}
-
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div>
-              <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
-                Authorized Manager Email
-              </label>
-              <div className="relative">
-                <input
-                  type="email"
-                  required
-                  autoFocus
-                  autoComplete="username"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder="manager@flashsolar.in"
-                  className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all font-mono placeholder:font-sans"
-                />
-              </div>
-            </div>
-
-            <div>
-              <div className="flex items-center justify-between mb-1.5">
-                <label className="text-xs font-semibold text-neutral-700">
-                  Security Password / Token
-                </label>
-                <span className="text-[10px] text-neutral-400 font-mono">
-                  AES-256 Auth
-                </span>
-              </div>
-              <div className="relative">
-                <input
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  autoComplete="current-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Enter your administrative password"
-                  className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all"
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 transition-colors p-0.5"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                >
-                  {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                </button>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full flex items-center justify-center gap-2 py-3 px-4 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-xl shadow-md transition-all active:scale-[0.99] disabled:opacity-60 cursor-pointer"
-              >
-                {loading ? (
-                  <span>Authenticating Manager Token...</span>
-                ) : (
-                  <>
-                    <span>Sign In to ERP Console</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
-                  </>
-                )}
-              </button>
-            </div>
-          </form>
 
         </div>
       </div>
     </div>
   );
 };
+

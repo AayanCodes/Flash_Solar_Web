@@ -51,7 +51,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { db, UserSession } from '../../services/db';
-import { getSupabaseStatus } from '../../services/supabaseClient';
+import { getFirebaseStatus } from '../../firebase/config';
 import {
   EmployeeDetails,
   AttendanceRecord,
@@ -164,7 +164,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   const companyInfo = db.getCompanyInfo();
   const termsVersions = db.getTermsVersions();
   const termsAcceptances = db.getTermsAcceptances();
-  const supabaseStatus = getSupabaseStatus();
+  const firebaseStatus = getFirebaseStatus();
 
   // Active Manager Role & Permissions
   const managerRole = session.managerDetails?.role || 'super_admin';
