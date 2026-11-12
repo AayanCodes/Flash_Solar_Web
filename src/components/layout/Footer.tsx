@@ -23,15 +23,18 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Col 1 & 2: Company Brand, Owner Info & Social Links */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#E9A923] flex items-center justify-center text-[#20252B] overflow-hidden p-1">
-                <img src="/logo.png" alt="Flash Solar Logo" className="w-full h-full object-contain" />
+              <div className="h-11 w-11 rounded-xl bg-white border border-neutral-700 shadow-2xs flex items-center justify-center p-1 shrink-0 overflow-hidden">
+                <img src="/logo_emblem.png" alt="Flash Solar Logo Emblem" className="w-full h-full object-contain" />
               </div>
               <div>
-                <span className="font-outfit font-bold text-lg text-white tracking-tight block">
-                  FLASH SOLAR TECHNOLOGY PROJECTS
+                <span className="font-outfit font-extrabold text-sm sm:text-base text-[#38BDF8] tracking-wide block uppercase">
+                  SHAMSHER ALI
                 </span>
-                <span className="text-xs text-neutral-400 uppercase tracking-wider block">
-                  (OPC) Private Limited · CIN: {companyInfo.cin || 'U35105UP2024OPC212070'}
+                <span className="font-sans font-bold text-xs text-white uppercase tracking-tight block">
+                  FLASH SOLAR TECHNOLOGY PROJECT
+                </span>
+                <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block">
+                  (OPC) PRIVATE LIMITED · CIN: {companyInfo.cin || 'U35105UP2024OPC212070'}
                 </span>
               </div>
             </div>
@@ -187,10 +190,7 @@ export const Footer: React.FC<FooterProps> = ({
                 <Phone className="w-4 h-4 text-[#E9A923] shrink-0" />
                 <span>{companyInfo.primary_phone}</span>
               </div>
-              <div className="flex items-center gap-2 text-neutral-400">
-                <Phone className="w-4 h-4 text-emerald-400 shrink-0" />
-                <span className="font-mono">{companyInfo.mobile_phone || '+91 98765 43210'}</span>
-              </div>
+
             </div>
           </div>
         </div>

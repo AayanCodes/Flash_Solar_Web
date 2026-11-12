@@ -36,18 +36,21 @@ export const Navbar: React.FC<NavbarProps> = ({
           {/* Brand Wordmark (Clean single-element zone) */}
           <button
             onClick={() => handleNavClick('home')}
-            className="flex items-center gap-3 text-left focus:outline-none group shrink-0"
+            className="flex items-center gap-3 text-left focus:outline-none group shrink-0 py-1"
           >
-            <div className="w-10 h-10 rounded-lg bg-[#E9A923] flex items-center justify-center text-[#20252B] shadow-sm group-hover:scale-105 transition-transform overflow-hidden p-1">
-              <img src="/logo.png" alt="Flash Solar Logo" className="w-full h-full object-contain" />
+            <div className="h-11 w-11 rounded-xl bg-white border border-neutral-200/80 shadow-2xs flex items-center justify-center p-1 shrink-0 group-hover:scale-105 transition-transform overflow-hidden">
+              <img src="/logo_emblem.png" alt="Flash Solar Logo Emblem" className="w-full h-full object-contain" />
             </div>
-            <div>
-              <div className="font-outfit font-bold text-lg sm:text-xl tracking-tight text-[#20252B] leading-none">
-                FLASH SOLAR
-              </div>
-              <div className="text-[11px] font-medium tracking-wider text-neutral-500 uppercase mt-0.5">
-                Technology Projects (OPC)
-              </div>
+            <div className="flex flex-col justify-center">
+              <span className="font-outfit font-extrabold text-sm sm:text-[15px] tracking-wide text-[#0274B3] leading-none uppercase">
+                SHAMSHER ALI
+              </span>
+              <span className="font-sans font-black text-[10px] sm:text-[11px] tracking-tight text-[#1A1D20] uppercase leading-tight mt-0.5">
+                FLASH SOLAR TECHNOLOGY PROJECT
+              </span>
+              <span className="font-sans font-bold text-[9px] sm:text-[10px] tracking-tight text-[#1A1D20] uppercase leading-none opacity-85">
+                (OPC) PRIVATE LIMITED
+              </span>
             </div>
           </button>
 
@@ -142,7 +145,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-[#236B48] bg-emerald-50 hover:bg-emerald-100/70 border border-emerald-300 transition-colors rounded-lg shadow-2xs whitespace-nowrap"
                 >
                   <UserPlus className="w-3.5 h-3.5 text-[#236B48]" />
-                  <span>Employee Registration</span>
+                  <span>Employee Register</span>
                 </button>
 
                 <button
@@ -264,7 +267,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                   className="w-full flex items-center justify-center gap-2 px-4 py-2.5 text-xs font-semibold text-[#236B48] bg-emerald-50 border border-emerald-300 rounded-lg shadow-2xs"
                 >
                   <UserPlus className="w-4 h-4 text-[#236B48]" />
-                  <span>Employee Registration</span>
+                  <span>Employee Register</span>
                 </button>
                 <button
                   onClick={() => {
