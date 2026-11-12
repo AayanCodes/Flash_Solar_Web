@@ -1369,8 +1369,16 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                 </div>
               </div>
               <button
-                onClick={() => window.print()}
-                className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
+                onClick={() => {
+                  try {
+                    if (typeof window !== 'undefined' && typeof window.print === 'function') {
+                      window.print();
+                    }
+                  } catch (e) {
+                    console.warn('Printing is restricted in current iframe sandbox environment:', e);
+                  }
+                }}
+                className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm cursor-pointer"
               >
                 Print / Save PDF
               </button>

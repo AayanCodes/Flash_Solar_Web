@@ -1194,7 +1194,9 @@ export const db = {
     list.unshift(log);
     if (list.length > 150) list.pop();
     saveStored(STORAGE_KEYS.AUDIT_LOGS, list);
-    firebaseService.setDocument('auditLogs', log);
+    firebaseService.setDocument('auditLogs', log).catch((err) => {
+      console.warn('Audit log Firestore sync warning:', err);
+    });
     notifyListeners();
   },
 
@@ -1339,6 +1341,7 @@ export const db = {
     employmentStatus: EmploymentStatus;
     workLocation?: string;
     initialGrossSalary?: number;
+    password?: string;
     enrolledBy: string;
   }): { success: boolean; employee?: EmployeeDetails; error?: string } {
     const apps = this.getJobApplications();
@@ -1376,6 +1379,7 @@ export const db = {
       employee_id: nextEmpId,
       full_name: app.full_name,
       email: app.email.toLowerCase(),
+      password: params.password || app.password || 'FlashSolar@123',
       father_name: app.father_name,
       dob: app.dob,
       gender: app.gender,

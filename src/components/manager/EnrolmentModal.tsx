@@ -46,6 +46,7 @@ export const EnrolmentModal: React.FC<EnrolmentModalProps> = ({
   const [employmentStatus, setEmploymentStatus] = useState<EmploymentStatus>('Active');
   const [workLocation, setWorkLocation] = useState('HQ - Sector 58 Faridabad');
   const [initialGrossSalary, setInitialGrossSalary] = useState(application.expected_salary || 40000);
+  const [initialPassword, setInitialPassword] = useState('FlashSolar@123');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -79,6 +80,7 @@ export const EnrolmentModal: React.FC<EnrolmentModalProps> = ({
         employmentStatus,
         workLocation,
         initialGrossSalary: Number(initialGrossSalary),
+        password: initialPassword,
         enrolledBy: managerName
       });
 
@@ -259,37 +261,32 @@ export const EnrolmentModal: React.FC<EnrolmentModalProps> = ({
 
             <div className="sm:col-span-2">
               <label className="block font-medium text-neutral-700 mb-1">
-                Assigned Work Location / Primary Site *
+                Initial Employee Portal Password *
               </label>
-              <select
-                value={workLocation}
-                onChange={(e) => setWorkLocation(e.target.value)}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
-              >
-                <option value="Corporate HQ - Sector 58 Faridabad">Corporate HQ - Sector 58 Faridabad</option>
-                <option value="Corporate Office - Sector 44 Gurugram">Corporate Office - Sector 44 Gurugram</option>
-                <option value="Cavendish Industries (JK Tyre) 6 MW Site - Laksar">Cavendish Industries (JK Tyre) 6 MW Site - Laksar</option>
-                <option value="BHEL 6 MW Site - Haridwar">BHEL 6 MW Site - Haridwar</option>
-                <option value="Kai Company 740 kWp Site - Neemrana">Kai Company 740 kWp Site - Neemrana</option>
-                <option value="Techno Spring 444 kWp Site - Faridabad">Techno Spring 444 kWp Site - Faridabad</option>
-                <option value="DLJM Houseware 578 kWp Site - Khushkara">DLJM Houseware 578 kWp Site - Khushkara</option>
-                <option value="YKK India 500 kWp Site - Bawal">YKK India 500 kWp Site - Bawal</option>
-                <option value="Honda Cars India 1808 kWp Site - Tapukara">Honda Cars India 1808 kWp Site - Tapukara</option>
-              </select>
+              <div className="relative">
+                <input
+                  type="text"
+                  required
+                  value={initialPassword}
+                  onChange={(e) => setInitialPassword(e.target.value)}
+                  placeholder="e.g. FlashSolar@123"
+                  className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] font-mono font-bold text-[#20252B]"
+                />
+              </div>
             </div>
           </div>
 
-          <div className="p-3.5 bg-neutral-50 rounded-xl border border-neutral-200 text-xs space-y-1.5 text-neutral-600">
+          <div className="p-3.5 bg-[#FFF9EB] rounded-xl border border-[#E9A923]/40 text-xs space-y-1.5 text-neutral-700">
             <div className="font-semibold text-neutral-900 flex items-center gap-1.5">
-              <CheckCircle2 className="w-4 h-4 text-[#236B48]" />
-              <span>Enrolment Lifecycle Guarantees:</span>
+              <Shield className="w-4 h-4 text-[#236B48]" />
+              <span>Employee Access Credentials Summary:</span>
             </div>
-            <ul className="list-disc pl-5 space-y-0.5 text-[11px]">
-              <li>Application #{application.application_number} status will automatically update to <strong>Joined</strong>.</li>
-              <li>A new official employee record will be created in the <strong>All Employees</strong> directory.</li>
-              <li>Employee portal account will be activated with employee ID <strong>{employeeId}</strong>.</li>
-              <li>Approval notification and system audit log will be permanently stored.</li>
-            </ul>
+            <div className="grid grid-cols-2 gap-2 pt-1 font-mono text-[11px]">
+              <div>Employee ID: <strong className="text-neutral-900">{employeeId}</strong></div>
+              <div>Login Email: <strong className="text-neutral-900">{application.email}</strong></div>
+              <div>Initial Password: <strong className="text-[#236B48]">{initialPassword}</strong></div>
+              <div>Status: <strong className="text-emerald-700">Enrolled Staff</strong></div>
+            </div>
           </div>
 
           <div className="pt-4 border-t border-neutral-100 flex items-center justify-end gap-3">
