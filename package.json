@@ -8,11 +8,8 @@
     "build": "vite build",
     "build:cloudflare": "vite build",
     "deploy": "wrangler deploy --assets=./dist",
-    "deploy:cloudflare": "wrangler pages deploy dist",
-    "deploy:pages": "wrangler pages deploy dist",
     "preview": "vite preview",
-    "preview:cloudflare": "wrangler pages dev dist",
-    "clean": "rm -rf dist server.js",
+    "clean": "rm -rf dist",
     "lint": "tsc --noEmit"
   },
   "dependencies": {
