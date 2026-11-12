@@ -38,8 +38,8 @@ export const Navbar: React.FC<NavbarProps> = ({
             onClick={() => handleNavClick('home')}
             className="flex items-center gap-3 text-left focus:outline-none group shrink-0"
           >
-            <div className="w-10 h-10 rounded-lg bg-[#E9A923] flex items-center justify-center text-[#20252B] shadow-sm group-hover:scale-105 transition-transform">
-              <Sun className="w-6 h-6 stroke-[2.2]" />
+            <div className="w-10 h-10 rounded-lg bg-[#E9A923] flex items-center justify-center text-[#20252B] shadow-sm group-hover:scale-105 transition-transform overflow-hidden p-1">
+              <img src="/logo.png" alt="Flash Solar Logo" className="w-full h-full object-contain" />
             </div>
             <div>
               <div className="font-outfit font-bold text-lg sm:text-xl tracking-tight text-[#20252B] leading-none">

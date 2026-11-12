@@ -23,8 +23,8 @@ export const Footer: React.FC<FooterProps> = ({
           {/* Col 1 & 2: Company Brand, Owner Info & Social Links */}
           <div className="lg:col-span-2 space-y-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-lg bg-[#E9A923] flex items-center justify-center text-[#20252B]">
-                <Sun className="w-6 h-6 stroke-[2.2]" />
+              <div className="w-10 h-10 rounded-lg bg-[#E9A923] flex items-center justify-center text-[#20252B] overflow-hidden p-1">
+                <img src="/logo.png" alt="Flash Solar Logo" className="w-full h-full object-contain" />
               </div>
               <div>
                 <span className="font-outfit font-bold text-lg text-white tracking-tight block">
