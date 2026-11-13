@@ -26,9 +26,19 @@ import {
   Mail,
   HardHat,
   ArrowRight,
-  X
+  X,
+  Navigation,
+  Loader2,
+  ShieldCheck,
+  ExternalLink
 } from 'lucide-react';
-import { db, UserSession } from '../../services/db';
+import { db, getLocalDateString, UserSession } from '../../services/db';
+import {
+  captureGpsLocation,
+  formatCoordinates,
+  buildGoogleMapsPinUrl,
+  GeolocationCaptureError
+} from '../../services/geolocation';
 import { 
   EmployeeDetails, 
   AttendanceRecord, 
@@ -96,7 +106,10 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
   const [showAdvanceModal, setShowAdvanceModal] = useState(false);
   const [showLeaveModal, setShowLeaveModal] = useState(false);
   const [showAttendanceCorrectionModal, setShowAttendanceCorrectionModal] = useState(false);
-  const [checkInSuccess, setCheckInSuccess] = useState(false);
+  const [checkInSuccess, setCheckInSuccess] = useState<string | null>(null);
+  const [punchLoading, setPunchLoading] = useState<'PUNCH_IN' | 'PUNCH_OUT' | null>(null);
+  const [gpsError, setGpsError] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
   const [toastMsg, setToastMsg] = useState<string | null>(null);
 
   const showToast = (msg: string) => {
@@ -104,28 +117,117 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
     setTimeout(() => setToastMsg(null), 3500);
   };
 
-  // Quick Check-in/Check-out
-  const todayStr = new Date().toISOString().split('T')[0];
-  const todayAttendance = attendanceList.find(a => a.date === todayStr);
+  // GPS-Enforced Punch In / Punch Out State
+  const todayStr = getLocalDateString();
+  const todayAttendance = db.getTodayAttendanceForEmployee(employee.employee_id, todayStr);
+  const isSessionActive = Boolean(
+    todayAttendance &&
+    todayAttendance.attendance_status !== 'COMPLETED' &&
+    !todayAttendance.punch_out_time &&
+    !todayAttendance.check_out
+  );
+  const isSessionCompleted = Boolean(
+    todayAttendance &&
+    (todayAttendance.attendance_status === 'COMPLETED' ||
+      Boolean(todayAttendance.punch_out_time) ||
+      Boolean(todayAttendance.check_out))
+  );
 
-  const handleCheckIn = () => {
-    const now = new Date();
-    const timeStr = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    db.markAttendance({
-      employee_id: employee.employee_id,
-      employee_name: employee.full_name,
-      department: employee.department_id,
-      date: todayStr,
-      check_in: timeStr,
-      work_hours: 8,
-      overtime_hours: 0,
-      status: 'Present',
-      site_location: employee.work_location,
-      is_corrected: false,
-      marked_by: employee.full_name
-    });
-    setCheckInSuccess(true);
-    setTimeout(() => setCheckInSuccess(false), 3000);
+  useEffect(() => {
+    if (!isSessionActive) return;
+    const timer = setInterval(() => setNowMs(Date.now()), 30000);
+    return () => clearInterval(timer);
+  }, [isSessionActive]);
+
+  const liveWorkHours = (() => {
+    if (!todayAttendance) return 0;
+    if (isSessionCompleted) return todayAttendance.work_hours ?? 0;
+    if (todayAttendance.punch_in_time) {
+      const startMs = Date.parse(todayAttendance.punch_in_time);
+      if (Number.isFinite(startMs)) {
+        return Math.max(0, Math.round(((nowMs - startMs) / 3600000) * 100) / 100);
+      }
+    }
+    return todayAttendance.work_hours ?? 0;
+  })();
+
+  const formatClockTime = (iso?: string, fallback?: string): string => {
+    if (iso) {
+      const parsed = Date.parse(iso);
+      if (Number.isFinite(parsed)) {
+        return new Date(parsed).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+      }
+    }
+    return fallback || '—';
+  };
+
+  const handlePunchIn = async () => {
+    if (punchLoading) return;
+    setGpsError(null);
+    if (todayAttendance) {
+      setGpsError(
+        isSessionCompleted
+          ? `Today's attendance session (${todayAttendance.attendance_date || todayAttendance.date}) is already completed.`
+          : `You already have an active work session started at ${formatClockTime(todayAttendance.punch_in_time, todayAttendance.check_in)}.`
+      );
+      return;
+    }
+
+    setPunchLoading('PUNCH_IN');
+    try {
+      const gps = await captureGpsLocation('PUNCH_IN');
+      const result = await db.punchInWithGps(employee, gps);
+      if (!result.success) {
+        setGpsError(result.error || 'Unable to save Punch In record.');
+        return;
+      }
+      const msg = `Punched In with verified GPS (${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)} · ±${gps.accuracy}m).`;
+      setCheckInSuccess(msg);
+      showToast('Punch In recorded with verified GPS.');
+      setTimeout(() => setCheckInSuccess(null), 5000);
+    } catch (err) {
+      const message =
+        err instanceof GeolocationCaptureError
+          ? err.message
+          : 'GPS location capture failed. No attendance record was created.';
+      setGpsError(message);
+      setActiveTab('attendance');
+    } finally {
+      setPunchLoading(null);
+    }
+  };
+
+  const handlePunchOut = async () => {
+    if (punchLoading) return;
+    setGpsError(null);
+    if (!isSessionActive) {
+      setGpsError('Cannot Punch Out without an active Punch In session.');
+      return;
+    }
+
+    setPunchLoading('PUNCH_OUT');
+    try {
+      const gps = await captureGpsLocation('PUNCH_OUT');
+      const result = await db.punchOutWithGps(employee, gps);
+      if (!result.success) {
+        setGpsError(result.error || 'Unable to complete Punch Out.');
+        return;
+      }
+      const hours = result.record?.work_hours ?? 0;
+      const msg = `Punched Out (${hours} hrs logged) with GPS (${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)} · ±${gps.accuracy}m).`;
+      setCheckInSuccess(msg);
+      showToast(`Work session completed (${hours} hrs).`);
+      setTimeout(() => setCheckInSuccess(null), 5000);
+    } catch (err) {
+      const message =
+        err instanceof GeolocationCaptureError
+          ? err.message
+          : 'GPS location capture failed. Work session remains open; please enable GPS and retry Punch Out.';
+      setGpsError(message);
+      setActiveTab('attendance');
+    } finally {
+      setPunchLoading(null);
+    }
   };
 
   const navItems = [
@@ -494,31 +596,70 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               Public Website
             </button>
 
-            {/* Quick Check-in Button */}
+            {/* Quick GPS Punch Action */}
             {!todayAttendance ? (
               <button
-                onClick={handleCheckIn}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
+                onClick={handlePunchIn}
+                disabled={punchLoading !== null}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] disabled:opacity-60 rounded-lg shadow-sm transition-colors"
               >
-                <Clock className="w-3.5 h-3.5" />
-                <span>Punch Check-in</span>
+                {punchLoading === 'PUNCH_IN' ? (
+                  <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                ) : (
+                  <Navigation className="w-3.5 h-3.5" />
+                )}
+                <span>{punchLoading === 'PUNCH_IN' ? 'Acquiring GPS...' : 'Punch In (GPS)'}</span>
               </button>
+            ) : isSessionActive ? (
+              <div className="flex items-center gap-2">
+                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 rounded-lg">
+                  <span className="w-2 h-2 rounded-full bg-[#236B48] animate-pulse" />
+                  <span>Active since {formatClockTime(todayAttendance.punch_in_time, todayAttendance.check_in)}</span>
+                </span>
+                <button
+                  onClick={handlePunchOut}
+                  disabled={punchLoading !== null}
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#20252B] hover:bg-neutral-800 disabled:opacity-60 rounded-lg shadow-sm transition-colors"
+                >
+                  {punchLoading === 'PUNCH_OUT' ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E9A923]" />
+                  ) : (
+                    <LogOut className="w-3.5 h-3.5 text-[#E9A923]" />
+                  )}
+                  <span>{punchLoading === 'PUNCH_OUT' ? 'Capturing GPS...' : 'Punch Out (GPS)'}</span>
+                </button>
+              </div>
             ) : (
-              <span className="inline-flex items-center gap-1 px-3 py-1 text-xs font-semibold text-emerald-800 bg-emerald-100 rounded-lg">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-900 bg-emerald-100 border border-emerald-200 rounded-lg">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#236B48]" />
-                <span>Punched In at {todayAttendance.check_in}</span>
+                <span>Completed ({todayAttendance.work_hours}h)</span>
               </span>
             )}
           </div>
         </header>
 
         {/* Viewport Content */}
-        <main className="p-6 sm:p-8 space-y-8 flex-1">
+        <main className="p-4 sm:p-8 space-y-6 sm:space-y-8 flex-1">
           
           {checkInSuccess && (
-            <div className="p-3 bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs rounded-xl flex items-center gap-2">
-              <CheckCircle2 className="w-4 h-4 text-[#236B48]" />
-              <span>Daily site attendance punched successfully for {employee.work_location}.</span>
+            <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs rounded-xl flex items-center gap-2.5 shadow-sm">
+              <CheckCircle2 className="w-4 h-4 text-[#236B48] shrink-0" />
+              <span className="font-medium">{checkInSuccess}</span>
+            </div>
+          )}
+
+          {gpsError && activeTab !== 'attendance' && (
+            <div className="p-3.5 bg-red-50 border border-red-300 text-red-900 text-xs rounded-xl flex items-start justify-between gap-3 shadow-sm">
+              <div className="flex items-start gap-2.5">
+                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <div>
+                  <strong className="block font-bold">GPS Location Required for Attendance</strong>
+                  <span className="block mt-0.5">{gpsError}</span>
+                </div>
+              </div>
+              <button onClick={() => setGpsError(null)} className="text-red-500 hover:text-red-800">
+                <X className="w-4 h-4" />
+              </button>
             </div>
           )}
 
@@ -749,31 +890,6 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                 </div>
               </div>
 
-              {/* Statutory & Bank Information (Read-Only) */}
-              <div className="pt-6 border-t border-neutral-100">
-                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 mb-3">
-                  Bank & Statutory Identification
-                </h4>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 p-4 bg-[#FFF9EB] rounded-xl border border-[#E9A923]/30 text-xs">
-                  <div>
-                    <span className="text-neutral-500 block text-[11px]">Bank Name</span>
-                    <strong className="text-neutral-900">{employee.bank_name || 'HDFC Bank'}</strong>
-                  </div>
-                  <div>
-                    <span className="text-neutral-500 block text-[11px]">Account Number</span>
-                    <strong className="text-neutral-900 font-mono">{employee.bank_account_number || '••••••••7291'}</strong>
-                  </div>
-                  <div>
-                    <span className="text-neutral-500 block text-[11px]">PAN Number</span>
-                    <strong className="text-neutral-900 font-mono">{employee.pan_number || 'ABCPV9182K'}</strong>
-                  </div>
-                  <div>
-                    <span className="text-neutral-500 block text-[11px]">PF UAN Number</span>
-                    <strong className="text-neutral-900 font-mono">{employee.pf_uan_number || '101492819281'}</strong>
-                  </div>
-                </div>
-              </div>
-
             </div>
           )}
 
@@ -782,66 +898,307 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-bold font-outfit text-[#20252B]">
-                    Attendance Register & Duty Logs
+                  <h2 className="text-xl sm:text-2xl font-bold font-outfit text-[#20252B]">
+                    GPS Attendance Terminal & Duty History
                   </h2>
                   <p className="text-xs text-neutral-500 mt-0.5">
-                    View daily punch times, work hours, overtime, and submit correction requests for site duties.
+                    Punch In and Punch Out with live device GPS verification. Assigned Site: <strong className="text-neutral-700">{employee.work_location}</strong>
                   </p>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setShowAttendanceCorrectionModal(true)}
-                    className="px-4 py-2 text-xs font-semibold text-[#20252B] bg-[#FFF9EB] hover:bg-[#E9A923] border border-[#E9A923]/40 rounded-lg transition-colors"
+                    className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-[#20252B] bg-[#FFF9EB] hover:bg-[#E9A923] border border-[#E9A923]/50 rounded-lg transition-colors"
                   >
                     Request Attendance Correction
                   </button>
-                  {!todayAttendance && (
-                    <button
-                      onClick={handleCheckIn}
-                      className="px-4 py-2 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
-                    >
-                      Punch Daily Duty
-                    </button>
-                  )}
                 </div>
               </div>
 
-              {/* Attendance Table */}
-              <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-sm">
+              {/* Mobile-First GPS Attendance Punch Card */}
+              <div className="bg-white rounded-2xl border border-neutral-200 shadow-sm p-5 sm:p-7 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                  <div>
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block">
+                      Current Attendance Status · {todayStr}
+                    </span>
+                    <div className="flex items-center gap-2.5 mt-1">
+                      <span
+                        className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
+                          isSessionCompleted
+                            ? 'bg-emerald-100 text-[#236B48] border border-emerald-300'
+                            : isSessionActive
+                              ? 'bg-[#FFF9EB] text-amber-950 border border-[#E9A923]'
+                              : 'bg-neutral-100 text-neutral-700 border border-neutral-200'
+                        }`}
+                      >
+                        <span
+                          className={`w-2 h-2 rounded-full ${
+                            isSessionCompleted
+                              ? 'bg-[#236B48]'
+                              : isSessionActive
+                                ? 'bg-[#E9A923] animate-pulse'
+                                : 'bg-neutral-400'
+                          }`}
+                        />
+                        {isSessionCompleted
+                          ? 'COMPLETED (Session Closed)'
+                          : isSessionActive
+                            ? 'ACTIVE (On Duty)'
+                            : 'NOT PUNCHED IN'}
+                      </span>
+
+                      {todayAttendance?.location_verification_status && (
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-[#236B48] border border-emerald-200">
+                          <ShieldCheck className="w-3.5 h-3.5" />
+                          {todayAttendance.location_verification_status}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Android Touch-Friendly Punch Buttons */}
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 w-full sm:w-auto">
+                    <button
+                      type="button"
+                      onClick={handlePunchIn}
+                      disabled={punchLoading !== null || Boolean(todayAttendance)}
+                      className="min-h-[48px] px-5 py-3 rounded-xl font-outfit font-bold text-sm flex items-center justify-center gap-2 bg-[#236B48] hover:bg-[#1C573B] text-white shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-all"
+                    >
+                      {punchLoading === 'PUNCH_IN' ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Navigation className="w-4 h-4" />
+                      )}
+                      <span>{punchLoading === 'PUNCH_IN' ? 'Verifying GPS...' : 'Punch In'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={handlePunchOut}
+                      disabled={punchLoading !== null || !isSessionActive}
+                      className="min-h-[48px] px-5 py-3 rounded-xl font-outfit font-bold text-sm flex items-center justify-center gap-2 bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-all"
+                    >
+                      {punchLoading === 'PUNCH_OUT' ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <LogOut className="w-4 h-4" />
+                      )}
+                      <span>{punchLoading === 'PUNCH_OUT' ? 'Verifying GPS...' : 'Punch Out'}</span>
+                    </button>
+                  </div>
+                </div>
+
+                {/* Clear GPS Permission / Signal Error Box */}
+                {gpsError && (
+                  <div className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                    <div className="space-y-1 flex-1">
+                      <strong className="block text-sm font-bold text-red-950">
+                        GPS Verification Failed — Attendance Not Recorded
+                      </strong>
+                      <p className="leading-relaxed">{gpsError}</p>
+                      <p className="text-[11px] text-red-800">
+                        Flash Solar requires exact browser GPS permission (high accuracy). IP-based location fallback is disabled for audit integrity.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {/* Today's Session Telemetry */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                  <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block">
+                      Today&apos;s Punch-In Time
+                    </span>
+                    <div className="font-outfit font-extrabold text-xl text-[#20252B] tabular-nums">
+                      {todayAttendance ? formatClockTime(todayAttendance.punch_in_time, todayAttendance.check_in) : '—'}
+                    </div>
+                    <div className="text-[11px] text-neutral-600 font-mono">
+                      {todayAttendance?.punch_in_latitude != null
+                        ? `${formatCoordinates(todayAttendance.punch_in_latitude, todayAttendance.punch_in_longitude)} (±${todayAttendance.punch_in_accuracy ?? '—'}m)`
+                        : 'GPS not yet captured'}
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block">
+                      Today&apos;s Punch-Out Time
+                    </span>
+                    <div className="font-outfit font-extrabold text-xl text-[#20252B] tabular-nums">
+                      {todayAttendance?.punch_out_time || todayAttendance?.check_out
+                        ? formatClockTime(todayAttendance.punch_out_time, todayAttendance.check_out)
+                        : '—'}
+                    </div>
+                    <div className="text-[11px] text-neutral-600 font-mono">
+                      {todayAttendance?.punch_out_latitude != null
+                        ? `${formatCoordinates(todayAttendance.punch_out_latitude, todayAttendance.punch_out_longitude)} (±${todayAttendance.punch_out_accuracy ?? '—'}m)`
+                        : isSessionActive
+                          ? 'Awaiting Punch Out'
+                          : '—'}
+                    </div>
+                  </div>
+
+                  <div className="p-4 rounded-xl bg-[#FFF9EB] border border-[#E9A923]/40 space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600 block">
+                      Total Working Hours
+                    </span>
+                    <div className="font-outfit font-extrabold text-xl text-[#236B48] tabular-nums">
+                      {todayAttendance ? `${liveWorkHours.toFixed(2)} hrs` : '0.00 hrs'}
+                    </div>
+                    <div className="text-[11px] text-neutral-600">
+                      {isSessionActive
+                        ? 'Live session timer running'
+                        : isSessionCompleted
+                          ? 'Session completed & locked'
+                          : 'Punch In with GPS to begin shift'}
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              {/* Mobile-Friendly Attendance History Cards (< md) */}
+              <div className="space-y-3 md:hidden">
+                <h3 className="font-outfit font-bold text-sm text-[#20252B]">
+                  Attendance History ({attendanceList.length})
+                </h3>
+                {attendanceList.length === 0 ? (
+                  <div className="p-6 bg-white rounded-xl border border-neutral-200 text-center text-xs text-neutral-500">
+                    No attendance records logged yet.
+                  </div>
+                ) : (
+                  attendanceList.map((att) => (
+                    <div key={att.id} className="p-4 bg-white rounded-xl border border-neutral-200 shadow-sm space-y-2.5 text-xs">
+                      <div className="flex items-center justify-between">
+                        <span className="font-mono font-bold text-[#20252B]">
+                          {att.attendance_date || att.date}
+                        </span>
+                        <span
+                          className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                            att.attendance_status === 'COMPLETED' || att.status === 'Present' || att.status === 'On Site Duty'
+                              ? 'bg-emerald-100 text-[#236B48]'
+                              : att.attendance_status === 'ACTIVE'
+                                ? 'bg-amber-100 text-amber-900'
+                                : 'bg-neutral-100 text-neutral-700'
+                          }`}
+                        >
+                          {att.attendance_status || att.status}
+                        </span>
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-[11px]">
+                        <div className="p-2 rounded bg-neutral-50">
+                          <span className="text-neutral-500 block">Punch In</span>
+                          <strong className="font-mono text-neutral-900">
+                            {formatClockTime(att.punch_in_time, att.check_in)}
+                          </strong>
+                          {att.punch_in_latitude != null && (
+                            <span className="block font-mono text-[10px] text-neutral-500 truncate">
+                              {formatCoordinates(att.punch_in_latitude, att.punch_in_longitude)}
+                            </span>
+                          )}
+                        </div>
+                        <div className="p-2 rounded bg-neutral-50">
+                          <span className="text-neutral-500 block">Punch Out</span>
+                          <strong className="font-mono text-neutral-900">
+                            {att.punch_out_time || att.check_out
+                              ? formatClockTime(att.punch_out_time, att.check_out)
+                              : 'Active'}
+                          </strong>
+                          {att.punch_out_latitude != null && (
+                            <span className="block font-mono text-[10px] text-neutral-500 truncate">
+                              {formatCoordinates(att.punch_out_latitude, att.punch_out_longitude)}
+                            </span>
+                          )}
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-1 border-t border-neutral-100 text-[11px]">
+                        <span className="font-semibold text-neutral-800 tabular-nums">
+                          {att.work_hours} hrs {att.overtime_hours > 0 ? `(+${att.overtime_hours}h OT)` : ''}
+                        </span>
+                        <span className="text-[#236B48] font-medium">
+                          {att.location_verification_status || att.site_location}
+                        </span>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+
+              {/* Desktop Attendance History Table */}
+              <div className="hidden md:block bg-white rounded-xl border border-neutral-200 overflow-x-auto shadow-sm">
                 <table className="w-full text-left text-xs">
                   <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
                     <tr>
-                      <th className="px-5 py-3.5">Date</th>
-                      <th className="px-5 py-3.5">Check In</th>
-                      <th className="px-5 py-3.5">Check Out</th>
-                      <th className="px-5 py-3.5">Work Hours</th>
-                      <th className="px-5 py-3.5">Overtime</th>
-                      <th className="px-5 py-3.5">Location</th>
-                      <th className="px-5 py-3.5">Status</th>
+                      <th className="px-4 py-3.5">Date</th>
+                      <th className="px-4 py-3.5">Punch In</th>
+                      <th className="px-4 py-3.5">Punch Out</th>
+                      <th className="px-4 py-3.5">Work Hours</th>
+                      <th className="px-4 py-3.5">GPS Coordinates</th>
+                      <th className="px-4 py-3.5">GPS Verification</th>
+                      <th className="px-4 py-3.5">Session Status</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-neutral-100">
                     {attendanceList.map((att) => (
                       <tr key={att.id} className="hover:bg-neutral-50">
-                        <td className="px-5 py-3.5 font-semibold text-neutral-900">{att.date}</td>
-                        <td className="px-5 py-3.5 font-mono">{att.check_in}</td>
-                        <td className="px-5 py-3.5 font-mono">{att.check_out || '—'}</td>
-                        <td className="px-5 py-3.5 tabular-nums">{att.work_hours} hrs</td>
-                        <td className="px-5 py-3.5 tabular-nums font-semibold text-[#E9A923]">
-                          {att.overtime_hours > 0 ? `+${att.overtime_hours} hrs` : '0'}
+                        <td className="px-4 py-3.5 font-mono font-semibold text-neutral-900">
+                          {att.attendance_date || att.date}
                         </td>
-                        <td className="px-5 py-3.5 text-neutral-600">{att.site_location}</td>
-                        <td className="px-5 py-3.5">
-                          <span className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
-                            att.status === 'Present' || att.status === 'On Site Duty'
-                              ? 'bg-emerald-100 text-emerald-800'
-                              : att.status === 'Late Arrival'
-                              ? 'bg-amber-100 text-amber-800'
-                              : 'bg-neutral-100 text-neutral-700'
-                          }`}>
-                            {att.status}
+                        <td className="px-4 py-3.5 font-mono">
+                          {formatClockTime(att.punch_in_time, att.check_in)}
+                        </td>
+                        <td className="px-4 py-3.5 font-mono">
+                          {att.punch_out_time || att.check_out
+                            ? formatClockTime(att.punch_out_time, att.check_out)
+                            : '—'}
+                        </td>
+                        <td className="px-4 py-3.5 tabular-nums font-semibold">
+                          {att.work_hours} hrs
+                          {att.overtime_hours > 0 && (
+                            <span className="block text-[10px] text-[#E9A923]">+{att.overtime_hours}h OT</span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5 font-mono text-[11px] text-neutral-600">
+                          {att.punch_in_latitude != null && att.punch_in_longitude != null ? (
+                            <a
+                              href={buildGoogleMapsPinUrl(att.punch_in_latitude, att.punch_in_longitude)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-[#236B48] hover:underline"
+                            >
+                              <MapPin className="w-3 h-3 shrink-0" />
+                              <span>{formatCoordinates(att.punch_in_latitude, att.punch_in_longitude)}</span>
+                              <ExternalLink className="w-2.5 h-2.5" />
+                            </a>
+                          ) : (
+                            <span>{att.site_location}</span>
+                          )}
+                          {att.punch_in_accuracy != null && (
+                            <span className="block text-[10px] text-neutral-400">
+                              In: ±{att.punch_in_accuracy}m
+                              {att.punch_out_accuracy != null ? ` · Out: ±${att.punch_out_accuracy}m` : ''}
+                            </span>
+                          )}
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span className="text-[11px] font-medium text-neutral-700">
+                            {att.location_verification_status || 'Standard Log'}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3.5">
+                          <span
+                            className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
+                              att.attendance_status === 'COMPLETED' || att.status === 'Present' || att.status === 'On Site Duty'
+                                ? 'bg-emerald-100 text-emerald-800'
+                                : att.attendance_status === 'ACTIVE' || att.status === 'Late Arrival'
+                                  ? 'bg-amber-100 text-amber-800'
+                                  : 'bg-neutral-100 text-neutral-700'
+                            }`}
+                          >
+                            {att.attendance_status || att.status}
                           </span>
                         </td>
                       </tr>

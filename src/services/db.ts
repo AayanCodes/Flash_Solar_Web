@@ -67,8 +67,10 @@ import {
   WebsiteMediaItem,
   TermsAcceptanceRecord,
   ApplicationStatus,
-  EmploymentStatus
+  EmploymentStatus,
+  GpsCaptureResult
 } from '../types';
+import { classifyLocationVerification } from './geolocation';
 
 const STORAGE_KEYS = {
   SERVICES: 'fstp_v2_services',
@@ -155,6 +157,81 @@ function notifyListeners() {
   });
 }
 
+export function getLocalDateString(dateObj: Date = new Date()): string {
+  const yyyy = dateObj.getFullYear();
+  const mm = String(dateObj.getMonth() + 1).padStart(2, '0');
+  const dd = String(dateObj.getDate()).padStart(2, '0');
+  return `${yyyy}-${mm}-${dd}`;
+}
+
+function getRawAttendance(): AttendanceRecord[] {
+  return loadStored<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, initialAttendance);
+}
+
+function mergeAttendanceRecords(localList: AttendanceRecord[], remoteList: AttendanceRecord[]): AttendanceRecord[] {
+  const byId = new Map<string, AttendanceRecord>();
+  localList.forEach(rec => byId.set(rec.id, rec));
+  remoteList.forEach(remote => {
+    const prev = byId.get(remote.id);
+    byId.set(remote.id, {
+      ...prev,
+      ...remote,
+      punch_in_time: remote.punch_in_time || prev?.punch_in_time || remote.punch_in_location_timestamp,
+      punch_out_time: remote.punch_out_time || prev?.punch_out_time || remote.punch_out_location_timestamp
+    });
+  });
+  return Array.from(byId.values()).sort((a, b) => {
+    const da = a.attendance_date || a.date || '';
+    const dbDate = b.attendance_date || b.date || '';
+    if (da !== dbDate) return dbDate.localeCompare(da);
+    return (b.punch_in_time || '').localeCompare(a.punch_in_time || '');
+  });
+}
+
+let attendanceUnsubscribe: (() => void) | null = null;
+let subscribedScopeKey = '';
+
+function syncAttendanceSubscription(session: UserSession | null) {
+  if (typeof window === 'undefined') return;
+
+  const nextScope = !session
+    ? 'none'
+    : session.user.role === 'employee'
+      ? (session.employeeDetails?.employee_id ? `emp:${session.employeeDetails.employee_id}` : 'none')
+      : (session.managerDetails?.can_manage_attendance !== false || session.user.role === 'super_admin')
+        ? `mgr:${session.user.id}`
+        : 'none';
+
+  if (nextScope === subscribedScopeKey) return;
+
+  if (attendanceUnsubscribe) {
+    attendanceUnsubscribe();
+    attendanceUnsubscribe = null;
+  }
+  subscribedScopeKey = nextScope;
+
+  if (nextScope === 'none') return;
+
+  if (nextScope.startsWith('emp:')) {
+    const empId = nextScope.slice(4);
+    attendanceUnsubscribe = firebaseService.subscribeEmployeeAttendance(empId, (items) => {
+      if (items && items.length > 0) {
+        const merged = mergeAttendanceRecords(getRawAttendance(), items);
+        saveStored(STORAGE_KEYS.ATTENDANCE, merged);
+        notifyListeners();
+      }
+    });
+  } else if (nextScope.startsWith('mgr:')) {
+    attendanceUnsubscribe = firebaseService.subscribeCollection<AttendanceRecord>('attendance', (items) => {
+      if (items && items.length > 0) {
+        const merged = mergeAttendanceRecords(getRawAttendance(), items);
+        saveStored(STORAGE_KEYS.ATTENDANCE, merged);
+        notifyListeners();
+      }
+    });
+  }
+}
+
 // Initialize Firebase & sync listeners
 testFirebaseConnection();
 
@@ -166,12 +243,8 @@ if (typeof window !== 'undefined') {
     }
   });
 
-  firebaseService.subscribeCollection<AttendanceRecord>('attendance', (items) => {
-    if (items && items.length > 0) {
-      saveStored(STORAGE_KEYS.ATTENDANCE, items);
-      notifyListeners();
-    }
-  });
+  // Scope attendance listener strictly to the authenticated session
+  syncAttendanceSubscription(loadStored<UserSession | null>(STORAGE_KEYS.SESSION, null));
 
   firebaseService.subscribeCollection<CompanyProject>('projects', (items) => {
     if (items && items.length > 0) {
@@ -229,6 +302,7 @@ export const db = {
 
   setSession(session: UserSession | null) {
     saveStored(STORAGE_KEYS.SESSION, session);
+    syncAttendanceSubscription(session);
     notifyListeners();
   },
 
@@ -591,11 +665,271 @@ export const db = {
 
   // --- 2. ATTENDANCE MANAGEMENT ---
   getAttendance(): AttendanceRecord[] {
-    return loadStored<AttendanceRecord[]>(STORAGE_KEYS.ATTENDANCE, initialAttendance);
+    const session = this.getSession();
+    return this.getAttendanceForSession(session);
+  },
+
+  getAttendanceForSession(session: UserSession | null): AttendanceRecord[] {
+    if (!session) return [];
+    const list = getRawAttendance();
+    if (session.user.role === 'employee') {
+      const empId = session.employeeDetails?.employee_id;
+      if (!empId) return [];
+      return list.filter(a => a.employee_id === empId);
+    }
+    const isAuthorizedManager =
+      session.user.role === 'super_admin' ||
+      session.managerDetails?.can_manage_attendance !== false;
+    if (!isAuthorizedManager) return [];
+    return list;
+  },
+
+  getTodayAttendanceForEmployee(employeeId: string, dateStr: string = getLocalDateString()): AttendanceRecord | undefined {
+    const session = this.getSession();
+    if (!session) return undefined;
+    if (session.user.role === 'employee' && session.employeeDetails?.employee_id !== employeeId) {
+      return undefined;
+    }
+    const list = getRawAttendance();
+    return (
+      list.find(a => a.employee_id === employeeId && (a.attendance_date || a.date) === dateStr) ||
+      list.find(a => a.employee_id === employeeId && a.attendance_status === 'ACTIVE')
+    );
+  },
+
+  async punchInWithGps(
+    employee: EmployeeDetails,
+    gps: GpsCaptureResult
+  ): Promise<{ success: boolean; record?: AttendanceRecord; error?: string }> {
+    const session = this.getSession();
+    if (
+      !session ||
+      session.user.role !== 'employee' ||
+      session.isPendingApplicant ||
+      session.employeeDetails?.employee_id !== employee.employee_id
+    ) {
+      return {
+        success: false,
+        error: 'Unauthorized attendance action: employees can only punch attendance for their own authenticated account.'
+      };
+    }
+
+    if (
+      gps.eventType !== 'PUNCH_IN' ||
+      !Number.isFinite(gps.latitude) ||
+      !Number.isFinite(gps.longitude) ||
+      !Number.isFinite(gps.accuracy) ||
+      gps.accuracy <= 0
+    ) {
+      return {
+        success: false,
+        error: 'Verified GPS coordinates and accuracy are required to Punch In.'
+      };
+    }
+
+    const todayStr = getLocalDateString();
+    const rawList = getRawAttendance();
+    const existingActive = rawList.find(
+      a => a.employee_id === employee.employee_id && a.attendance_status === 'ACTIVE'
+    );
+    if (existingActive) {
+      return {
+        success: false,
+        error: `Active work session already open since ${existingActive.check_in} (${existingActive.attendance_date || existingActive.date}). Please Punch Out before starting a new session.`
+      };
+    }
+
+    const existingToday = rawList.find(
+      a => a.employee_id === employee.employee_id && (a.attendance_date || a.date) === todayStr
+    );
+    if (existingToday) {
+      return {
+        success: false,
+        error: `Attendance session for ${todayStr} is already ${existingToday.attendance_status === 'COMPLETED' ? 'completed' : 'recorded'}. Duplicate punch-in is not allowed.`
+      };
+    }
+
+    const now = new Date();
+    const displayCheckIn = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const verificationStatus = classifyLocationVerification(gps.accuracy);
+    const deterministicId = `att_${employee.employee_id}_${todayStr}`;
+    const serverIsoNow = now.toISOString();
+
+    const newRecord: AttendanceRecord = {
+      id: deterministicId,
+      employee_id: employee.employee_id,
+      employee_name: employee.full_name,
+      department: employee.department_id,
+      date: todayStr,
+      attendance_date: todayStr,
+      check_in: displayCheckIn,
+      punch_in_time: serverIsoNow,
+      punch_in_latitude: gps.latitude,
+      punch_in_longitude: gps.longitude,
+      punch_in_accuracy: gps.accuracy,
+      punch_in_location_timestamp: gps.locationTimestamp,
+      attendance_status: 'ACTIVE',
+      location_verification_status: verificationStatus,
+      last_event_type: 'PUNCH_IN',
+      work_hours: 0,
+      overtime_hours: 0,
+      status: 'Present',
+      site_location: employee.work_location,
+      is_corrected: false,
+      marked_by: employee.full_name,
+      created_at: serverIsoNow,
+      updated_at: serverIsoNow
+    };
+
+    try {
+      await firebaseService.punchInAttendanceTx(newRecord);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('offline') || msg.includes('Failed to get document because the client is offline')) {
+        // Offline local queue fallback only for genuine offline transport
+        console.warn('Firestore offline during punch-in; storing verified GPS punch locally.');
+      } else {
+        return {
+          success: false,
+          error: 'Punch In rejected by attendance server. Duplicate or invalid attendance session blocked.'
+        };
+      }
+    }
+
+    const updated = [newRecord, ...rawList.filter(r => r.id !== newRecord.id)];
+    saveStored(STORAGE_KEYS.ATTENDANCE, updated);
+    this.logAction(
+      employee.full_name,
+      employee.email,
+      'ATTENDANCE_PUNCH_IN',
+      'AttendanceRecord',
+      newRecord.id,
+      `GPS-verified PUNCH_IN for ${employee.employee_id} (${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}, ±${gps.accuracy}m).`
+    );
+    notifyListeners();
+    return { success: true, record: newRecord };
+  },
+
+  async punchOutWithGps(
+    employee: EmployeeDetails,
+    gps: GpsCaptureResult
+  ): Promise<{ success: boolean; record?: AttendanceRecord; error?: string }> {
+    const session = this.getSession();
+    if (
+      !session ||
+      session.user.role !== 'employee' ||
+      session.isPendingApplicant ||
+      session.employeeDetails?.employee_id !== employee.employee_id
+    ) {
+      return {
+        success: false,
+        error: 'Unauthorized attendance action: employees can only punch out for their own authenticated account.'
+      };
+    }
+
+    if (
+      gps.eventType !== 'PUNCH_OUT' ||
+      !Number.isFinite(gps.latitude) ||
+      !Number.isFinite(gps.longitude) ||
+      !Number.isFinite(gps.accuracy) ||
+      gps.accuracy <= 0
+    ) {
+      return {
+        success: false,
+        error: 'Verified GPS coordinates and accuracy are required to Punch Out.'
+      };
+    }
+
+    const todayStr = getLocalDateString();
+    const rawList = getRawAttendance();
+    const activeIdx = rawList.findIndex(
+      a =>
+        a.employee_id === employee.employee_id &&
+        ((a.attendance_date || a.date) === todayStr || a.attendance_status === 'ACTIVE') &&
+        !a.punch_out_time &&
+        a.attendance_status !== 'COMPLETED'
+    );
+
+    if (activeIdx < 0) {
+      return {
+        success: false,
+        error: 'Cannot Punch Out without an active Punch In session.'
+      };
+    }
+
+    const current = rawList[activeIdx];
+    const now = new Date();
+    const displayCheckOut = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const punchInMs = current.punch_in_time ? Date.parse(current.punch_in_time) : NaN;
+    const elapsedHours = Number.isFinite(punchInMs)
+      ? Math.max(0, Math.min(24, Math.round(((now.getTime() - punchInMs) / 3600000) * 100) / 100))
+      : 8;
+    const overtimeHours = elapsedHours > 8 ? Math.round((elapsedHours - 8) * 100) / 100 : 0;
+    const outVerification = classifyLocationVerification(gps.accuracy);
+    const combinedVerification =
+      current.location_verification_status === 'Low Accuracy GPS' || outVerification === 'Low Accuracy GPS'
+        ? 'Low Accuracy GPS'
+        : (current.location_verification_status === 'High Accuracy GPS' && outVerification === 'High Accuracy GPS')
+          ? 'High Accuracy GPS'
+          : 'Verified GPS';
+
+    const updates = {
+      check_out: displayCheckOut,
+      punch_out_latitude: gps.latitude,
+      punch_out_longitude: gps.longitude,
+      punch_out_accuracy: gps.accuracy,
+      punch_out_location_timestamp: gps.locationTimestamp,
+      location_verification_status: combinedVerification,
+      work_hours: elapsedHours,
+      overtime_hours: overtimeHours
+    };
+
+    try {
+      await firebaseService.punchOutAttendanceTx(current.id, updates);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('offline') || msg.includes('Failed to get document because the client is offline')) {
+        console.warn('Firestore offline during punch-out; storing verified GPS punch-out locally.');
+      } else {
+        return {
+          success: false,
+          error: 'Punch Out rejected by attendance server. Active session not found or already completed.'
+        };
+      }
+    }
+
+    const completedRecord: AttendanceRecord = {
+      ...current,
+      check_out: displayCheckOut,
+      punch_out_time: now.toISOString(),
+      punch_out_latitude: gps.latitude,
+      punch_out_longitude: gps.longitude,
+      punch_out_accuracy: gps.accuracy,
+      punch_out_location_timestamp: gps.locationTimestamp,
+      attendance_status: 'COMPLETED',
+      location_verification_status: combinedVerification,
+      last_event_type: 'PUNCH_OUT',
+      work_hours: elapsedHours,
+      overtime_hours: overtimeHours,
+      updated_at: now.toISOString()
+    };
+
+    rawList[activeIdx] = completedRecord;
+    saveStored(STORAGE_KEYS.ATTENDANCE, rawList);
+    this.logAction(
+      employee.full_name,
+      employee.email,
+      'ATTENDANCE_PUNCH_OUT',
+      'AttendanceRecord',
+      completedRecord.id,
+      `GPS-verified PUNCH_OUT for ${employee.employee_id} (${gps.latitude.toFixed(5)}, ${gps.longitude.toFixed(5)}, ±${gps.accuracy}m, ${elapsedHours} hrs).`
+    );
+    notifyListeners();
+    return { success: true, record: completedRecord };
   },
 
   markAttendance(record: Omit<AttendanceRecord, 'id'>): AttendanceRecord {
-    const list = this.getAttendance();
+    const list = getRawAttendance();
     const newRecord: AttendanceRecord = {
       ...record,
       id: `att-${Date.now()}`
@@ -609,17 +943,40 @@ export const db = {
   },
 
   correctAttendance(id: string, updates: Partial<AttendanceRecord>, managerName: string, reason: string): void {
-    const list = this.getAttendance();
+    const session = this.getSession();
+    if (!session || session.user.role === 'employee') return;
+    const list = getRawAttendance();
     const idx = list.findIndex(a => a.id === id);
     if (idx >= 0) {
+      // Preserve immutable GPS coordinates & original timestamps during corrections
+      const {
+        punch_in_latitude: _piLat,
+        punch_in_longitude: _piLng,
+        punch_in_accuracy: _piAcc,
+        punch_in_time: _piTime,
+        punch_in_location_timestamp: _piLocTs,
+        punch_out_latitude: _poLat,
+        punch_out_longitude: _poLng,
+        punch_out_accuracy: _poAcc,
+        punch_out_time: _poTime,
+        punch_out_location_timestamp: _poLocTs,
+        ...safeUpdates
+      } = updates;
+
       list[idx] = {
         ...list[idx],
-        ...updates,
+        ...safeUpdates,
         is_corrected: true,
         correction_reason: reason
       };
       saveStored(STORAGE_KEYS.ATTENDANCE, list);
-      firebaseService.setDocument('attendance', list[idx]);
+      firebaseService.updateDocument('attendance', list[idx].id, {
+        ...safeUpdates,
+        is_corrected: true,
+        correction_reason: reason
+      }).catch((err) => {
+        console.warn('Attendance correction remote sync skipped:', err?.message);
+      });
       this.logAction(managerName, 'admin@flashsolar.in', 'ATTENDANCE_CORRECTED', 'AttendanceRecord', id, `Corrected attendance for ${list[idx].employee_name}. Reason: ${reason}`);
       notifyListeners();
     }

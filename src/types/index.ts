@@ -150,14 +150,44 @@ export type AttendanceStatus =
   | 'On Site Duty'
   | 'Overtime';
 
+export type AttendanceSessionStatus = 'ACTIVE' | 'COMPLETED';
+export type AttendanceEventType = 'PUNCH_IN' | 'PUNCH_OUT';
+export type LocationVerificationStatus =
+  | 'Verified GPS'
+  | 'High Accuracy GPS'
+  | 'Low Accuracy GPS'
+  | 'Unverified';
+
+export interface GpsCaptureResult {
+  latitude: number;
+  longitude: number;
+  accuracy: number;
+  locationTimestamp: string;
+  eventType: AttendanceEventType;
+}
+
 export interface AttendanceRecord {
   id: string;
   employee_id: string;
   employee_name: string;
   department: string;
   date: string;
+  attendance_date?: string;
   check_in: string;
   check_out?: string;
+  punch_in_time?: string;
+  punch_out_time?: string;
+  punch_in_latitude?: number;
+  punch_in_longitude?: number;
+  punch_in_accuracy?: number;
+  punch_out_latitude?: number;
+  punch_out_longitude?: number;
+  punch_out_accuracy?: number;
+  punch_in_location_timestamp?: string;
+  punch_out_location_timestamp?: string;
+  attendance_status?: AttendanceSessionStatus;
+  location_verification_status?: LocationVerificationStatus;
+  last_event_type?: AttendanceEventType;
   work_hours: number;
   overtime_hours: number;
   status: AttendanceStatus;
@@ -165,6 +195,8 @@ export interface AttendanceRecord {
   is_corrected: boolean;
   correction_reason?: string;
   marked_by?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface AttendanceCorrectionRequest {

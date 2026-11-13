@@ -8,17 +8,17 @@ interface AboutSectionProps {
 
 export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
   return (
-    <section id="about" className="py-20 bg-[#FFF9EB]/60 border-b border-neutral-200">
+    <section id="about" className="py-20 bg-slate-50/80 border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="max-w-3xl mb-14">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#236B48] mb-2">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0274B3] mb-2">
             <span>Corporate Overview</span>
-            <span aria-hidden="true">·</span>
-            <span>Industrial Solar EPC</span>
+            <span aria-hidden="true" className="text-slate-400">·</span>
+            <span className="text-[#15803D]">Industrial Solar EPC</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-[#20252B] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-slate-900 tracking-tight">
             Engineering Precision in Utility & Industrial Solar
           </h2>
           <p className="mt-4 text-base sm:text-lg text-neutral-600 leading-relaxed">

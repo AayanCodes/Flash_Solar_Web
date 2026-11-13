@@ -567,3 +567,121 @@ CREATE POLICY "Manager manage website content" ON public.website_content_store F
 CREATE POLICY "Manager manage website media" ON public.website_media_library FOR ALL USING (public.is_manager());
 CREATE POLICY "Manager manage projects" ON public.company_projects FOR ALL USING (public.is_manager());
 
+-- ========================================================================
+-- 26. MIGRATION: GPS LOCATION TRACKING & PUNCH-IN / PUNCH-OUT ATTENDANCE
+-- Non-destructive extension of public.attendance_records preserving all existing rows.
+-- ========================================================================
+
+ALTER TABLE public.attendance_records
+    ADD COLUMN IF NOT EXISTS attendance_date DATE,
+    ADD COLUMN IF NOT EXISTS punch_in_time TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS punch_out_time TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS punch_in_latitude DOUBLE PRECISION CHECK (punch_in_latitude BETWEEN -90 AND 90),
+    ADD COLUMN IF NOT EXISTS punch_in_longitude DOUBLE PRECISION CHECK (punch_in_longitude BETWEEN -180 AND 180),
+    ADD COLUMN IF NOT EXISTS punch_in_accuracy DOUBLE PRECISION CHECK (punch_in_accuracy > 0 AND punch_in_accuracy <= 50000),
+    ADD COLUMN IF NOT EXISTS punch_out_latitude DOUBLE PRECISION CHECK (punch_out_latitude BETWEEN -90 AND 90),
+    ADD COLUMN IF NOT EXISTS punch_out_longitude DOUBLE PRECISION CHECK (punch_out_longitude BETWEEN -180 AND 180),
+    ADD COLUMN IF NOT EXISTS punch_out_accuracy DOUBLE PRECISION CHECK (punch_out_accuracy > 0 AND punch_out_accuracy <= 50000),
+    ADD COLUMN IF NOT EXISTS punch_in_location_timestamp TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS punch_out_location_timestamp TIMESTAMPTZ,
+    ADD COLUMN IF NOT EXISTS attendance_status TEXT CHECK (attendance_status IN ('ACTIVE', 'COMPLETED')),
+    ADD COLUMN IF NOT EXISTS location_verification_status TEXT DEFAULT 'Verified GPS',
+    ADD COLUMN IF NOT EXISTS last_event_type TEXT CHECK (last_event_type IN ('PUNCH_IN', 'PUNCH_OUT')),
+    ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now()),
+    ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT timezone('utc'::text, now());
+
+-- Backfill attendance_date for existing legacy records without deleting any rows
+UPDATE public.attendance_records
+SET attendance_date = date
+WHERE attendance_date IS NULL;
+
+-- Prevent duplicate active or same-day attendance sessions per employee
+CREATE UNIQUE INDEX IF NOT EXISTS idx_attendance_unique_employee_date
+    ON public.attendance_records (employee_id, attendance_date)
+    WHERE attendance_date IS NOT NULL;
+
+-- Enforce server-generated timestamps, session state transitions, and GPS immutability
+CREATE OR REPLACE FUNCTION public.enforce_attendance_gps_integrity()
+RETURNS TRIGGER AS $$
+BEGIN
+    IF TG_OP = 'INSERT' THEN
+        NEW.attendance_date := COALESCE(NEW.attendance_date, NEW.date, CURRENT_DATE);
+        NEW.date := NEW.attendance_date;
+        NEW.punch_in_time := timezone('utc'::text, now());
+        NEW.created_at := timezone('utc'::text, now());
+        NEW.updated_at := timezone('utc'::text, now());
+        NEW.attendance_status := 'ACTIVE';
+        NEW.last_event_type := 'PUNCH_IN';
+
+        IF NEW.punch_in_latitude IS NULL OR NEW.punch_in_longitude IS NULL OR NEW.punch_in_accuracy IS NULL THEN
+            RAISE EXCEPTION 'GPS coordinates and accuracy are mandatory for PUNCH_IN.';
+        END IF;
+        IF NEW.punch_out_time IS NOT NULL OR NEW.punch_out_latitude IS NOT NULL OR NEW.punch_out_longitude IS NOT NULL THEN
+            RAISE EXCEPTION 'Cannot supply PUNCH_OUT data during PUNCH_IN creation.';
+        END IF;
+        RETURN NEW;
+    END IF;
+
+    IF TG_OP = 'UPDATE' THEN
+        IF NOT public.is_manager() THEN
+            -- Employees may only complete an ACTIVE session and never edit punch-in GPS or timestamps
+            IF OLD.attendance_status = 'COMPLETED' THEN
+                RAISE EXCEPTION 'Completed attendance sessions are locked against employee edits.';
+            END IF;
+            IF NEW.employee_id <> OLD.employee_id OR NEW.attendance_date <> OLD.attendance_date THEN
+                RAISE EXCEPTION 'Employee ID and attendance date are immutable.';
+            END IF;
+            IF NEW.punch_in_time IS DISTINCT FROM OLD.punch_in_time
+               OR NEW.punch_in_latitude IS DISTINCT FROM OLD.punch_in_latitude
+               OR NEW.punch_in_longitude IS DISTINCT FROM OLD.punch_in_longitude
+               OR NEW.punch_in_accuracy IS DISTINCT FROM OLD.punch_in_accuracy
+               OR NEW.punch_in_location_timestamp IS DISTINCT FROM OLD.punch_in_location_timestamp THEN
+                RAISE EXCEPTION 'Punch-in GPS coordinates and timestamps cannot be modified.';
+            END IF;
+            IF NEW.punch_out_latitude IS NULL OR NEW.punch_out_longitude IS NULL OR NEW.punch_out_accuracy IS NULL THEN
+                RAISE EXCEPTION 'GPS coordinates and accuracy are mandatory for PUNCH_OUT.';
+            END IF;
+
+            NEW.punch_out_time := timezone('utc'::text, now());
+            NEW.attendance_status := 'COMPLETED';
+            NEW.last_event_type := 'PUNCH_OUT';
+            NEW.work_hours := ROUND((EXTRACT(EPOCH FROM (NEW.punch_out_time - OLD.punch_in_time)) / 3600.0)::NUMERIC, 2);
+        END IF;
+
+        NEW.updated_at := timezone('utc'::text, now());
+        RETURN NEW;
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql SECURITY DEFINER;
+
+DROP TRIGGER IF EXISTS trg_attendance_gps_integrity ON public.attendance_records;
+CREATE TRIGGER trg_attendance_gps_integrity
+    BEFORE INSERT OR UPDATE ON public.attendance_records
+    FOR EACH ROW
+    EXECUTE FUNCTION public.enforce_attendance_gps_integrity();
+
+-- Employee RLS policies allowing employees to punch in / punch out ONLY for their own record
+DROP POLICY IF EXISTS "Employee insert own punch in" ON public.attendance_records;
+CREATE POLICY "Employee insert own punch in"
+    ON public.attendance_records
+    FOR INSERT
+    WITH CHECK (
+        employee_id IN (SELECT employee_id FROM public.employee_details WHERE user_id = auth.uid())
+        AND attendance_status = 'ACTIVE'
+    );
+
+DROP POLICY IF EXISTS "Employee update own active punch out" ON public.attendance_records;
+CREATE POLICY "Employee update own active punch out"
+    ON public.attendance_records
+    FOR UPDATE
+    USING (
+        employee_id IN (SELECT employee_id FROM public.employee_details WHERE user_id = auth.uid())
+        AND attendance_status = 'ACTIVE'
+    )
+    WITH CHECK (
+        employee_id IN (SELECT employee_id FROM public.employee_details WHERE user_id = auth.uid())
+        AND attendance_status = 'COMPLETED'
+    );
+

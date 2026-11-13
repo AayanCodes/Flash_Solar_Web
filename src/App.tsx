@@ -38,6 +38,13 @@ export default function App() {
   const [departments, setDepartments] = useState(db.getDepartments());
   const [latestTerms, setLatestTerms] = useState(db.getLatestTerms());
   const [websiteContent, setWebsiteContent] = useState(db.getWebsiteContent());
+  const [mapsQuotaExceeded, setMapsQuotaExceeded] = useState(false);
+
+  useEffect(() => {
+    const handleQuota = () => setMapsQuotaExceeded(true);
+    window.addEventListener('gmp-quota-exceeded', handleQuota);
+    return () => window.removeEventListener('gmp-quota-exceeded', handleQuota);
+  }, []);
 
   useEffect(() => {
     return db.subscribe(() => {
@@ -67,31 +74,55 @@ export default function App() {
     setActiveView('home');
   };
 
+  const mapsQuotaBanner = mapsQuotaExceeded ? (
+    <div className="bg-amber-50 border-b border-amber-200 text-amber-900 px-4 py-2.5 text-xs md:text-sm text-center sticky top-0 z-50 shadow-sm">
+      <span>
+        Google Maps Platform quota reached. If you are the app owner, visit{' '}
+        <a
+          href="https://developers.google.com/maps/ai/ai-studio?utm_campaign=gmp_mcp_codeassist_v1_aistudio#quota_exceeded_errors"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="underline font-semibold text-amber-950 hover:text-amber-800"
+        >
+          maps developer site
+        </a>{' '}
+        for instructions to update your account.
+      </span>
+    </div>
+  ) : null;
+
   // If user is viewing the Employee Portal
   if (activeView === 'employee-portal' && currentSession?.user.role === 'employee') {
     return (
-      <EmployeeDashboard
-        session={currentSession}
-        onLogout={handleLogout}
-        onNavigateHome={() => setActiveView('home')}
-      />
+      <>
+        {mapsQuotaBanner}
+        <EmployeeDashboard
+          session={currentSession}
+          onLogout={handleLogout}
+          onNavigateHome={() => setActiveView('home')}
+        />
+      </>
     );
   }
 
   // If user is viewing the Manager ERP
   if (activeView === 'manager-erp' && currentSession?.user.role && currentSession.user.role !== 'employee') {
     return (
-      <ManagerERP
-        session={currentSession}
-        onLogout={handleLogout}
-        onNavigateHome={() => setActiveView('home')}
-      />
+      <>
+        {mapsQuotaBanner}
+        <ManagerERP
+          session={currentSession}
+          onLogout={handleLogout}
+          onNavigateHome={() => setActiveView('home')}
+        />
+      </>
     );
   }
 
   // DEFAULT VIEW: Corporate Homepage
   return (
     <div className="min-h-screen bg-white text-[#20252B] selection:bg-[#E9A923]/30 flex flex-col font-sans">
+      {mapsQuotaBanner}
       
       {/* Top Navbar */}
       <Navbar

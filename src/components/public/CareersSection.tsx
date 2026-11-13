@@ -10,18 +10,18 @@ interface CareersSectionProps {
 
 export const CareersSection: React.FC<CareersSectionProps> = ({ departments, onContactClick, onOpenRegistration }) => {
   return (
-    <section id="careers" className="py-20 bg-white border-b border-neutral-200">
+    <section id="careers" className="py-20 bg-slate-50/80 border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-12 gap-6">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#236B48] mb-2">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0274B3] mb-2">
               <span>Talent & Work Culture</span>
-              <span aria-hidden="true">·</span>
-              <span>Engineering Excellence</span>
+              <span aria-hidden="true" className="text-slate-400">·</span>
+              <span className="text-[#15803D]">Engineering Excellence</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-[#20252B] tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-slate-900 tracking-tight">
               Our Industrial EPC Workforce & Technical Divisions
             </h2>
             <p className="mt-3 text-base text-neutral-600">

@@ -11,16 +11,17 @@ export const ExecutiveLeadershipSection: React.FC<ExecutiveLeadershipSectionProp
   executives
 }) => {
   return (
-    <section id="leadership" className="py-20 sm:py-24 bg-[#FFF9EB]/40 border-b border-neutral-200">
+    <section id="leadership" className="py-20 sm:py-24 bg-white border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-white border border-[#E9A923]/40 text-xs font-bold text-[#236B48] uppercase tracking-wider mb-3 shadow-2xs">
-            <span className="w-2 h-2 rounded-full bg-[#236B48]" />
-            <span>Corporate Governance & Direction</span>
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0274B3] mb-3">
+            <span>Corporate Governance</span>
+            <span aria-hidden="true" className="text-slate-400">·</span>
+            <span className="text-[#15803D]">Executive Leadership</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-[#20252B] tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-slate-900 tracking-tight">
             Key Executive & Engineering Leadership
           </h2>
           <p className="mt-3 text-sm sm:text-base text-neutral-600 leading-relaxed">

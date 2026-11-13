@@ -3,16 +3,43 @@
 @theme {
   --font-outfit: "Outfit", sans-serif;
   --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "JetBrains Mono", monospace;
   --color-solar-gold: #E9A923;
+  --color-solar-gold-hover: #F59E0B;
   --color-solar-gold-light: #F6C65B;
-  --color-solar-charcoal: #20252B;
-  --color-solar-cream: #FFF9EB;
-  --color-solar-green: #236B48;
+  --color-solar-blue: #0274B3;
+  --color-solar-blue-light: #38BDF8;
+  --color-solar-dark: #0F172A;
+  --color-solar-charcoal: #1E293B;
+  --color-solar-cream: #FAF9F6;
+  --color-solar-green: #15803D;
 }
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-outfit);
+    letter-spacing: -0.025em;
+  }
+
+  /* Custom scrollbar for clean industrial feel */
+  ::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    background: #0F172A;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: #334155;
+    border-radius: 4px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: #E9A923;
   }
 }
+
 

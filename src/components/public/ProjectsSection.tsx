@@ -16,18 +16,18 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({ projects }) =>
     : projects.filter(p => p.type === activeFilter);
 
   return (
-    <section id="projects" className="py-20 bg-[#FFF9EB]/40 border-b border-neutral-200">
+    <section id="projects" className="py-20 bg-white border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="flex flex-col lg:flex-row lg:items-end justify-between mb-12 gap-6">
           <div className="max-w-2xl">
-            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#236B48] mb-2">
+            <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0274B3] mb-2">
               <span>Track Record</span>
-              <span aria-hidden="true">·</span>
-              <span>Industrial Execution</span>
+              <span aria-hidden="true" className="text-slate-400">·</span>
+              <span className="text-[#15803D]">Industrial Execution</span>
             </div>
-            <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-[#20252B] tracking-tight">
+            <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-slate-900 tracking-tight">
               Flagship Industrial Solar Installations
             </h2>
             <p className="mt-3 text-base text-neutral-600">

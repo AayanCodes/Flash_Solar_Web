@@ -4,32 +4,167 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
-  getDocs,
   onSnapshot,
   query,
-  orderBy,
-  limit
+  where,
+  limit,
+  runTransaction,
+  serverTimestamp,
+  Timestamp
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { db, storage, handleFirestoreError, OperationType } from './config';
+import { AttendanceRecord } from '../types';
+
+function serializeFirestoreValue(value: unknown): unknown {
+  if (value instanceof Timestamp) {
+    return value.toDate().toISOString();
+  }
+  if (value && typeof value === 'object' && 'toDate' in (value as Record<string, unknown>) && typeof (value as { toDate: () => Date }).toDate === 'function') {
+    return (value as { toDate: () => Date }).toDate().toISOString();
+  }
+  return value;
+}
+
+function serializeDocData<T>(id: string, data: Record<string, unknown>): T {
+  const mapped: Record<string, unknown> = { id };
+  for (const [k, v] of Object.entries(data)) {
+    mapped[k] = serializeFirestoreValue(v);
+  }
+  return mapped as T;
+}
 
 export const firebaseService = {
-  // Real-time listener helper for any Firestore collection
+  // Bounded real-time listener helper for any Firestore collection
   subscribeCollection<T>(collectionName: string, callback: (data: T[]) => void): () => void {
-    const colRef = collection(db, collectionName);
+    const colQuery = query(collection(db, collectionName), limit(500));
     return onSnapshot(
-      colRef,
+      colQuery,
       (snapshot) => {
-        const items: T[] = snapshot.docs.map((docSnap) => {
-          const data = docSnap.data();
-          return { id: docSnap.id, ...data } as T;
-        });
+        const items: T[] = snapshot.docs.map((docSnap) =>
+          serializeDocData<T>(docSnap.id, docSnap.data() as Record<string, unknown>)
+        );
         callback(items);
       },
       (error) => {
         console.warn(`Firestore snapshot warning for ${collectionName}:`, error.message);
       }
     );
+  },
+
+  // Scoped real-time listener for an individual employee's attendance records
+  subscribeEmployeeAttendance(employeeId: string, callback: (data: AttendanceRecord[]) => void): () => void {
+    const attQuery = query(
+      collection(db, 'attendance'),
+      where('employee_id', '==', employeeId),
+      limit(500)
+    );
+    return onSnapshot(
+      attQuery,
+      (snapshot) => {
+        const items = snapshot.docs.map((docSnap) =>
+          serializeDocData<AttendanceRecord>(docSnap.id, docSnap.data() as Record<string, unknown>)
+        );
+        callback(items);
+      },
+      (error) => {
+        console.warn(`Firestore attendance listener warning for ${employeeId}:`, error.message);
+      }
+    );
+  },
+
+  // Transactional GPS Punch In using deterministic doc ID and serverTimestamp()
+  async punchInAttendanceTx(record: AttendanceRecord): Promise<void> {
+    const docPath = `attendance/${record.id}`;
+    try {
+      const docRef = doc(db, 'attendance', record.id);
+      await runTransaction(db, async (tx) => {
+        const existingSnap = await tx.get(docRef);
+        if (existingSnap.exists()) {
+          throw new Error('Attendance session already exists for today. Duplicate punch-in rejected.');
+        }
+
+        const payload: Record<string, unknown> = {
+          id: record.id,
+          employee_id: record.employee_id,
+          employee_name: record.employee_name,
+          department: record.department,
+          date: record.date,
+          attendance_date: record.attendance_date || record.date,
+          check_in: record.check_in,
+          punch_in_time: serverTimestamp(),
+          punch_in_latitude: record.punch_in_latitude,
+          punch_in_longitude: record.punch_in_longitude,
+          punch_in_accuracy: record.punch_in_accuracy,
+          punch_in_location_timestamp: record.punch_in_location_timestamp,
+          attendance_status: 'ACTIVE',
+          location_verification_status: record.location_verification_status || 'Verified GPS',
+          last_event_type: 'PUNCH_IN',
+          work_hours: 0,
+          overtime_hours: 0,
+          status: record.status,
+          site_location: record.site_location,
+          is_corrected: false,
+          created_at: serverTimestamp(),
+          updated_at: serverTimestamp()
+        };
+
+        if (record.marked_by) {
+          payload.marked_by = record.marked_by;
+        }
+
+        tx.set(docRef, payload);
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, docPath);
+    }
+  },
+
+  // Transactional GPS Punch Out using serverTimestamp() and preserving punch-in GPS immutability
+  async punchOutAttendanceTx(
+    docId: string,
+    updates: {
+      check_out: string;
+      punch_out_latitude: number;
+      punch_out_longitude: number;
+      punch_out_accuracy: number;
+      punch_out_location_timestamp: string;
+      location_verification_status: string;
+      work_hours: number;
+      overtime_hours: number;
+    }
+  ): Promise<void> {
+    const docPath = `attendance/${docId}`;
+    try {
+      const docRef = doc(db, 'attendance', docId);
+      await runTransaction(db, async (tx) => {
+        const snap = await tx.get(docRef);
+        if (!snap.exists()) {
+          throw new Error('Active punch-in session not found. Cannot punch out without punching in.');
+        }
+        const data = snap.data();
+        if (data.attendance_status === 'COMPLETED' || data.punch_out_time) {
+          throw new Error('Attendance session is already completed. Duplicate punch-out rejected.');
+        }
+
+        tx.update(docRef, {
+          check_out: updates.check_out,
+          punch_out_time: serverTimestamp(),
+          punch_out_latitude: updates.punch_out_latitude,
+          punch_out_longitude: updates.punch_out_longitude,
+          punch_out_accuracy: updates.punch_out_accuracy,
+          punch_out_location_timestamp: updates.punch_out_location_timestamp,
+          attendance_status: 'COMPLETED',
+          last_event_type: 'PUNCH_OUT',
+          location_verification_status: updates.location_verification_status,
+          work_hours: updates.work_hours,
+          overtime_hours: updates.overtime_hours,
+          updated_at: serverTimestamp()
+        });
+      });
+    } catch (error) {
+      handleFirestoreError(error, OperationType.UPDATE, docPath);
+    }
   },
 
   // Save or replace a document in Firestore

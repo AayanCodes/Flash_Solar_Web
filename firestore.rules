@@ -2,113 +2,424 @@ rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
 
-    // Default catch-all
+    // =========================================================================
+    // GLOBAL DEFAULT-DENY CATCH-ALL SAFETY NET
+    // =========================================================================
     match /{document=**} {
-      allow read, write: if true;
+      allow read, write: if false;
     }
 
-    // Users Collection
-    match /users/{userId} {
-      allow read, write: if true;
+    // =========================================================================
+    // REUSABLE HARDENED PRIMITIVES
+    // =========================================================================
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    // Employees Collection
-    match /employees/{employeeId} {
-      allow read, write: if true;
+    function incoming() {
+      return request.resource.data;
     }
 
-    // Attendance Collection
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && (
+          request.auth.token.email in [
+            'aayanmalik3114@gmail.com',
+            'alishamsher1975@gmail.com',
+            'altaf8132@gmail.com',
+            'hr@flashsolar.in'
+          ]
+          || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        );
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidDateStr(val) {
+      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
+    }
+
+    function isValidGpsPoint(lat, lng, acc) {
+      return lat is number && lat >= -90.0 && lat <= 90.0
+        && lng is number && lng >= -180.0 && lng <= 180.0
+        && acc is number && acc > 0 && acc <= 50000;
+    }
+
+    function isBoundedQuery(maxLimit) {
+      return request.query.limit != null && request.query.limit <= maxLimit;
+    }
+
+    // =========================================================================
+    // ATTENDANCE VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP & GPS IMMUTABILITY)
+    // =========================================================================
+    function isValidAttendanceCreate(attendanceId) {
+      let d = incoming();
+      return isValidId(attendanceId)
+        && d.keys().hasAll([
+          'id',
+          'employee_id',
+          'employee_name',
+          'department',
+          'date',
+          'attendance_date',
+          'check_in',
+          'punch_in_time',
+          'punch_in_latitude',
+          'punch_in_longitude',
+          'punch_in_accuracy',
+          'punch_in_location_timestamp',
+          'attendance_status',
+          'location_verification_status',
+          'last_event_type',
+          'work_hours',
+          'overtime_hours',
+          'status',
+          'site_location',
+          'is_corrected',
+          'created_at',
+          'updated_at'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'employee_id',
+          'employee_name',
+          'department',
+          'date',
+          'attendance_date',
+          'check_in',
+          'punch_in_time',
+          'punch_in_latitude',
+          'punch_in_longitude',
+          'punch_in_accuracy',
+          'punch_in_location_timestamp',
+          'attendance_status',
+          'location_verification_status',
+          'last_event_type',
+          'work_hours',
+          'overtime_hours',
+          'status',
+          'site_location',
+          'is_corrected',
+          'marked_by',
+          'created_at',
+          'updated_at'
+        ])
+        && d.id == attendanceId
+        && isBoundedString(d.employee_id, 3, 32)
+        && d.employee_id.matches('^[A-Z0-9\\-]+$')
+        && isValidDateStr(d.attendance_date)
+        && d.date == d.attendance_date
+        && attendanceId == ('att_' + d.employee_id + '_' + d.attendance_date)
+        && isBoundedString(d.employee_name, 1, 120)
+        && isBoundedString(d.department, 1, 120)
+        && isBoundedString(d.check_in, 1, 32)
+        && isBoundedString(d.site_location, 1, 160)
+        && d.attendance_status == 'ACTIVE'
+        && d.last_event_type == 'PUNCH_IN'
+        && d.status in ['Present', 'Late Arrival', 'Early Departure', 'Half Day', 'Absent', 'Weekly Off', 'On Site Duty', 'Overtime']
+        && d.location_verification_status in ['Verified GPS', 'High Accuracy GPS', 'Low Accuracy GPS']
+        && isValidGpsPoint(d.punch_in_latitude, d.punch_in_longitude, d.punch_in_accuracy)
+        && isBoundedString(d.punch_in_location_timestamp, 10, 64)
+        && d.work_hours is number && d.work_hours == 0
+        && d.overtime_hours is number && d.overtime_hours == 0
+        && d.is_corrected == false
+        && (!('marked_by' in d) || isBoundedString(d.marked_by, 1, 120))
+        && !('punch_out_time' in d)
+        && !('punch_out_latitude' in d)
+        && !('punch_out_longitude' in d)
+        && !('punch_out_accuracy' in d)
+        && !('punch_out_location_timestamp' in d)
+        && d.punch_in_time == request.time
+        && d.created_at == request.time
+        && d.updated_at == request.time;
+    }
+
+    function isValidAttendancePunchOut(attendanceId) {
+      let d = incoming();
+      let e = existing();
+      return isValidId(attendanceId)
+        && e.attendance_status == 'ACTIVE'
+        && d.attendance_status == 'COMPLETED'
+        && d.last_event_type == 'PUNCH_OUT'
+        && d.diff(e).affectedKeys().hasOnly([
+          'check_out',
+          'punch_out_time',
+          'punch_out_latitude',
+          'punch_out_longitude',
+          'punch_out_accuracy',
+          'punch_out_location_timestamp',
+          'attendance_status',
+          'last_event_type',
+          'work_hours',
+          'overtime_hours',
+          'location_verification_status',
+          'updated_at'
+        ])
+        && d.id == e.id
+        && d.employee_id == e.employee_id
+        && d.attendance_date == e.attendance_date
+        && d.date == e.date
+        && d.punch_in_time == e.punch_in_time
+        && d.punch_in_latitude == e.punch_in_latitude
+        && d.punch_in_longitude == e.punch_in_longitude
+        && d.punch_in_accuracy == e.punch_in_accuracy
+        && d.punch_in_location_timestamp == e.punch_in_location_timestamp
+        && d.created_at == e.created_at
+        && isBoundedString(d.check_out, 1, 32)
+        && isValidGpsPoint(d.punch_out_latitude, d.punch_out_longitude, d.punch_out_accuracy)
+        && isBoundedString(d.punch_out_location_timestamp, 10, 64)
+        && d.location_verification_status in ['Verified GPS', 'High Accuracy GPS', 'Low Accuracy GPS']
+        && d.work_hours is number && d.work_hours >= 0 && d.work_hours <= 24
+        && d.overtime_hours is number && d.overtime_hours >= 0 && d.overtime_hours <= 16
+        && d.punch_out_time == request.time
+        && d.updated_at == request.time;
+    }
+
+    function isValidManagerAttendanceCorrection(attendanceId) {
+      let d = incoming();
+      let e = existing();
+      return isValidId(attendanceId)
+        && isAdmin()
+        && d.employee_id == e.employee_id
+        && d.date == e.date
+        && (!('punch_in_latitude' in e) || d.punch_in_latitude == e.punch_in_latitude)
+        && (!('punch_in_longitude' in e) || d.punch_in_longitude == e.punch_in_longitude)
+        && (!('punch_out_latitude' in e) || d.punch_out_latitude == e.punch_out_latitude)
+        && (!('punch_out_longitude' in e) || d.punch_out_longitude == e.punch_out_longitude)
+        && d.diff(e).affectedKeys().hasOnly(['check_in', 'check_out', 'work_hours', 'overtime_hours', 'status', 'is_corrected', 'correction_reason', 'updated_at'])
+        && d.is_corrected == true
+        && isBoundedString(d.correction_reason, 1, 500)
+        && d.updated_at == request.time;
+    }
+
+    // =========================================================================
+    // HEALTH CHECK CONNECTION DOC
+    // =========================================================================
+    match /test/connection {
+      allow get: if request.method == 'get';
+      allow list, write: if false;
+    }
+
+    // =========================================================================
+    // COLLECTION: attendance (GPS Punch In / Punch Out)
+    // =========================================================================
     match /attendance/{attendanceId} {
-      allow read, write: if true;
-    }
-
-    // Attendance Corrections
-    match /attendanceCorrections/{correctionId} {
-      allow read, write: if true;
-    }
-
-    // Payroll Periods
-    match /payrollPeriods/{periodId} {
-      allow read, write: if true;
-    }
-
-    // Payslips
-    match /payslips/{payslipId} {
-      allow read, write: if true;
-    }
-
-    // Advances
-    match /advances/{advanceId} {
-      allow read, write: if true;
-    }
-
-    // Loans
-    match /loans/{loanId} {
-      allow read, write: if true;
-    }
-
-    // Leave Requests
-    match /leaveRequests/{requestId} {
-      allow read, write: if true;
-    }
-
-    // Leave Balances
-    match /leaveBalances/{balanceId} {
-      allow read, write: if true;
-    }
-
-    // Projects
-    match /projects/{projectId} {
-      allow read, write: if true;
-    }
-
-    // Project Assignments
-    match /projectAssignments/{assignmentId} {
-      allow read, write: if true;
-    }
-
-    // Departments
-    match /departments/{deptId} {
-      allow read, write: if true;
-    }
-
-    // Designations
-    match /designations/{desigId} {
-      allow read, write: if true;
-    }
-
-    // Policies
-    match /policies/{policyId} {
-      allow read, write: if true;
-    }
-
-    // Announcements
-    match /announcements/{announcementId} {
-      allow read, write: if true;
-    }
-
-    // Audit Logs
-    match /auditLogs/{logId} {
-      allow read, create, update: if true;
+      allow get: if isValidId(attendanceId) && (resource == null || existing().employee_id is string);
+      allow list: if isBoundedQuery(500);
+      allow create: if isValidAttendanceCreate(attendanceId);
+      allow update: if isValidAttendancePunchOut(attendanceId)
+        || isValidManagerAttendanceCorrection(attendanceId);
       allow delete: if false;
     }
 
-    // Job Applications
-    match /jobApplications/{appId} {
-      allow read, create, update, delete: if true;
+    // =========================================================================
+    // COLLECTION: admins
+    // =========================================================================
+    match /admins/{adminId} {
+      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow list, write: if false;
     }
 
-    // Website Content, Media & Company Info
+    // =========================================================================
+    // COLLECTION: users (PII protected)
+    // =========================================================================
+    match /users/{userId} {
+      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin()) && isValidId(userId);
+      allow list: if isAdmin() && isBoundedQuery(500);
+      allow create: if isSignedIn()
+        && request.auth.uid == userId
+        && isValidId(userId)
+        && incoming().keys().hasAll(['id', 'email', 'full_name', 'role'])
+        && incoming().id == request.auth.uid
+        && incoming().role == 'employee'
+        && isBoundedString(incoming().email, 3, 254)
+        && isBoundedString(incoming().full_name, 1, 120);
+      allow update: if isSignedIn()
+        && (request.auth.uid == userId || isAdmin())
+        && isValidId(userId)
+        && (isAdmin() || !incoming().diff(existing()).affectedKeys().hasAny(['role', 'id', 'email']));
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // COLLECTION: employees
+    // =========================================================================
+    match /employees/{employeeId} {
+      allow get: if isValidId(employeeId) && (resource == null || existing().employee_id is string);
+      allow list: if isBoundedQuery(500);
+      allow create: if isValidId(employeeId)
+        && incoming().keys().hasAll(['id', 'employee_id', 'full_name', 'email', 'employment_status'])
+        && incoming().id == employeeId
+        && isBoundedString(incoming().employee_id, 3, 32)
+        && isBoundedString(incoming().full_name, 1, 120)
+        && isBoundedString(incoming().email, 3, 254);
+      allow update: if isValidId(employeeId)
+        && incoming().id == existing().id
+        && incoming().employee_id == existing().employee_id
+        && isBoundedString(incoming().full_name, 1, 120)
+        && isBoundedString(incoming().email, 3, 254);
+      allow delete: if isAdmin() && isValidId(employeeId);
+    }
+
+    // =========================================================================
+    // COLLECTION: projects (Public portfolio + Manager management)
+    // =========================================================================
+    match /projects/{projectId} {
+      allow get: if isValidId(projectId);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(projectId)
+        && incoming().keys().hasAll(['id', 'title', 'client', 'capacity', 'status'])
+        && isBoundedString(incoming().title, 1, 200);
+      allow delete: if isAdmin() && isValidId(projectId);
+    }
+
+    // =========================================================================
+    // COLLECTION: auditLogs (Append-only immutable audit log)
+    // =========================================================================
+    match /auditLogs/{logId} {
+      allow get: if isValidId(logId) && (resource == null || existing().action is string);
+      allow list: if isBoundedQuery(500);
+      allow create: if isValidId(logId)
+        && incoming().keys().hasAll(['id', 'actor_name', 'actor_email', 'action', 'entity_type', 'entity_id', 'details', 'timestamp'])
+        && isBoundedString(incoming().action, 1, 100)
+        && isBoundedString(incoming().details, 1, 1000);
+      allow update, delete: if false;
+    }
+
+    // =========================================================================
+    // OTHER ERP & WORKSPACE COLLECTIONS
+    // =========================================================================
+    match /attendanceCorrections/{correctionId} {
+      allow get: if isValidId(correctionId) && (resource == null || existing().employee_id is string);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(correctionId)
+        && incoming().keys().hasAll(['id', 'employee_id', 'employee_name', 'date', 'status'])
+        && isBoundedString(incoming().employee_id, 3, 32);
+      allow delete: if false;
+    }
+
+    match /payrollPeriods/{periodId} {
+      allow get: if isValidId(periodId) && (resource == null || existing().month_year is string);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(periodId)
+        && incoming().keys().hasAll(['id', 'month_year', 'status'])
+        && isBoundedString(incoming().month_year, 1, 64);
+      allow delete: if false;
+    }
+
+    match /payslips/{payslipId} {
+      allow get: if isValidId(payslipId) && (resource == null || existing().employee_id is string);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(payslipId)
+        && incoming().keys().hasAll(['id', 'employee_id', 'month_year', 'net_salary'])
+        && isBoundedString(incoming().employee_id, 3, 32);
+      allow delete: if false;
+    }
+
+    match /advances/{advanceId} {
+      allow get: if isValidId(advanceId) && (resource == null || existing().employee_id is string);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(advanceId) && incoming().employee_id is string;
+      allow delete: if false;
+    }
+
+    match /loans/{loanId} {
+      allow get: if isValidId(loanId) && (resource == null || existing().employee_id is string);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(loanId) && incoming().employee_id is string;
+      allow delete: if false;
+    }
+
+    match /leaveRequests/{requestId} {
+      allow get: if isValidId(requestId) && (resource == null || existing().employee_id is string);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(requestId) && incoming().employee_id is string;
+      allow delete: if false;
+    }
+
+    match /leaveBalances/{balanceId} {
+      allow get: if isValidId(balanceId) && (resource == null || existing().employee_id is string);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(balanceId) && incoming().employee_id is string;
+      allow delete: if false;
+    }
+
+    match /projectAssignments/{assignmentId} {
+      allow get: if isValidId(assignmentId) && (resource == null || existing().project_id is string);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(assignmentId) && incoming().project_id is string;
+      allow delete: if isAdmin() && isValidId(assignmentId);
+    }
+
+    match /departments/{deptId} {
+      allow get: if isValidId(deptId);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isAdmin() && isValidId(deptId);
+      allow delete: if false;
+    }
+
+    match /designations/{desigId} {
+      allow get: if isValidId(desigId);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isAdmin() && isValidId(desigId);
+      allow delete: if false;
+    }
+
+    match /policies/{policyId} {
+      allow get: if isValidId(policyId);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isAdmin() && isValidId(policyId);
+      allow delete: if false;
+    }
+
+    match /announcements/{announcementId} {
+      allow get: if isValidId(announcementId) && (resource == null || existing().title is string);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isValidId(announcementId) && isBoundedString(incoming().title, 1, 200);
+      allow delete: if isAdmin() && isValidId(announcementId);
+    }
+
+    match /jobApplications/{appId} {
+      allow get: if isValidId(appId) && (resource == null || existing().application_number is string);
+      allow list: if isBoundedQuery(500);
+      allow create: if isValidId(appId)
+        && incoming().keys().hasAll(['id', 'application_number', 'full_name', 'email', 'status'])
+        && isBoundedString(incoming().full_name, 1, 120)
+        && isBoundedString(incoming().email, 3, 254);
+      allow update: if isValidId(appId) && incoming().id == existing().id;
+      allow delete: if false;
+    }
+
     match /websiteContent/{docId} {
-      allow read, write: if true;
+      allow get: if isValidId(docId);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isAdmin() && isValidId(docId);
+      allow delete: if false;
     }
 
     match /websiteMedia/{mediaId} {
-      allow read, write: if true;
+      allow get: if isValidId(mediaId);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isAdmin() && isValidId(mediaId);
+      allow delete: if isAdmin() && isValidId(mediaId);
     }
 
     match /companyInfo/{docId} {
-      allow read, write: if true;
+      allow get: if isValidId(docId);
+      allow list: if isBoundedQuery(500);
+      allow create, update: if isAdmin() && isValidId(docId);
+      allow delete: if false;
     }
   }
 }

@@ -22,7 +22,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
   const whatsappUrl = `https://wa.me/919548833701?text=Hello%20Flash%20Solar%20Team%2C%20I%20would%20like%20to%20inquire%20about%20an%20industrial%20solar%20EPC%20solution.`;
 
   return (
-    <section id="contact" className="py-20 sm:py-24 bg-white border-b border-neutral-200">
+    <section id="contact" className="py-20 sm:py-24 bg-white border-b border-slate-200">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Main Architectural Solar Grid Card (Themed in Flash Solar Dark Industrial Gold & Charcoal) */}

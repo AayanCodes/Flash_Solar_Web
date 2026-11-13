@@ -76,12 +76,15 @@ import {
   JobApplication,
   TermsVersion,
   TermsAcceptanceRecord,
-  ApplicationStatus
+  ApplicationStatus,
+  AttendanceEventType
 } from '../../types';
 import { EnrolmentModal } from './EnrolmentModal';
 import { WebsiteManager } from './WebsiteManager';
 import { EditEmployeeModal } from './EditEmployeeModal';
 import { DeleteEmployeeModal } from './DeleteEmployeeModal';
+import { AttendanceLocationModal } from './AttendanceLocationModal';
+import { formatCoordinates, buildGoogleMapsDirectionsUrl } from '../../services/geolocation';
 
 interface ManagerERPProps {
   session: UserSession;
@@ -182,6 +185,11 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   const [showAssignSiteModal, setShowAssignSiteModal] = useState(false);
   const [showNewTermsModal, setShowNewTermsModal] = useState(false);
   const [previewPayslip, setPreviewPayslip] = useState<PayslipRecord | null>(null);
+  const [attendanceSearch, setAttendanceSearch] = useState('');
+  const [locationModalState, setLocationModalState] = useState<{
+    record: AttendanceRecord;
+    focusEvent: AttendanceEventType;
+  } | null>(null);
 
   // Filter counters
   const pendingCorrectionsCount = correctionRequests.filter(c => c.status === 'Pending').length;
@@ -948,92 +956,334 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               )}
 
               {/* Subsection 4.6: Attendance Management */}
-              {employeeSubSection === '4.6_attendance' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
-                    <div>
-                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
-                        4.6 Attendance Register, Roll Call & Corrections
-                      </h3>
-                      <p className="text-xs text-neutral-600">
-                        Check-in/out timestamps, site duty allocations, overtime records, and correction approvals.
-                      </p>
-                    </div>
-                    <button
-                      onClick={() => exportToCSV('Attendance_Register', ['Date', 'ID', 'Name', 'CheckIn', 'CheckOut', 'Hours', 'Status', 'Site'], attendance.map(a => [a.date, a.employee_id, a.employee_name, a.check_in, a.check_out || '', a.work_hours, a.status, a.site_location]))}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold hover:border-[#E9A923]"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Export Attendance CSV</span>
-                    </button>
-                  </div>
+              {employeeSubSection === '4.6_attendance' && (() => {
+                const q = attendanceSearch.trim().toLowerCase();
+                const filteredAttendance = q
+                  ? attendance.filter(
+                      (a) =>
+                        a.employee_name.toLowerCase().includes(q) ||
+                        a.employee_id.toLowerCase().includes(q) ||
+                        (a.attendance_date || a.date || '').toLowerCase().includes(q) ||
+                        (a.site_location || '').toLowerCase().includes(q)
+                    )
+                  : attendance;
 
-                  {/* Correction Requests Queue */}
-                  {correctionRequests.filter(c => c.status === 'Pending').length > 0 && (
-                    <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3 text-xs">
-                      <span className="font-bold text-amber-900 block">Pending Attendance Correction Requests:</span>
-                      <div className="space-y-2">
-                        {correctionRequests.filter(c => c.status === 'Pending').map(cr => (
-                          <div key={cr.id} className="p-3 bg-white rounded-lg border border-amber-200 flex justify-between items-center">
-                            <div>
-                              <strong className="text-neutral-900">{cr.employee_name} ({cr.date})</strong>
-                              <p className="text-neutral-600 text-[11px] mt-0.5">Reason: {cr.reason}</p>
-                            </div>
-                            <div className="flex gap-2">
-                              <button
-                                onClick={() => db.reviewCorrection(cr.id, 'Approved', 'Approved by Manager', managerName)}
-                                className="px-3 py-1 text-xs font-bold bg-[#E9A923] rounded"
-                              >
-                                Approve
-                              </button>
-                              <button
-                                onClick={() => db.reviewCorrection(cr.id, 'Rejected', 'Reason insufficient', managerName)}
-                                className="px-3 py-1 text-xs text-neutral-600 bg-neutral-100 rounded hover:bg-neutral-200"
-                              >
-                                Reject
-                              </button>
-                            </div>
-                          </div>
-                        ))}
+                const activeSessionsCount = attendance.filter((a) => a.attendance_status === 'ACTIVE').length;
+                const gpsVerifiedCount = attendance.filter(
+                  (a) => typeof a.punch_in_latitude === 'number' && typeof a.punch_in_longitude === 'number'
+                ).length;
+
+                const formatAttTime = (iso?: string, fallback?: string) => {
+                  if (iso) {
+                    const ms = Date.parse(iso);
+                    if (Number.isFinite(ms)) {
+                      return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+                    }
+                  }
+                  return fallback || '—';
+                };
+
+                return (
+                  <div className="bg-white rounded-2xl p-5 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                      <div>
+                        <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                          4.6 Attendance Management &amp; GPS Location Verification
+                        </h3>
+                        <p className="text-xs text-neutral-600">
+                          Monitor employee punch-in/out times, total working hours, GPS coordinates, accuracy metrics, and interactive site map pins.
+                        </p>
+                      </div>
+                      <button
+                        onClick={() =>
+                          exportToCSV(
+                            'Attendance_Register',
+                            [
+                              'Date',
+                              'EmpID',
+                              'Name',
+                              'PunchIn',
+                              'PunchOut',
+                              'Hours',
+                              'SessionStatus',
+                              'PunchInLat',
+                              'PunchInLng',
+                              'PunchInAccuracyM',
+                              'PunchOutLat',
+                              'PunchOutLng',
+                              'PunchOutAccuracyM',
+                              'LocationVerification',
+                              'Site'
+                            ],
+                            filteredAttendance.map((a) => [
+                              a.attendance_date || a.date,
+                              a.employee_id,
+                              a.employee_name,
+                              formatAttTime(a.punch_in_time, a.check_in),
+                              formatAttTime(a.punch_out_time, a.check_out),
+                              a.work_hours,
+                              a.attendance_status || a.status,
+                              a.punch_in_latitude ?? '',
+                              a.punch_in_longitude ?? '',
+                              a.punch_in_accuracy ?? '',
+                              a.punch_out_latitude ?? '',
+                              a.punch_out_longitude ?? '',
+                              a.punch_out_accuracy ?? '',
+                              a.location_verification_status || 'Unverified',
+                              a.site_location
+                            ])
+                          )
+                        }
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs font-semibold hover:border-[#E9A923]"
+                      >
+                        <Download className="w-3.5 h-3.5" />
+                        <span>Export Attendance CSV</span>
+                      </button>
+                    </div>
+
+                    {/* Summary Strip */}
+                    <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
+                      <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-neutral-500 block">
+                          Total Logs
+                        </span>
+                        <strong className="font-outfit font-extrabold text-xl text-[#20252B] mt-0.5 block">
+                          {attendance.length}
+                        </strong>
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-[#FFF9EB] border border-[#E9A923]/40">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-amber-900 block">
+                          Active Work Sessions
+                        </span>
+                        <strong className="font-outfit font-extrabold text-xl text-[#20252B] mt-0.5 block">
+                          {activeSessionsCount}
+                        </strong>
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-[#236B48] block">
+                          GPS Verified Punches
+                        </span>
+                        <strong className="font-outfit font-extrabold text-xl text-[#236B48] mt-0.5 block">
+                          {gpsVerifiedCount}
+                        </strong>
+                      </div>
+                      <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-neutral-500 block">
+                          Pending Corrections
+                        </span>
+                        <strong className="font-outfit font-extrabold text-xl text-neutral-900 mt-0.5 block">
+                          {pendingCorrectionsCount}
+                        </strong>
                       </div>
                     </div>
-                  )}
 
-                  {/* Attendance Log Table */}
-                  <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs">
-                      <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
-                        <tr>
-                          <th className="px-4 py-3">Date</th>
-                          <th className="px-4 py-3">Employee</th>
-                          <th className="px-4 py-3">Check-In</th>
-                          <th className="px-4 py-3">Hours</th>
-                          <th className="px-4 py-3">Status</th>
-                          <th className="px-4 py-3">Site Location</th>
-                        </tr>
-                      </thead>
-                      <tbody className="divide-y divide-neutral-100">
-                        {attendance.slice(0, 10).map(a => (
-                          <tr key={a.id} className="hover:bg-neutral-50">
-                            <td className="px-4 py-3 font-mono">{a.date}</td>
-                            <td className="px-4 py-3 font-semibold text-neutral-900">{a.employee_name} ({a.employee_id})</td>
-                            <td className="px-4 py-3 font-mono">{a.check_in}</td>
-                            <td className="px-4 py-3">{a.work_hours}h</td>
-                            <td className="px-4 py-3">
-                              <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                a.status === 'Present' ? 'bg-green-100 text-[#236B48]' : 'bg-neutral-100'
-                              }`}>
-                                {a.status}
-                              </span>
-                            </td>
-                            <td className="px-4 py-3 text-neutral-600">{a.site_location}</td>
+                    {/* Search Filter */}
+                    <div className="relative">
+                      <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <input
+                        type="text"
+                        value={attendanceSearch}
+                        onChange={(e) => setAttendanceSearch(e.target.value)}
+                        placeholder="Search by employee name, ID (e.g. FSTP-EMP-101), date (YYYY-MM-DD), or site..."
+                        className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-neutral-200 focus:outline-none focus:border-[#E9A923]"
+                      />
+                    </div>
+
+                    {/* Correction Requests Queue */}
+                    {correctionRequests.filter(c => c.status === 'Pending').length > 0 && (
+                      <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3 text-xs">
+                        <span className="font-bold text-amber-900 block">Pending Attendance Correction Requests:</span>
+                        <div className="space-y-2">
+                          {correctionRequests.filter(c => c.status === 'Pending').map(cr => (
+                            <div key={cr.id} className="p-3 bg-white rounded-lg border border-amber-200 flex justify-between items-center gap-3">
+                              <div>
+                                <strong className="text-neutral-900">{cr.employee_name} ({cr.date})</strong>
+                                <p className="text-neutral-600 text-[11px] mt-0.5">Reason: {cr.reason}</p>
+                              </div>
+                              <div className="flex gap-2 shrink-0">
+                                <button
+                                  onClick={() => db.reviewCorrection(cr.id, 'Approved', 'Approved by Manager', managerName)}
+                                  className="px-3 py-1 text-xs font-bold bg-[#E9A923] rounded"
+                                >
+                                  Approve
+                                </button>
+                                <button
+                                  onClick={() => db.reviewCorrection(cr.id, 'Rejected', 'Reason insufficient', managerName)}
+                                  className="px-3 py-1 text-xs text-neutral-600 bg-neutral-100 rounded hover:bg-neutral-200"
+                                >
+                                  Reject
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Attendance Log Table */}
+                    <div className="overflow-x-auto border border-neutral-200 rounded-xl">
+                      <table className="w-full text-left text-xs">
+                        <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                          <tr>
+                            <th className="px-4 py-3">Employee &amp; ID</th>
+                            <th className="px-4 py-3">Date</th>
+                            <th className="px-4 py-3">Punch In / Out</th>
+                            <th className="px-4 py-3">Working Hours</th>
+                            <th className="px-4 py-3">Punch-In GPS</th>
+                            <th className="px-4 py-3">Punch-Out GPS</th>
+                            <th className="px-4 py-3">Accuracy &amp; Verification</th>
+                            <th className="px-4 py-3 text-right">Map Locations</th>
                           </tr>
-                        ))}
-                      </tbody>
-                    </table>
+                        </thead>
+                        <tbody className="divide-y divide-neutral-100">
+                          {filteredAttendance.slice(0, 50).map((a) => {
+                            const hasInGps =
+                              typeof a.punch_in_latitude === 'number' &&
+                              typeof a.punch_in_longitude === 'number';
+                            const hasOutGps =
+                              typeof a.punch_out_latitude === 'number' &&
+                              typeof a.punch_out_longitude === 'number';
+                            const verificationStatus =
+                              a.location_verification_status ||
+                              (hasInGps ? 'Verified GPS' : 'Unverified');
+
+                            return (
+                              <tr key={a.id} className="hover:bg-neutral-50/80 align-top">
+                                <td className="px-4 py-3">
+                                  <div className="font-semibold text-neutral-900">{a.employee_name}</div>
+                                  <div className="font-mono text-[11px] text-neutral-500">{a.employee_id}</div>
+                                  <div className="text-[10px] text-neutral-400 mt-0.5 truncate max-w-[180px]">
+                                    {a.site_location}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 font-mono whitespace-nowrap">
+                                  {a.attendance_date || a.date}
+                                </td>
+                                <td className="px-4 py-3 font-mono whitespace-nowrap">
+                                  <div>
+                                    <span className="text-[10px] text-neutral-400">IN: </span>
+                                    <span className="text-neutral-900 font-semibold">
+                                      {formatAttTime(a.punch_in_time, a.check_in)}
+                                    </span>
+                                  </div>
+                                  <div>
+                                    <span className="text-[10px] text-neutral-400">OUT: </span>
+                                    <span className="text-neutral-700">
+                                      {a.punch_out_time || a.check_out
+                                        ? formatAttTime(a.punch_out_time, a.check_out)
+                                        : '—'}
+                                    </span>
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  <div className="font-bold tabular-nums text-neutral-900">{a.work_hours} hrs</div>
+                                  <span
+                                    className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${
+                                      a.attendance_status === 'COMPLETED' || a.status === 'Present'
+                                        ? 'bg-emerald-100 text-[#236B48]'
+                                        : a.attendance_status === 'ACTIVE'
+                                          ? 'bg-amber-100 text-amber-900'
+                                          : 'bg-neutral-100 text-neutral-700'
+                                    }`}
+                                  >
+                                    {a.attendance_status || a.status}
+                                  </span>
+                                </td>
+                                <td className="px-4 py-3 font-mono text-[11px] text-neutral-700 whitespace-nowrap">
+                                  {hasInGps ? (
+                                    <a
+                                      href={buildGoogleMapsDirectionsUrl(
+                                        a.punch_in_latitude as number,
+                                        a.punch_in_longitude as number
+                                      )}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-[#236B48] hover:underline inline-flex items-center gap-1"
+                                    >
+                                      <span>{formatCoordinates(a.punch_in_latitude, a.punch_in_longitude)}</span>
+                                      <ExternalLink className="w-2.5 h-2.5" />
+                                    </a>
+                                  ) : (
+                                    <span className="text-neutral-400">No GPS</span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 font-mono text-[11px] text-neutral-700 whitespace-nowrap">
+                                  {hasOutGps ? (
+                                    <a
+                                      href={buildGoogleMapsDirectionsUrl(
+                                        a.punch_out_latitude as number,
+                                        a.punch_out_longitude as number
+                                      )}
+                                      target="_blank"
+                                      rel="noopener noreferrer"
+                                      className="text-amber-900 hover:underline inline-flex items-center gap-1"
+                                    >
+                                      <span>{formatCoordinates(a.punch_out_latitude, a.punch_out_longitude)}</span>
+                                      <ExternalLink className="w-2.5 h-2.5" />
+                                    </a>
+                                  ) : (
+                                    <span className="text-neutral-400">
+                                      {a.attendance_status === 'ACTIVE' ? 'Pending Punch Out' : 'No GPS'}
+                                    </span>
+                                  )}
+                                </td>
+                                <td className="px-4 py-3 whitespace-nowrap">
+                                  <span
+                                    className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
+                                      verificationStatus === 'High Accuracy GPS' || verificationStatus === 'Verified GPS'
+                                        ? 'bg-emerald-100 text-[#236B48]'
+                                        : verificationStatus === 'Low Accuracy GPS'
+                                          ? 'bg-amber-100 text-amber-900'
+                                          : 'bg-neutral-100 text-neutral-600'
+                                    }`}
+                                  >
+                                    {verificationStatus}
+                                  </span>
+                                  <div className="text-[10px] text-neutral-500 font-mono mt-1">
+                                    In: {typeof a.punch_in_accuracy === 'number' ? `±${a.punch_in_accuracy}m` : '—'}
+                                    {typeof a.punch_out_accuracy === 'number' ? ` · Out: ±${a.punch_out_accuracy}m` : ''}
+                                  </div>
+                                </td>
+                                <td className="px-4 py-3 text-right whitespace-nowrap">
+                                  <div className="inline-flex flex-col sm:flex-row gap-1.5 justify-end">
+                                    <button
+                                      type="button"
+                                      disabled={!hasInGps}
+                                      onClick={() =>
+                                        setLocationModalState({ record: a, focusEvent: 'PUNCH_IN' })
+                                      }
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#236B48] text-white hover:bg-[#1B5338] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                      <MapPin className="w-3 h-3" />
+                                      <span>View Punch In Location</span>
+                                    </button>
+                                    <button
+                                      type="button"
+                                      disabled={!hasOutGps}
+                                      onClick={() =>
+                                        setLocationModalState({ record: a, focusEvent: 'PUNCH_OUT' })
+                                      }
+                                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-bold bg-[#E9A923] text-[#20252B] hover:bg-[#F6C65B] disabled:opacity-35 disabled:cursor-not-allowed transition-colors"
+                                    >
+                                      <MapPin className="w-3 h-3" />
+                                      <span>View Punch Out Location</span>
+                                    </button>
+                                  </div>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                      {filteredAttendance.length === 0 && (
+                        <div className="p-6 text-center text-xs text-neutral-500">
+                          No attendance logs match your search filter.
+                        </div>
+                      )}
+                    </div>
                   </div>
-                </div>
-              )}
+                );
+              })()}
 
               {/* Subsection 4.7: Salary & Payroll */}
               {employeeSubSection === '4.7_payroll' && (
@@ -1323,7 +1573,43 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                       <strong className="font-bold text-neutral-900 block">Monthly Attendance Register</strong>
                       <p className="text-neutral-500 text-[11px]">Day-by-day attendance punches, work hours, overtime, and site duty logs.</p>
                       <button
-                        onClick={() => exportToCSV('Attendance_Register', ['Date', 'EmpID', 'Name', 'CheckIn', 'Hours', 'Status'], attendance.map(a => [a.date, a.employee_id, a.employee_name, a.check_in, a.work_hours, a.status]))}
+                        onClick={() =>
+                          exportToCSV(
+                            'Attendance_Register',
+                            [
+                              'Date',
+                              'EmpID',
+                              'Name',
+                              'PunchIn',
+                              'PunchOut',
+                              'Hours',
+                              'Status',
+                              'PunchInLat',
+                              'PunchInLng',
+                              'PunchInAccuracyM',
+                              'PunchOutLat',
+                              'PunchOutLng',
+                              'PunchOutAccuracyM',
+                              'Verification'
+                            ],
+                            attendance.map(a => [
+                              a.attendance_date || a.date,
+                              a.employee_id,
+                              a.employee_name,
+                              a.punch_in_time || a.check_in,
+                              a.punch_out_time || a.check_out || '',
+                              a.work_hours,
+                              a.attendance_status || a.status,
+                              a.punch_in_latitude ?? '',
+                              a.punch_in_longitude ?? '',
+                              a.punch_in_accuracy ?? '',
+                              a.punch_out_latitude ?? '',
+                              a.punch_out_longitude ?? '',
+                              a.punch_out_accuracy ?? '',
+                              a.location_verification_status || 'Unverified'
+                            ])
+                          )
+                        }
                         className="w-full mt-2 py-2 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] text-center"
                       >
                         Download Attendance CSV
@@ -1558,11 +1844,43 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 </button>
 
                 <button
-                  onClick={() => exportToCSV('Attendance_Roll', ['Date', 'EmpID', 'Name', 'CheckIn', 'Status'], attendance.map(a => [a.date, a.employee_id, a.employee_name, a.check_in, a.status]))}
+                  onClick={() =>
+                    exportToCSV(
+                      'Attendance_Roll',
+                      [
+                        'Date',
+                        'EmpID',
+                        'Name',
+                        'PunchIn',
+                        'PunchOut',
+                        'Hours',
+                        'Status',
+                        'PunchInLat',
+                        'PunchInLng',
+                        'PunchOutLat',
+                        'PunchOutLng',
+                        'Verification'
+                      ],
+                      attendance.map(a => [
+                        a.attendance_date || a.date,
+                        a.employee_id,
+                        a.employee_name,
+                        a.punch_in_time || a.check_in,
+                        a.punch_out_time || a.check_out || '',
+                        a.work_hours,
+                        a.attendance_status || a.status,
+                        a.punch_in_latitude ?? '',
+                        a.punch_in_longitude ?? '',
+                        a.punch_out_latitude ?? '',
+                        a.punch_out_longitude ?? '',
+                        a.location_verification_status || 'Unverified'
+                      ])
+                    )
+                  }
                   className="p-4 rounded-xl border border-neutral-200 bg-white hover:border-[#E9A923] text-left transition-all"
                 >
                   <strong className="font-bold text-neutral-900 block">2. Monthly Attendance Log</strong>
-                  <span className="text-neutral-500 text-[11px] mt-1 block">Daily check-in, check-out and hours</span>
+                  <span className="text-neutral-500 text-[11px] mt-1 block">Daily GPS punch-in, punch-out and hours</span>
                 </button>
 
                 <button
@@ -2015,6 +2333,16 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           }}
         />
       )}
+
+      {/* ======================================================== */}
+      {/* MODAL: Google Maps Attendance Location Viewer            */}
+      {/* ======================================================== */}
+      <AttendanceLocationModal
+        isOpen={Boolean(locationModalState)}
+        onClose={() => setLocationModalState(null)}
+        record={locationModalState?.record || null}
+        focusEvent={locationModalState?.focusEvent || 'PUNCH_IN'}
+      />
 
       {/* Toast Notification Banner */}
       {toastMsg && (
