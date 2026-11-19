@@ -11,20 +11,20 @@ export const ExecutiveLeadershipSection: React.FC<ExecutiveLeadershipSectionProp
   executives
 }) => {
   return (
-    <section id="leadership" className="py-20 sm:py-24 bg-white border-b border-slate-200">
+    <section id="leadership" className="py-20 sm:py-24 bg-white dark:bg-[#0B0F17] border-b border-slate-200 dark:border-slate-800 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="text-center max-w-3xl mx-auto mb-14">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0274B3] mb-3">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0274B3] dark:text-[#38BDF8] mb-3">
             <span>Corporate Governance</span>
-            <span aria-hidden="true" className="text-slate-400">·</span>
-            <span className="text-[#15803D]">Executive Leadership</span>
+            <span aria-hidden="true" className="text-slate-400 dark:text-slate-500">·</span>
+            <span className="text-[#15803D] dark:text-emerald-400">Executive Leadership</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-slate-900 tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-slate-900 dark:text-slate-50 tracking-tight">
             Key Executive & Engineering Leadership
           </h2>
-          <p className="mt-3 text-sm sm:text-base text-neutral-600 leading-relaxed">
+          <p className="mt-3 text-sm sm:text-base text-neutral-600 dark:text-slate-300 leading-relaxed">
             Led by seasoned solar industry innovators and enterprise engineers delivering turnkey EPC performance, rooftop durability, and precision utility grid integration.
           </p>
         </div>
@@ -34,7 +34,7 @@ export const ExecutiveLeadershipSection: React.FC<ExecutiveLeadershipSectionProp
           {executives.map((leader) => (
             <div
               key={leader.id}
-              className="bg-white rounded-2xl border border-neutral-200 shadow-sm hover:shadow-xl hover:border-[#E9A923] transition-all duration-300 overflow-hidden flex flex-col justify-between group"
+              className="bg-white dark:bg-[#131B2B] rounded-2xl border border-neutral-200 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-[#E9A923] dark:hover:border-[#E9A923] transition-all duration-300 overflow-hidden flex flex-col justify-between group"
             >
               <div>
                 {/* Portrait Image Header with Warm Solar Blend */}
@@ -44,15 +44,15 @@ export const ExecutiveLeadershipSection: React.FC<ExecutiveLeadershipSectionProp
                     alt={leader.name}
                     className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
                   />
-                  {/* Subtle bottom fade to white */}
-                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white via-white/40 to-transparent pointer-events-none" />
+                  {/* Subtle bottom fade matching card surface */}
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white via-white/40 dark:from-[#131B2B] dark:via-[#131B2B]/40 to-transparent pointer-events-none" />
                 </div>
 
                 {/* Card Content */}
                 <div className="p-6 sm:p-7 space-y-4">
                   {/* Name and Designation */}
                   <div>
-                    <h3 className="font-outfit font-extrabold text-xl sm:text-2xl text-[#20252B] tracking-tight">
+                    <h3 className="font-outfit font-extrabold text-xl sm:text-2xl text-[#20252B] dark:text-slate-50 tracking-tight">
                       {leader.name}
                     </h3>
                     <span className="text-xs sm:text-sm font-bold text-[#E9A923] tracking-wide block mt-1">
@@ -61,14 +61,14 @@ export const ExecutiveLeadershipSection: React.FC<ExecutiveLeadershipSectionProp
                   </div>
 
                   {/* Specialty and Experience */}
-                  <div className="space-y-1.5 text-xs text-neutral-600 pt-1 border-t border-neutral-100">
+                  <div className="space-y-1.5 text-xs text-neutral-600 dark:text-slate-300 pt-1 border-t border-neutral-100 dark:border-slate-800">
                     <div>
-                      <span className="text-neutral-500 font-medium">Specialty: </span>
-                      <span className="text-[#20252B] font-semibold">{leader.specialty}</span>
+                      <span className="text-neutral-500 dark:text-slate-400 font-medium">Specialty: </span>
+                      <span className="text-[#20252B] dark:text-slate-100 font-semibold">{leader.specialty}</span>
                     </div>
                     <div>
-                      <span className="text-neutral-500 font-medium">Experience: </span>
-                      <span className="text-[#20252B] font-semibold">{leader.experience}</span>
+                      <span className="text-neutral-500 dark:text-slate-400 font-medium">Experience: </span>
+                      <span className="text-[#20252B] dark:text-slate-100 font-semibold">{leader.experience}</span>
                     </div>
                   </div>
 
@@ -76,14 +76,14 @@ export const ExecutiveLeadershipSection: React.FC<ExecutiveLeadershipSectionProp
                   <div className="space-y-2 text-xs pt-2">
                     <a
                       href={`tel:${leader.phone.replace(/\s+/g, '')}`}
-                      className="flex items-center gap-2.5 text-neutral-600 hover:text-[#E9A923] transition-colors font-mono"
+                      className="flex items-center gap-2.5 text-neutral-600 dark:text-slate-300 hover:text-[#E9A923] transition-colors font-mono"
                     >
                       <Phone className="w-3.5 h-3.5 text-[#E9A923] shrink-0" />
                       <span>{leader.phone}</span>
                     </a>
                     <a
                       href={`mailto:${leader.email}`}
-                      className="flex items-center gap-2.5 text-neutral-600 hover:text-[#E9A923] transition-colors truncate"
+                      className="flex items-center gap-2.5 text-neutral-600 dark:text-slate-300 hover:text-[#E9A923] transition-colors truncate"
                     >
                       <Mail className="w-3.5 h-3.5 text-[#E9A923] shrink-0" />
                       <span className="truncate">{leader.email}</span>

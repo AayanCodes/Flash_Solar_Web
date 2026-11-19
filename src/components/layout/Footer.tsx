@@ -16,9 +16,9 @@ export const Footer: React.FC<FooterProps> = ({
   onOpenManagerAuth
 }) => {
   return (
-    <footer className="bg-[#20252B] text-neutral-300 pt-16 pb-12 border-t border-neutral-800">
+    <footer className="bg-[#20252B] dark:bg-[#070B12] text-neutral-300 pt-16 pb-12 border-t border-neutral-800 dark:border-slate-800 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-neutral-800 text-sm">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-neutral-800 dark:border-slate-800 text-sm">
           
           {/* Col 1 & 2: Company Brand, Owner Info & Social Links */}
           <div className="lg:col-span-2 space-y-4">

@@ -184,26 +184,26 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
   return (
     <div className="space-y-6">
       {/* Top Banner & Publish Controls */}
-      <div className="bg-white rounded-2xl p-6 border border-neutral-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 border border-neutral-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#236B48] mb-1">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#236B48] dark:text-emerald-400 mb-1">
             <Globe className="w-3.5 h-3.5" />
             <span>Complete Website CMS Engine</span>
             <span>·</span>
             <span>Direct Database Connection</span>
           </div>
-          <h2 className="text-2xl font-extrabold font-outfit text-[#20252B]">
+          <h2 className="text-2xl font-extrabold font-outfit text-[#20252B] dark:text-slate-50">
             Public Corporate Website Management
           </h2>
-          <p className="text-xs text-neutral-600 mt-1">
+          <p className="text-xs text-neutral-600 dark:text-slate-400 mt-1">
             Edit and reorder sections, update hero copy, change project photos, adjust branding and publish live without modifying code.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-3">
           {draft.is_draft_modified && (
-            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 text-amber-900 border border-amber-300">
-              <span className="w-2 h-2 rounded-full bg-amber-600 animate-pulse" />
+            <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800/70">
+              <span className="w-2 h-2 rounded-full bg-amber-600 dark:bg-amber-400 animate-pulse" />
               Unpublished Draft Edits
             </span>
           )}
@@ -211,7 +211,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
           {draft.is_draft_modified && (
             <button
               onClick={handleDiscard}
-              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-neutral-600 hover:text-red-600 bg-neutral-100 rounded-lg hover:bg-neutral-200 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-red-600 dark:hover:text-red-400 bg-neutral-100 dark:bg-slate-800 rounded-lg hover:bg-neutral-200 dark:hover:bg-slate-700 transition-colors"
             >
               <RotateCcw className="w-3.5 h-3.5" />
               <span>Discard Draft</span>
@@ -220,7 +220,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
           <button
             onClick={() => setActiveSubTab('14_preview')}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-neutral-800 bg-neutral-100 hover:bg-neutral-200 rounded-lg transition-colors border border-neutral-300"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-neutral-800 dark:text-slate-200 bg-neutral-100 dark:bg-[#1A2438] hover:bg-neutral-200 dark:hover:bg-slate-700 rounded-lg transition-colors border border-neutral-300 dark:border-slate-700"
           >
             <Eye className="w-3.5 h-3.5" />
             <span>Preview Mode</span>
@@ -237,9 +237,9 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
       </div>
 
       {publishSuccessMsg && (
-        <div className="p-4 bg-green-50 border border-green-200 text-green-800 rounded-xl text-xs flex items-center justify-between animate-in fade-in">
+        <div className="p-4 bg-green-50 dark:bg-emerald-950/40 border border-green-200 dark:border-emerald-800/60 text-green-800 dark:text-emerald-300 rounded-xl text-xs flex items-center justify-between animate-in fade-in">
           <div className="flex items-center gap-2 font-medium">
-            <CheckCircle2 className="w-4 h-4 text-[#236B48] shrink-0" />
+            <CheckCircle2 className="w-4 h-4 text-[#236B48] dark:text-emerald-400 shrink-0" />
             <span>{publishSuccessMsg}</span>
           </div>
           <button onClick={() => setPublishSuccessMsg('')}><X className="w-4 h-4" /></button>
@@ -247,7 +247,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
       )}
 
       {/* 15 Subsections Tab Bar */}
-      <div className="bg-white rounded-xl border border-neutral-200 p-1.5 shadow-2xs overflow-x-auto">
+      <div className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 p-1.5 shadow-2xs overflow-x-auto">
         <div className="flex items-center gap-1 min-w-max text-xs">
           {navItems.map((item) => {
             const isActive = activeSubTab === item.key;
@@ -257,11 +257,11 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                 onClick={() => setActiveSubTab(item.key)}
                 className={`flex items-center gap-1.5 px-3 py-2 rounded-lg font-medium transition-all ${
                   isActive
-                    ? 'bg-[#20252B] text-white font-bold shadow-xs'
-                    : 'text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100'
+                    ? 'bg-[#20252B] dark:bg-[#E9A923] text-white dark:text-[#20252B] font-bold shadow-xs'
+                    : 'text-neutral-600 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white hover:bg-neutral-100 dark:hover:bg-slate-800'
                 }`}
               >
-                <span className={isActive ? 'text-[#E9A923]' : 'text-neutral-500'}>{item.icon}</span>
+                <span className={isActive ? 'text-[#E9A923] dark:text-[#20252B]' : 'text-neutral-500 dark:text-slate-400'}>{item.icon}</span>
                 <span>{item.label}</span>
               </button>
             );
@@ -271,19 +271,19 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 1: HOMEPAGE EDITOR & SECTION REORDER */}
       {activeSubTab === '1_home' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
             <div>
-              <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+              <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                 Homepage Layout, Order & Section Visibility
               </h3>
-              <p className="text-xs text-neutral-600 mt-0.5">
+              <p className="text-xs text-neutral-600 dark:text-slate-400 mt-0.5">
                 Enable or disable sections, reorder sections using Move Up/Down, and configure live website presentation.
               </p>
             </div>
             <button
               onClick={() => setActiveSubTab('2_hero')}
-              className="text-xs font-semibold text-[#20252B] bg-[#FFF9EB] hover:bg-[#F6C65B]/30 border border-[#E9A923]/40 px-3.5 py-2 rounded-lg"
+              className="text-xs font-semibold text-[#20252B] dark:text-[#F6C65B] bg-[#FFF9EB] dark:bg-[#E9A923]/15 hover:bg-[#F6C65B]/30 dark:hover:bg-[#E9A923]/25 border border-[#E9A923]/40 px-3.5 py-2 rounded-lg"
             >
               Edit Hero Content &rarr;
             </button>
@@ -294,16 +294,18 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
               <div
                 key={sec.id}
                 className={`p-4 rounded-xl border flex items-center justify-between transition-all ${
-                  sec.is_enabled ? 'bg-white border-neutral-200 shadow-2xs' : 'bg-neutral-50 border-neutral-200 opacity-60'
+                  sec.is_enabled
+                    ? 'bg-white dark:bg-[#1A2438]/70 border-neutral-200 dark:border-slate-700/80 shadow-2xs'
+                    : 'bg-neutral-50 dark:bg-[#0D1320] border-neutral-200 dark:border-slate-800 opacity-60'
                 }`}
               >
                 <div className="flex items-center gap-3">
-                  <span className="w-6 h-6 rounded-full bg-neutral-100 text-neutral-600 font-mono text-xs font-bold flex items-center justify-center">
+                  <span className="w-6 h-6 rounded-full bg-neutral-100 dark:bg-slate-800 text-neutral-600 dark:text-slate-300 font-mono text-xs font-bold flex items-center justify-center">
                     {idx + 1}
                   </span>
                   <div>
-                    <div className="font-outfit font-bold text-sm text-[#20252B]">{sec.name}</div>
-                    <div className="text-[11px] text-neutral-500 font-mono">Key: {sec.key}</div>
+                    <div className="font-outfit font-bold text-sm text-[#20252B] dark:text-slate-100">{sec.name}</div>
+                    <div className="text-[11px] text-neutral-500 dark:text-slate-400 font-mono">Key: {sec.key}</div>
                   </div>
                 </div>
 
@@ -311,17 +313,19 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   <button
                     onClick={() => handleToggleSection(sec.id)}
                     className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${
-                      sec.is_enabled ? 'bg-green-100 text-[#236B48]' : 'bg-neutral-200 text-neutral-600'
+                      sec.is_enabled
+                        ? 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300'
+                        : 'bg-neutral-200 dark:bg-slate-800 text-neutral-600 dark:text-slate-400'
                     }`}
                   >
                     {sec.is_enabled ? 'Enabled' : 'Disabled'}
                   </button>
 
-                  <div className="flex items-center border border-neutral-200 rounded-md overflow-hidden bg-white">
+                  <div className="flex items-center border border-neutral-200 dark:border-slate-700 rounded-md overflow-hidden bg-white dark:bg-[#131B2B]">
                     <button
                       disabled={idx === 0}
                       onClick={() => handleMoveSection(idx, 'up')}
-                      className="p-1.5 hover:bg-neutral-100 disabled:opacity-30 text-neutral-700"
+                      className="p-1.5 hover:bg-neutral-100 dark:hover:bg-slate-800 disabled:opacity-30 text-neutral-700 dark:text-slate-300"
                       title="Move Up"
                     >
                       <ArrowUp className="w-3.5 h-3.5" />
@@ -329,7 +333,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                     <button
                       disabled={idx === draft.sections.length - 1}
                       onClick={() => handleMoveSection(idx, 'down')}
-                      className="p-1.5 hover:bg-neutral-100 disabled:opacity-30 text-neutral-700 border-l border-neutral-200"
+                      className="p-1.5 hover:bg-neutral-100 dark:hover:bg-slate-800 disabled:opacity-30 text-neutral-700 dark:text-slate-300 border-l border-neutral-200 dark:border-slate-700"
                       title="Move Down"
                     >
                       <ArrowDown className="w-3.5 h-3.5" />
@@ -344,13 +348,13 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 2: HERO SECTION EDITOR */}
       {activeSubTab === '2_hero' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100 flex items-center justify-between">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex items-center justify-between">
             <div>
-              <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+              <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                 Hero Section Headline, Buttons & Visual Asset
               </h3>
-              <p className="text-xs text-neutral-600">
+              <p className="text-xs text-neutral-600 dark:text-slate-400">
                 Configure primary corporate value proposition, button callouts, and industrial imagery.
               </p>
             </div>
@@ -358,117 +362,117 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Kicker Header Title</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Kicker Header Title</label>
               <input
                 type="text"
                 value={draft.hero.kicker}
                 onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, kicker: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Kicker Operational Locations</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Kicker Operational Locations</label>
               <input
                 type="text"
                 value={draft.hero.kicker_locations}
                 onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, kicker_locations: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Primary Headline Line 1</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Primary Headline Line 1</label>
               <input
                 type="text"
                 value={draft.hero.headline}
                 onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, headline: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] font-semibold text-sm"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] font-semibold text-sm"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Golden Highlight Headline Line 2</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Golden Highlight Headline Line 2</label>
               <input
                 type="text"
                 value={draft.hero.headline_highlight}
                 onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, headline_highlight: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] font-semibold text-sm text-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] font-semibold text-sm text-[#E9A923]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block font-medium text-neutral-700 mb-1">Hero Subtitle Paragraph</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Hero Subtitle Paragraph</label>
               <textarea
                 rows={2}
                 value={draft.hero.subtitle}
                 onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, subtitle: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Primary Button Text</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Primary Button Text</label>
               <input
                 type="text"
                 value={draft.hero.explore_btn_text}
                 onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, explore_btn_text: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Secondary Button Text</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Secondary Button Text</label>
               <input
                 type="text"
                 value={draft.hero.join_btn_text}
                 onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, join_btn_text: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
               />
             </div>
 
             <div className="sm:col-span-2">
-              <label className="block font-medium text-neutral-700 mb-1">Hero Industrial Solar Image Path / URL</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Hero Industrial Solar Image Path / URL</label>
               <input
                 type="text"
                 value={draft.hero.hero_image}
                 onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, hero_image: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] font-mono"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] font-mono"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Stat 1 Value & Label</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Stat 1 Value & Label</label>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
                   value={draft.hero.stat1_val}
                   onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, stat1_val: e.target.value } }))}
-                  className="px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                  className="px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={draft.hero.stat1_label}
                   onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, stat1_label: e.target.value } }))}
-                  className="px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                  className="px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Stat 2 Value & Label</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Stat 2 Value & Label</label>
               <div className="grid grid-cols-2 gap-2">
                 <input
                   type="text"
                   value={draft.hero.stat2_val}
                   onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, stat2_val: e.target.value } }))}
-                  className="px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                  className="px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
                 />
                 <input
                   type="text"
                   value={draft.hero.stat2_label}
                   onChange={(e) => updateDraft(prev => ({ ...prev, hero: { ...prev.hero, stat2_label: e.target.value } }))}
-                  className="px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                  className="px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
                 />
               </div>
             </div>
@@ -478,39 +482,39 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 3: ABOUT US EDITOR */}
       {activeSubTab === '3_about' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100">
-            <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+            <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
               About Corporate Section Editor
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-neutral-600 dark:text-slate-400">
               Manage corporate narrative, institutional safety certifications, and EPC milestones.
             </p>
           </div>
 
           <div className="space-y-4 text-xs">
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Badge Headline</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Badge Headline</label>
               <input
                 type="text"
                 value={draft.about.badge}
                 onChange={(e) => updateDraft(prev => ({ ...prev, about: { ...prev.about, badge: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Section Heading Title</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Section Heading Title</label>
               <input
                 type="text"
                 value={draft.about.title}
                 onChange={(e) => updateDraft(prev => ({ ...prev, about: { ...prev.about, title: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923] font-bold text-sm"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] font-bold text-sm"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Corporate Narrative Paragraph 1</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Corporate Narrative Paragraph 1</label>
               <textarea
                 rows={3}
                 value={draft.about.paragraphs[0] || ''}
@@ -522,12 +526,12 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                     return { ...prev, about: { ...prev.about, paragraphs: pars } };
                   });
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Corporate Narrative Paragraph 2</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Corporate Narrative Paragraph 2</label>
               <textarea
                 rows={3}
                 value={draft.about.paragraphs[1] || ''}
@@ -539,17 +543,17 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                     return { ...prev, about: { ...prev.about, paragraphs: pars } };
                   });
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Safety Record Description</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Safety Record Description</label>
               <textarea
                 rows={2}
                 value={draft.about.safety_description}
                 onChange={(e) => updateDraft(prev => ({ ...prev, about: { ...prev.about, safety_description: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none focus:border-[#E9A923]"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
               />
             </div>
           </div>
@@ -558,13 +562,13 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 4: SERVICES MANAGEMENT */}
       {activeSubTab === '4_services' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
             <div>
-              <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+              <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                 6 Core Industrial Services Management
               </h3>
-              <p className="text-xs text-neutral-600">
+              <p className="text-xs text-neutral-600 dark:text-slate-400">
                 Edit service titles, subtitles, scope deliverables, and icon representations.
               </p>
             </div>
@@ -572,24 +576,24 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {services.map((srv, idx) => (
-              <div key={srv.id} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-3 text-xs">
+              <div key={srv.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-neutral-50/50 dark:bg-[#1A2438]/70 space-y-3 text-xs">
                 <div className="flex items-center justify-between">
-                  <span className="font-mono font-bold text-[#E9A923] bg-white px-2 py-0.5 rounded border border-neutral-200">
+                  <span className="font-mono font-bold text-[#E9A923] bg-white dark:bg-[#131B2B] px-2 py-0.5 rounded border border-neutral-200 dark:border-slate-700">
                     0{idx + 1}. {srv.title}
                   </span>
-                  <span className="text-neutral-500 font-semibold">{srv.icon}</span>
+                  <span className="text-neutral-500 dark:text-slate-400 font-semibold">{srv.icon}</span>
                 </div>
 
-                <p className="text-neutral-600 line-clamp-2">{srv.description}</p>
+                <p className="text-neutral-600 dark:text-slate-300 line-clamp-2">{srv.description}</p>
 
-                <div className="text-[11px] text-neutral-500">
+                <div className="text-[11px] text-neutral-500 dark:text-slate-400">
                   Deliverables ({srv.deliverables.length}): {srv.deliverables.slice(0, 2).join(' · ')}...
                 </div>
 
-                <div className="pt-2 border-t border-neutral-200 flex justify-end">
+                <div className="pt-2 border-t border-neutral-200 dark:border-slate-700 flex justify-end">
                   <button
                     onClick={() => setEditingService(srv)}
-                    className="text-xs font-bold text-[#20252B] bg-white border border-neutral-300 px-3 py-1.5 rounded-md hover:border-[#E9A923]"
+                    className="text-xs font-bold text-[#20252B] dark:text-slate-100 bg-white dark:bg-[#131B2B] border border-neutral-300 dark:border-slate-700 px-3 py-1.5 rounded-md hover:border-[#E9A923]"
                   >
                     Edit Service Scope
                   </button>
@@ -599,29 +603,29 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
           </div>
 
           {editingService && (
-            <div className="p-5 rounded-xl border border-[#E9A923] bg-[#FFF9EB]/40 space-y-4 text-xs">
-              <div className="flex justify-between items-center font-bold font-outfit text-sm text-[#20252B]">
+            <div className="p-5 rounded-xl border border-[#E9A923] bg-[#FFF9EB]/40 dark:bg-[#E9A923]/10 space-y-4 text-xs">
+              <div className="flex justify-between items-center font-bold font-outfit text-sm text-[#20252B] dark:text-slate-50">
                 <span>Edit Service: {editingService.title}</span>
-                <button onClick={() => setEditingService(null)}><X className="w-4 h-4" /></button>
+                <button onClick={() => setEditingService(null)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"><X className="w-4 h-4" /></button>
               </div>
 
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">Service Title</label>
+                <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Service Title</label>
                 <input
                   type="text"
                   value={editingService.title}
                   onChange={(e) => setEditingService({ ...editingService, title: e.target.value })}
-                  className="w-full px-3 py-2 bg-white rounded-lg border border-neutral-300 focus:outline-none"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">Description Paragraph</label>
+                <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Description Paragraph</label>
                 <textarea
                   rows={2}
                   value={editingService.description}
                   onChange={(e) => setEditingService({ ...editingService, description: e.target.value })}
-                  className="w-full px-3 py-2 bg-white rounded-lg border border-neutral-300 focus:outline-none"
+                  className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none"
                 />
               </div>
 
@@ -629,7 +633,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                 <button
                   type="button"
                   onClick={() => setEditingService(null)}
-                  className="px-3 py-1.5 rounded-lg text-neutral-600 font-semibold hover:bg-neutral-200"
+                  className="px-3 py-1.5 rounded-lg text-neutral-600 dark:text-slate-300 font-semibold hover:bg-neutral-200 dark:hover:bg-slate-700"
                 >
                   Cancel
                 </button>
@@ -654,13 +658,13 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 5: PROJECTS MANAGEMENT */}
       {activeSubTab === '5_projects' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
             <div>
-              <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+              <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                 7 Flagship Projects Content & Status
               </h3>
-              <p className="text-xs text-neutral-600">
+              <p className="text-xs text-neutral-600 dark:text-slate-400">
                 Connected directly to the live project management database.
               </p>
             </div>
@@ -668,25 +672,27 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
           <div className="space-y-3">
             {projects.map((proj) => (
-              <div key={proj.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+              <div key={proj.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
                 <div className="flex items-center gap-3">
                   <img
                     src={proj.image_url}
                     alt={proj.title}
                     referrerPolicy="no-referrer"
-                    className="w-14 h-14 rounded-lg object-cover border border-neutral-200 shrink-0"
+                    className="w-14 h-14 rounded-lg object-cover border border-neutral-200 dark:border-slate-700 shrink-0"
                   />
                   <div>
-                    <h4 className="font-outfit font-bold text-sm text-[#20252B]">{proj.title}</h4>
-                    <div className="text-neutral-500 mt-0.5">
-                      Client: <strong>{proj.client}</strong> · Capacity: <strong className="text-[#E9A923]">{proj.capacity}</strong> · Location: <strong>{proj.location}</strong>
+                    <h4 className="font-outfit font-bold text-sm text-[#20252B] dark:text-slate-50">{proj.title}</h4>
+                    <div className="text-neutral-500 dark:text-slate-400 mt-0.5">
+                      Client: <strong className="text-neutral-900 dark:text-slate-100">{proj.client}</strong> · Capacity: <strong className="text-[#E9A923]">{proj.capacity}</strong> · Location: <strong className="text-neutral-900 dark:text-slate-100">{proj.location}</strong>
                     </div>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-3 shrink-0">
                   <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                    proj.status === 'Commissioned' ? 'bg-green-100 text-[#236B48]' : 'bg-amber-100 text-amber-900'
+                    proj.status === 'Commissioned'
+                      ? 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300'
+                      : 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300'
                   }`}>
                     {proj.status}
                   </span>
@@ -699,19 +705,19 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 6: CAREERS PAGE EDITOR */}
       {activeSubTab === '6_careers' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100">
-            <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+            <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
               Careers & Technical Workforce Section Editor
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-neutral-600 dark:text-slate-400">
               Manage talent communication, technical recruitment inquiries, and division descriptions.
             </p>
           </div>
 
           <div className="space-y-4 text-xs">
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Corporate Recruitment Email</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Corporate Recruitment Email</label>
               <input
                 type="email"
                 value={companyInfo.careers_email}
@@ -720,11 +726,11 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   setCompanyInfo(updated);
                   db.updateCompanyInfo(updated);
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
               />
             </div>
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Total Safe Man-Hours Executed</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Total Safe Man-Hours Executed</label>
               <input
                 type="text"
                 value={companyInfo.safety_record_hours}
@@ -733,7 +739,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   setCompanyInfo(updated);
                   db.updateCompanyInfo(updated);
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none font-bold"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none font-bold"
               />
             </div>
           </div>
@@ -742,19 +748,19 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 7: CONTACT PAGE EDITOR */}
       {activeSubTab === '7_contact' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100">
-            <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+            <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
               Contact Information & Technical Audit Request Form
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-neutral-600 dark:text-slate-400">
               Update registered office, corporate office, email addresses, and phone numbers.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Registered Office Address</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Registered Office Address</label>
               <input
                 type="text"
                 value={companyInfo.registered_office}
@@ -763,12 +769,12 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   setCompanyInfo(updated);
                   db.updateCompanyInfo(updated);
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Corporate Office Address</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Corporate Office Address</label>
               <input
                 type="text"
                 value={companyInfo.corporate_office}
@@ -777,12 +783,12 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   setCompanyInfo(updated);
                   db.updateCompanyInfo(updated);
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Primary Email</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Primary Email</label>
               <input
                 type="email"
                 value={companyInfo.primary_email}
@@ -791,12 +797,12 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   setCompanyInfo(updated);
                   db.updateCompanyInfo(updated);
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Primary Phone</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Primary Phone</label>
               <input
                 type="text"
                 value={companyInfo.primary_phone}
@@ -805,7 +811,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   setCompanyInfo(updated);
                   db.updateCompanyInfo(updated);
                 }}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
               />
             </div>
           </div>
@@ -814,34 +820,34 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 8: NAVBAR MANAGEMENT */}
       {activeSubTab === '8_navbar' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100">
-            <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+            <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
               Top Navbar Settings & Action Links
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-neutral-600 dark:text-slate-400">
               Configure brand titles and toggle authentication buttons displayed in the public header.
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Brand Wordmark</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Brand Wordmark</label>
               <input
                 type="text"
                 value={draft.navbar.brand_name}
                 onChange={(e) => updateDraft(prev => ({ ...prev, navbar: { ...prev.navbar, brand_name: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none font-bold"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none font-bold"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Tagline</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Tagline</label>
               <input
                 type="text"
                 value={draft.navbar.brand_tagline}
                 onChange={(e) => updateDraft(prev => ({ ...prev, navbar: { ...prev.navbar, brand_tagline: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 border border-neutral-300 dark:border-slate-700 focus:outline-none"
               />
             </div>
 
@@ -853,7 +859,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   onChange={(e) => updateDraft(prev => ({ ...prev, navbar: { ...prev.navbar, show_employee_registration: e.target.checked } }))}
                   className="rounded text-[#E9A923] focus:ring-[#E9A923]"
                 />
-                <span className="font-medium text-neutral-800">Show "Employee Registration" button in Navbar</span>
+                <span className="font-medium text-neutral-800 dark:text-slate-200">Show "Employee Registration" button in Navbar</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -863,7 +869,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   onChange={(e) => updateDraft(prev => ({ ...prev, navbar: { ...prev.navbar, show_employee_login: e.target.checked } }))}
                   className="rounded text-[#E9A923] focus:ring-[#E9A923]"
                 />
-                <span className="font-medium text-neutral-800">Show "Employee Login" button in Navbar</span>
+                <span className="font-medium text-neutral-800 dark:text-slate-200">Show "Employee Login" button in Navbar</span>
               </label>
 
               <label className="flex items-center gap-2 cursor-pointer">
@@ -873,7 +879,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   onChange={(e) => updateDraft(prev => ({ ...prev, navbar: { ...prev.navbar, show_manager_login: e.target.checked } }))}
                   className="rounded text-[#E9A923] focus:ring-[#E9A923]"
                 />
-                <span className="font-medium text-neutral-800">Show "Manager Login" button in Navbar</span>
+                <span className="font-medium text-neutral-800 dark:text-slate-200">Show "Manager Login" button in Navbar</span>
               </label>
             </div>
           </div>
@@ -882,34 +888,34 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 9: FOOTER EDITOR */}
       {activeSubTab === '9_footer' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100">
-            <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+            <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
               Footer Information & Legal Disclaimers
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-neutral-600 dark:text-slate-400">
               Update statutory footer copy, terms modal link visibility, and copyright statements.
             </p>
           </div>
 
           <div className="space-y-4 text-xs">
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Footer Tagline</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Footer Tagline</label>
               <textarea
                 rows={2}
                 value={draft.footer.tagline}
                 onChange={(e) => updateDraft(prev => ({ ...prev, footer: { ...prev.footer, tagline: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Copyright Text</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Copyright Text</label>
               <input
                 type="text"
                 value={draft.footer.copyright_text}
                 onChange={(e) => updateDraft(prev => ({ ...prev, footer: { ...prev.footer, copyright_text: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#E9A923]"
               />
             </div>
           </div>
@@ -918,13 +924,13 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 10: IMAGES & MEDIA LIBRARY */}
       {activeSubTab === '10_media' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
             <div>
-              <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+              <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                 Images & Media Library
               </h3>
-              <p className="text-xs text-neutral-600">
+              <p className="text-xs text-neutral-600 dark:text-slate-400">
                 Manage high-resolution industrial solar assets, project site photos, and brand illustrations.
               </p>
             </div>
@@ -939,8 +945,8 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
             {mediaList.map((med) => (
-              <div key={med.id} className="rounded-xl border border-neutral-200 overflow-hidden bg-neutral-50 flex flex-col justify-between">
-                <div className="h-36 bg-neutral-200 relative group overflow-hidden">
+              <div key={med.id} className="rounded-xl border border-neutral-200 dark:border-slate-800 overflow-hidden bg-neutral-50 dark:bg-[#1A2438] flex flex-col justify-between">
+                <div className="h-36 bg-neutral-200 dark:bg-slate-900 relative group overflow-hidden">
                   <img
                     src={med.url}
                     alt={med.name}
@@ -952,10 +958,10 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   </span>
                 </div>
                 <div className="p-3 text-xs space-y-1">
-                  <div className="font-bold text-neutral-900 truncate">{med.name}</div>
-                  <div className="text-[11px] text-neutral-500 font-mono truncate">{med.url}</div>
-                  <div className="pt-2 border-t border-neutral-200 flex items-center justify-between">
-                    <span className="text-[10px] text-neutral-400">{med.file_size || 'Web Asset'}</span>
+                  <div className="font-bold text-neutral-900 dark:text-slate-100 truncate">{med.name}</div>
+                  <div className="text-[11px] text-neutral-500 dark:text-slate-400 font-mono truncate">{med.url}</div>
+                  <div className="pt-2 border-t border-neutral-200 dark:border-slate-700/70 flex items-center justify-between">
+                    <span className="text-[10px] text-neutral-400 dark:text-slate-500">{med.file_size || 'Web Asset'}</span>
                     <button
                       onClick={() => {
                         if (confirm(`Remove ${med.name} from media library?`)) {
@@ -963,7 +969,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                           refreshDraft();
                         }
                       }}
-                      className="text-neutral-400 hover:text-red-600"
+                      className="text-neutral-400 dark:text-slate-500 hover:text-red-600 dark:hover:text-red-400"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>
@@ -974,30 +980,30 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
           </div>
 
           {showMediaModal && (
-            <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-              <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
-                <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
-                  <h4 className="font-outfit font-bold text-base text-neutral-900">Add Media Asset to Library</h4>
-                  <button onClick={() => setShowMediaModal(false)}><X className="w-4 h-4" /></button>
+            <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+              <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-md w-full p-6 space-y-4 border border-neutral-200 dark:border-slate-800 shadow-2xl">
+                <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-slate-800">
+                  <h4 className="font-outfit font-bold text-base text-neutral-900 dark:text-slate-50">Add Media Asset to Library</h4>
+                  <button onClick={() => setShowMediaModal(false)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"><X className="w-4 h-4" /></button>
                 </div>
                 <form onSubmit={handleAddMedia} className="space-y-3 text-xs">
                   <div>
-                    <label className="block font-medium text-neutral-700 mb-1">Asset Name</label>
+                    <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Asset Name</label>
                     <input
                       type="text"
                       required
                       value={mediaName}
                       onChange={(e) => setMediaName(e.target.value)}
                       placeholder="e.g. 6MW Cavendish Solar Array"
-                      className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#E9A923]"
                     />
                   </div>
                   <div>
-                    <label className="block font-medium text-neutral-700 mb-1">Category</label>
+                    <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Category</label>
                     <select
                       value={mediaCategory}
                       onChange={(e) => setMediaCategory(e.target.value as any)}
-                      className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                      className="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#E9A923]"
                     >
                       <option value="Hero">Hero</option>
                       <option value="Projects">Projects</option>
@@ -1006,19 +1012,19 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                     </select>
                   </div>
                   <div>
-                    <label className="block font-medium text-neutral-700 mb-1">Image URL / Path</label>
+                    <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Image URL / Path</label>
                     <input
                       type="text"
                       required
                       value={mediaUrl}
                       onChange={(e) => setMediaUrl(e.target.value)}
                       placeholder="https://images.unsplash.com/... or /src/assets/..."
-                      className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none font-mono"
+                      className="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-[#E9A923] font-mono"
                     />
                   </div>
                   <div className="pt-2 flex justify-end gap-2">
-                    <button type="button" onClick={() => setShowMediaModal(false)} className="px-3 py-1.5 text-neutral-600 font-semibold">Cancel</button>
-                    <button type="submit" className="px-4 py-1.5 text-[#20252B] font-bold bg-[#E9A923] rounded-lg">Save Asset</button>
+                    <button type="button" onClick={() => setShowMediaModal(false)} className="px-3 py-1.5 text-neutral-600 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white font-semibold">Cancel</button>
+                    <button type="submit" className="px-4 py-1.5 text-[#20252B] font-bold bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg">Save Asset</button>
                   </div>
                 </form>
               </div>
@@ -1029,54 +1035,54 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 11: SEO SETTINGS */}
       {activeSubTab === '11_seo' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100">
-            <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+            <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
               Search Engine Optimization (SEO) & Social Graph
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-neutral-600 dark:text-slate-400">
               Configure search engine snippets, meta descriptions, canonical URLs, and OpenGraph share cards.
             </p>
           </div>
 
           <div className="space-y-4 text-xs">
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Meta Title Tag</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Meta Title Tag</label>
               <input
                 type="text"
                 value={draft.seo.meta_title}
                 onChange={(e) => updateDraft(prev => ({ ...prev, seo: { ...prev.seo, meta_title: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none font-semibold"
+                className="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#E9A923] font-semibold"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Meta Description Tag</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Meta Description Tag</label>
               <textarea
                 rows={2}
                 value={draft.seo.meta_description}
                 onChange={(e) => updateDraft(prev => ({ ...prev, seo: { ...prev.seo, meta_description: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Keywords</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Keywords</label>
               <input
                 type="text"
                 value={draft.seo.keywords}
                 onChange={(e) => updateDraft(prev => ({ ...prev, seo: { ...prev.seo, keywords: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none"
+                className="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#E9A923]"
               />
             </div>
 
             <div>
-              <label className="block font-medium text-neutral-700 mb-1">Canonical Website URL</label>
+              <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Canonical Website URL</label>
               <input
                 type="text"
                 value={draft.seo.canonical_url}
                 onChange={(e) => updateDraft(prev => ({ ...prev, seo: { ...prev.seo, canonical_url: e.target.value } }))}
-                className="w-full px-3 py-2 rounded-lg border border-neutral-300 focus:outline-none font-mono"
+                className="w-full px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#E9A923] font-mono"
               />
             </div>
           </div>
@@ -1085,20 +1091,20 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 12: SOCIAL MEDIA LINKS */}
       {activeSubTab === '12_social' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100">
-            <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+            <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
               Social Media Channels & Direct Profiles
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-neutral-600 dark:text-slate-400">
               Configure official corporate LinkedIn, Twitter/X, and YouTube URLs.
             </p>
           </div>
 
           <div className="space-y-3 text-xs">
             {draft.footer.social_links.map((link, idx) => (
-              <div key={link.platform} className="p-3 rounded-lg border border-neutral-200 flex items-center justify-between gap-4">
-                <span className="font-bold text-neutral-900 w-28">{link.platform}</span>
+              <div key={link.platform} className="p-3 rounded-lg border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex items-center justify-between gap-4">
+                <span className="font-bold text-neutral-900 dark:text-slate-100 w-28">{link.platform}</span>
                 <input
                   type="text"
                   value={link.url}
@@ -1110,7 +1116,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                       return { ...prev, footer: { ...prev.footer, social_links: updated } };
                     });
                   }}
-                  className="flex-1 px-3 py-1.5 rounded-md border border-neutral-300 focus:outline-none font-mono"
+                  className="flex-1 px-3 py-1.5 rounded-md border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#131B2B] text-neutral-900 dark:text-slate-100 focus:outline-none focus:ring-2 focus:ring-[#E9A923] font-mono"
                 />
                 <button
                   type="button"
@@ -1122,7 +1128,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                     });
                   }}
                   className={`px-3 py-1 rounded text-[11px] font-semibold ${
-                    link.is_active ? 'bg-green-100 text-[#236B48]' : 'bg-neutral-200 text-neutral-600'
+                    link.is_active ? 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300' : 'bg-neutral-200 dark:bg-slate-800 text-neutral-600 dark:text-slate-400'
                   }`}
                 >
                   {link.is_active ? 'Active' : 'Hidden'}
@@ -1135,52 +1141,52 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 13: THEME SETTINGS */}
       {activeSubTab === '13_theme' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100">
-            <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+            <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
               Corporate Website Theme & Color Palette
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-neutral-600 dark:text-slate-400">
               Solar Energy Design System: Solar Gold (#E9A923), Sunlight (#F6C65B), Warm Cream (#FFF9EB), Forest Green (#236B48).
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
-            <div className="p-4 rounded-xl border border-neutral-200 space-y-2">
-              <span className="font-semibold text-neutral-700 block">Primary Solar Gold</span>
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2">
+              <span className="font-semibold text-neutral-700 dark:text-slate-300 block">Primary Solar Gold</span>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg shadow-sm border border-neutral-300" style={{ backgroundColor: draft.theme.primary_color }} />
+                <div className="w-10 h-10 rounded-lg shadow-sm border border-neutral-300 dark:border-slate-700" style={{ backgroundColor: draft.theme.primary_color }} />
                 <input
                   type="text"
                   value={draft.theme.primary_color}
                   onChange={(e) => updateDraft(prev => ({ ...prev, theme: { ...prev.theme, primary_color: e.target.value } }))}
-                  className="px-3 py-1.5 rounded-md border border-neutral-300 font-mono text-xs w-28"
+                  className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#131B2B] text-neutral-900 dark:text-slate-100 font-mono text-xs w-28"
                 />
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-neutral-200 space-y-2">
-              <span className="font-semibold text-neutral-700 block">Secondary Warm Sunlight</span>
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2">
+              <span className="font-semibold text-neutral-700 dark:text-slate-300 block">Secondary Warm Sunlight</span>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg shadow-sm border border-neutral-300" style={{ backgroundColor: draft.theme.secondary_color }} />
+                <div className="w-10 h-10 rounded-lg shadow-sm border border-neutral-300 dark:border-slate-700" style={{ backgroundColor: draft.theme.secondary_color }} />
                 <input
                   type="text"
                   value={draft.theme.secondary_color}
                   onChange={(e) => updateDraft(prev => ({ ...prev, theme: { ...prev.theme, secondary_color: e.target.value } }))}
-                  className="px-3 py-1.5 rounded-md border border-neutral-300 font-mono text-xs w-28"
+                  className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#131B2B] text-neutral-900 dark:text-slate-100 font-mono text-xs w-28"
                 />
               </div>
             </div>
 
-            <div className="p-4 rounded-xl border border-neutral-200 space-y-2">
-              <span className="font-semibold text-neutral-700 block">Accent Forest Green</span>
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2">
+              <span className="font-semibold text-neutral-700 dark:text-slate-300 block">Accent Forest Green</span>
               <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-lg shadow-sm border border-neutral-300" style={{ backgroundColor: draft.theme.accent_green }} />
+                <div className="w-10 h-10 rounded-lg shadow-sm border border-neutral-300 dark:border-slate-700" style={{ backgroundColor: draft.theme.accent_green }} />
                 <input
                   type="text"
                   value={draft.theme.accent_green}
                   onChange={(e) => updateDraft(prev => ({ ...prev, theme: { ...prev.theme, accent_green: e.target.value } }))}
-                  className="px-3 py-1.5 rounded-md border border-neutral-300 font-mono text-xs w-28"
+                  className="px-3 py-1.5 rounded-md border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#131B2B] text-neutral-900 dark:text-slate-100 font-mono text-xs w-28"
                 />
               </div>
             </div>
@@ -1190,13 +1196,13 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 14: WEBSITE PREVIEW */}
       {activeSubTab === '14_preview' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
             <div>
-              <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+              <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                 Interactive Website Preview
               </h3>
-              <p className="text-xs text-neutral-600">
+              <p className="text-xs text-neutral-600 dark:text-slate-400">
                 Inspect changes exactly as public desktop, tablet, and mobile visitors see them.
               </p>
             </div>
@@ -1210,31 +1216,31 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
           </div>
 
           {/* Embedded Mini Preview Frame */}
-          <div className="border border-neutral-300 rounded-2xl overflow-hidden shadow-inner bg-neutral-100 p-2 sm:p-4">
-            <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden text-xs">
+          <div className="border border-neutral-300 dark:border-slate-700 rounded-2xl overflow-hidden shadow-inner bg-neutral-100 dark:bg-[#0B0F17] p-2 sm:p-4">
+            <div className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 overflow-hidden text-xs">
               {/* Preview Hero Mock */}
-              <div className="p-6 bg-white border-b border-neutral-200 space-y-3">
-                <div className="text-[10px] font-bold uppercase tracking-wider text-[#236B48]">
+              <div className="p-6 bg-white dark:bg-[#131B2B] border-b border-neutral-200 dark:border-slate-800 space-y-3">
+                <div className="text-[10px] font-bold uppercase tracking-wider text-[#236B48] dark:text-emerald-400">
                   {draft.hero.kicker} | {draft.hero.kicker_locations}
                 </div>
-                <h1 className="text-2xl font-bold font-outfit text-[#20252B]">
+                <h1 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
                   {draft.hero.headline} <span className="text-[#E9A923]">{draft.hero.headline_highlight}</span>
                 </h1>
-                <p className="text-neutral-600 text-xs max-w-lg">{draft.hero.subtitle}</p>
+                <p className="text-neutral-600 dark:text-slate-300 text-xs max-w-lg">{draft.hero.subtitle}</p>
                 <div className="pt-1 flex gap-2">
                   <span className="px-3 py-1.5 text-xs font-semibold rounded bg-[#E9A923] text-[#20252B]">
                     {draft.hero.explore_btn_text}
                   </span>
-                  <span className="px-3 py-1.5 text-xs font-semibold rounded border border-neutral-300 bg-white">
+                  <span className="px-3 py-1.5 text-xs font-semibold rounded border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-800 dark:text-slate-200">
                     {draft.hero.join_btn_text}
                   </span>
                 </div>
               </div>
 
               {/* Preview Active Sections List */}
-              <div className="p-4 bg-neutral-50 flex items-center justify-between text-neutral-600">
-                <span>Active Sections Rendered: <strong>{draft.sections.filter(s => s.is_enabled).length} of {draft.sections.length}</strong></span>
-                <span className="text-[#236B48] font-bold">Live Synchronized</span>
+              <div className="p-4 bg-neutral-50 dark:bg-[#1A2438] flex items-center justify-between text-neutral-600 dark:text-slate-300">
+                <span>Active Sections Rendered: <strong className="text-neutral-900 dark:text-slate-100">{draft.sections.filter(s => s.is_enabled).length} of {draft.sections.length}</strong></span>
+                <span className="text-[#236B48] dark:text-emerald-400 font-bold">Live Synchronized</span>
               </div>
             </div>
           </div>
@@ -1243,26 +1249,26 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 15: PUBLISH CHANGES */}
       {activeSubTab === '15_publish' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="pb-4 border-b border-neutral-100">
-            <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+            <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
               Publishing Audit & Confirmation Gateway
             </h3>
-            <p className="text-xs text-neutral-600">
+            <p className="text-xs text-neutral-600 dark:text-slate-400">
               Review all changes before promoting draft state to the live production website.
             </p>
           </div>
 
-          <div className="p-5 rounded-xl border border-neutral-200 bg-[#FFF9EB] space-y-3 text-xs">
-            <div className="flex items-center gap-2 font-bold text-sm text-[#20252B]">
-              <Shield className="w-4 h-4 text-[#236B48]" />
+          <div className="p-5 rounded-xl border border-neutral-200 dark:border-[#E9A923]/30 bg-[#FFF9EB] dark:bg-[#E9A923]/10 space-y-3 text-xs">
+            <div className="flex items-center gap-2 font-bold text-sm text-[#20252B] dark:text-slate-50">
+              <Shield className="w-4 h-4 text-[#236B48] dark:text-emerald-400" />
               <span>Production Deployment Safeguards:</span>
             </div>
-            <p className="text-neutral-700 leading-relaxed">
+            <p className="text-neutral-700 dark:text-slate-300 leading-relaxed">
               Publishing applies your pending draft modifications directly to the database. All active sessions, visitors, and corporate stakeholders will immediately view the updated hero banner, company info, services, projects, and section visibility.
             </p>
-            <div className="pt-1 text-[11px] text-neutral-500">
-              Last Published: <strong className="text-neutral-800">{new Date(draft.last_published_at).toLocaleString()}</strong>
+            <div className="pt-1 text-[11px] text-neutral-500 dark:text-slate-400">
+              Last Published: <strong className="text-neutral-800 dark:text-slate-100">{new Date(draft.last_published_at).toLocaleString()}</strong>
             </div>
           </div>
 
@@ -1280,18 +1286,18 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
       {/* SUBTAB 16: CLOUDFLARE EDGE & CDN CONTROL CENTER */}
       {activeSubTab === '16_cloudflare' && (
-        <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+        <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
             <div>
               <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#E9A923] mb-1">
                 <Cloud className="w-4 h-4" />
                 <span>Cloudflare Pages & Edge Network Integration</span>
                 <span className="w-2 h-2 rounded-full bg-emerald-500" />
               </div>
-              <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+              <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                 Cloudflare Edge CDN, DNS & Security Configuration
               </h3>
-              <p className="text-xs text-neutral-600 mt-0.5">
+              <p className="text-xs text-neutral-600 dark:text-slate-400 mt-0.5">
                 Manage global edge caching, SPA routing rules (`_redirects`), custom security headers (`_headers`), and Wrangler deployment.
               </p>
             </div>
@@ -1299,7 +1305,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
               <button
                 type="button"
                 onClick={() => showToast('Cloudflare Edge Cache purged across 310+ global locations!')}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 rounded-lg transition-colors border border-amber-300"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-amber-900 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-950 rounded-lg transition-colors border border-amber-300 dark:border-amber-800/60"
               >
                 <RefreshCw className="w-3.5 h-3.5" />
                 <span>Purge Edge Cache</span>
@@ -1309,69 +1315,69 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
 
           {/* Network Status Badges */}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-xs">
-            <div className="p-4 rounded-xl border border-neutral-200 bg-[#FFF9EB] space-y-1">
-              <span className="text-[10px] uppercase font-bold text-neutral-500">Cloudflare Pages Status</span>
-              <div className="font-bold text-[#20252B] flex items-center gap-1.5">
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-[#E9A923]/30 bg-[#FFF9EB] dark:bg-[#E9A923]/10 space-y-1">
+              <span className="text-[10px] uppercase font-bold text-neutral-500 dark:text-slate-400">Cloudflare Pages Status</span>
+              <div className="font-bold text-[#20252B] dark:text-slate-50 flex items-center gap-1.5">
                 <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
                 <span>Deployed & Active</span>
               </div>
-              <span className="text-[11px] text-neutral-500 block font-mono">flash-solar-epc.pages.dev</span>
+              <span className="text-[11px] text-neutral-500 dark:text-slate-400 block font-mono">flash-solar-epc.pages.dev</span>
             </div>
 
-            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-1">
-              <span className="text-[10px] uppercase font-bold text-neutral-500">Global Edge PoPs</span>
-              <div className="font-bold text-emerald-800 flex items-center gap-1.5">
-                <Server className="w-3.5 h-3.5 text-[#236B48]" />
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-1">
+              <span className="text-[10px] uppercase font-bold text-neutral-500 dark:text-slate-400">Global Edge PoPs</span>
+              <div className="font-bold text-emerald-800 dark:text-emerald-400 flex items-center gap-1.5">
+                <Server className="w-3.5 h-3.5 text-[#236B48] dark:text-emerald-400" />
                 <span>310+ Cities Active</span>
               </div>
-              <span className="text-[11px] text-neutral-500 block">HTTP/3 (QUIC) & Brotli 11</span>
+              <span className="text-[11px] text-neutral-500 dark:text-slate-400 block">HTTP/3 (QUIC) & Brotli 11</span>
             </div>
 
-            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-1">
-              <span className="text-[10px] uppercase font-bold text-neutral-500">SPA Client Routing</span>
-              <div className="font-bold text-neutral-900 flex items-center gap-1.5">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-1">
+              <span className="text-[10px] uppercase font-bold text-neutral-500 dark:text-slate-400">SPA Client Routing</span>
+              <div className="font-bold text-neutral-900 dark:text-slate-100 flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                 <span>Workers SPA Assets</span>
               </div>
-              <span className="text-[11px] text-neutral-500 block font-mono">not_found_handling = "single-page-application"</span>
+              <span className="text-[11px] text-neutral-500 dark:text-slate-400 block font-mono">not_found_handling = "single-page-application"</span>
             </div>
 
-            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-1">
-              <span className="text-[10px] uppercase font-bold text-neutral-500">WAF & SSL Encryption</span>
-              <div className="font-bold text-neutral-900 flex items-center gap-1.5">
-                <Shield className="w-3.5 h-3.5 text-[#236B48]" />
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-1">
+              <span className="text-[10px] uppercase font-bold text-neutral-500 dark:text-slate-400">WAF & SSL Encryption</span>
+              <div className="font-bold text-neutral-900 dark:text-slate-100 flex items-center gap-1.5">
+                <Shield className="w-3.5 h-3.5 text-[#236B48] dark:text-emerald-400" />
                 <span>Full (Strict) Mode</span>
               </div>
-              <span className="text-[11px] text-neutral-500 block">DDoS Protection Active</span>
+              <span className="text-[11px] text-neutral-500 dark:text-slate-400 block">DDoS Protection Active</span>
             </div>
           </div>
 
           {/* DNS & Custom Domains Grid */}
-          <div className="p-5 rounded-xl border border-neutral-200 bg-neutral-50 space-y-4 text-xs">
-            <h4 className="font-outfit font-bold text-sm text-[#20252B] flex items-center gap-2">
+          <div className="p-5 rounded-xl border border-neutral-200 dark:border-slate-800 bg-neutral-50 dark:bg-[#1A2438] space-y-4 text-xs">
+            <h4 className="font-outfit font-bold text-sm text-[#20252B] dark:text-slate-50 flex items-center gap-2">
               <Globe className="w-4 h-4 text-[#E9A923]" />
               <span>Cloudflare Custom Domain Mapping & DNS Records</span>
             </h4>
 
             <div className="space-y-2">
-              <div className="p-3 bg-white rounded-lg border border-neutral-200 flex justify-between items-center">
+              <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-neutral-200 dark:border-slate-800 flex justify-between items-center">
                 <div>
-                  <strong className="text-neutral-900 font-mono text-xs">flashsolar.in</strong>
-                  <span className="text-neutral-500 text-[11px] block">Apex Domain · Type A / CNAME</span>
+                  <strong className="text-neutral-900 dark:text-slate-100 font-mono text-xs">flashsolar.in</strong>
+                  <span className="text-neutral-500 dark:text-slate-400 text-[11px] block">Apex Domain · Type A / CNAME</span>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 flex items-center gap-1 border border-amber-300">
-                  <span className="w-2 h-2 rounded-full bg-amber-600" />
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 flex items-center gap-1 border border-amber-300 dark:border-amber-800/60">
+                  <span className="w-2 h-2 rounded-full bg-amber-600 dark:bg-amber-400" />
                   <span>Proxied (Orange Cloud)</span>
                 </span>
               </div>
 
-              <div className="p-3 bg-white rounded-lg border border-neutral-200 flex justify-between items-center">
+              <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-neutral-200 dark:border-slate-800 flex justify-between items-center">
                 <div>
-                  <strong className="text-neutral-900 font-mono text-xs">solar.flashsolar.in</strong>
-                  <span className="text-neutral-500 text-[11px] block">Subdomain · CNAME &rarr; flash-solar-epc.pages.dev</span>
+                  <strong className="text-neutral-900 dark:text-slate-100 font-mono text-xs">solar.flashsolar.in</strong>
+                  <span className="text-neutral-500 dark:text-slate-400 text-[11px] block">Subdomain · CNAME &rarr; flash-solar-epc.pages.dev</span>
                 </div>
-                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 text-amber-900 flex items-center gap-1 border border-amber-300">
-                  <span className="w-2 h-2 rounded-full bg-amber-600" />
+                <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 flex items-center gap-1 border border-amber-300 dark:border-amber-800/60">
+                  <span className="w-2 h-2 rounded-full bg-amber-600 dark:bg-amber-400" />
                   <span>Proxied (Orange Cloud)</span>
                 </span>
               </div>
@@ -1382,16 +1388,16 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
             
             {/* _redirects file preview */}
-            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-3 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between font-mono font-bold text-[#20252B] text-xs">
+                <div className="flex items-center justify-between font-mono font-bold text-[#20252B] dark:text-slate-100 text-xs">
                   <span>/public/_redirects</span>
-                  <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Pages SPA</span>
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded">Pages SPA</span>
                 </div>
-                <p className="text-neutral-500 text-[11px] mt-1">
+                <p className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1">
                   Ensures all client-side routes (e.g. `/careers`, `/projects`) serve `index.html` without 404 errors.
                 </p>
-                <pre className="mt-2 p-2.5 bg-neutral-900 text-neutral-200 rounded-lg font-mono text-[11px] overflow-x-auto">
+                <pre className="mt-2 p-2.5 bg-neutral-900 dark:bg-[#0B0F17] text-neutral-200 border border-transparent dark:border-slate-800 rounded-lg font-mono text-[11px] overflow-x-auto">
                   {`# Cloudflare Pages SPA Routing
 /* /index.html 200`}
                 </pre>
@@ -1403,7 +1409,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   navigator.clipboard.writeText('/* /index.html 200\n');
                   showToast('Copied _redirects rules to clipboard!');
                 }}
-                className="w-full mt-3 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 font-semibold text-neutral-800 flex items-center justify-center gap-1.5"
+                className="w-full mt-3 py-2 rounded-lg bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 font-semibold text-neutral-800 dark:text-slate-200 flex items-center justify-center gap-1.5"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>Copy _redirects</span>
@@ -1411,16 +1417,16 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
             </div>
 
             {/* _headers file preview */}
-            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-3 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between font-mono font-bold text-[#20252B] text-xs">
+                <div className="flex items-center justify-between font-mono font-bold text-[#20252B] dark:text-slate-100 text-xs">
                   <span>/public/_headers</span>
-                  <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Security Headers</span>
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded">Security Headers</span>
                 </div>
-                <p className="text-neutral-500 text-[11px] mt-1">
+                <p className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1">
                   Injects HSTS, X-Frame-Options, Referrer-Policy, and 1-year asset caching at Cloudflare edge.
                 </p>
-                <pre className="mt-2 p-2.5 bg-neutral-900 text-neutral-200 rounded-lg font-mono text-[10px] overflow-x-auto">
+                <pre className="mt-2 p-2.5 bg-neutral-900 dark:bg-[#0B0F17] text-neutral-200 border border-transparent dark:border-slate-800 rounded-lg font-mono text-[10px] overflow-x-auto">
                   {`/*
   X-Frame-Options: SAMEORIGIN
   Strict-Transport-Security: max-age=31536000
@@ -1434,7 +1440,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
                   navigator.clipboard.writeText(`/*\n  X-Frame-Options: SAMEORIGIN\n  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload\n  Cloudflare-CDN-Cache-Control: max-age=3600\n\n/assets/*\n  Cache-Control: public, max-age=31536000, immutable\n`);
                   showToast('Copied _headers rules to clipboard!');
                 }}
-                className="w-full mt-3 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 font-semibold text-neutral-800 flex items-center justify-center gap-1.5"
+                className="w-full mt-3 py-2 rounded-lg bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 font-semibold text-neutral-800 dark:text-slate-200 flex items-center justify-center gap-1.5"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>Copy _headers</span>
@@ -1442,16 +1448,16 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
             </div>
 
             {/* wrangler.toml file preview */}
-            <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 flex flex-col justify-between">
+            <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-3 flex flex-col justify-between">
               <div>
-                <div className="flex items-center justify-between font-mono font-bold text-[#20252B] text-xs">
+                <div className="flex items-center justify-between font-mono font-bold text-[#20252B] dark:text-slate-100 text-xs">
                   <span>/wrangler.toml</span>
-                  <span className="text-[10px] text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded">Wrangler CLI</span>
+                  <span className="text-[10px] text-emerald-700 dark:text-emerald-300 bg-emerald-50 dark:bg-emerald-950/60 px-2 py-0.5 rounded">Wrangler CLI</span>
                 </div>
-                <p className="text-neutral-500 text-[11px] mt-1">
+                <p className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1">
                   Configuration file for building and deploying via Cloudflare Wrangler CLI.
                 </p>
-                <pre className="mt-2 p-2.5 bg-neutral-900 text-neutral-200 rounded-lg font-mono text-[11px] overflow-x-auto">
+                <pre className="mt-2 p-2.5 bg-neutral-900 dark:bg-[#0B0F17] text-neutral-200 border border-transparent dark:border-slate-800 rounded-lg font-mono text-[11px] overflow-x-auto">
                   {`name = "flash-solar-epc"
 compatibility_date = "2026-11-09"
 pages_build_output_dir = "dist"`}
@@ -1464,7 +1470,7 @@ pages_build_output_dir = "dist"`}
                   navigator.clipboard.writeText('name = "flash-solar-epc"\ncompatibility_date = "2026-11-09"\npages_build_output_dir = "dist"\n');
                   showToast('Copied wrangler.toml to clipboard!');
                 }}
-                className="w-full mt-3 py-2 rounded-lg bg-neutral-100 hover:bg-neutral-200 font-semibold text-neutral-800 flex items-center justify-center gap-1.5"
+                className="w-full mt-3 py-2 rounded-lg bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 font-semibold text-neutral-800 dark:text-slate-200 flex items-center justify-center gap-1.5"
               >
                 <Copy className="w-3.5 h-3.5" />
                 <span>Copy wrangler.toml</span>
@@ -1474,38 +1480,38 @@ pages_build_output_dir = "dist"`}
           </div>
 
           {/* Cloudflare Common Deployment Errors & Diagnostics */}
-          <div className="p-5 rounded-xl border border-amber-200 bg-amber-50/60 space-y-3 text-xs">
-            <div className="flex items-center gap-2 font-bold text-amber-950 text-sm">
-              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0" />
+          <div className="p-5 rounded-xl border border-amber-200 dark:border-amber-800/50 bg-amber-50/60 dark:bg-amber-950/20 space-y-3 text-xs">
+            <div className="flex items-center gap-2 font-bold text-amber-950 dark:text-amber-300 text-sm">
+              <AlertTriangle className="w-4 h-4 text-amber-600 dark:text-amber-400 shrink-0" />
               <span>Cloudflare Pages & Workers Deployment Errors Fix Guide</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-neutral-700 pt-1">
-              <div className="p-3 bg-white rounded-lg border border-amber-200/80 space-y-1">
-                <strong className="text-neutral-900 font-bold block text-xs">1. Error: `[site]` not supported in Pages</strong>
-                <p className="text-[11px] text-neutral-600">
-                  <strong className="text-emerald-800">Fixed!</strong> Removed legacy `[site]` block from `wrangler.toml` and retained `pages_build_output_dir = "dist"`.
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-neutral-700 dark:text-slate-300 pt-1">
+              <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-amber-200/80 dark:border-amber-800/40 space-y-1">
+                <strong className="text-neutral-900 dark:text-slate-100 font-bold block text-xs">1. Error: `[site]` not supported in Pages</strong>
+                <p className="text-[11px] text-neutral-600 dark:text-slate-400">
+                  <strong className="text-emerald-800 dark:text-emerald-400">Fixed!</strong> Removed legacy `[site]` block from `wrangler.toml` and retained `pages_build_output_dir = "dist"`.
                 </p>
               </div>
 
-              <div className="p-3 bg-white rounded-lg border border-amber-200/80 space-y-1">
-                <strong className="text-neutral-900 font-bold block text-xs">2. Error: Invalid header name in `_headers`</strong>
-                <p className="text-[11px] text-neutral-600">
-                  <strong className="text-emerald-800">Fixed!</strong> Removed square brackets `[` `]` and `#` from custom header keys in `public/_headers`.
+              <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-amber-200/80 dark:border-amber-800/40 space-y-1">
+                <strong className="text-neutral-900 dark:text-slate-100 font-bold block text-xs">2. Error: Invalid header name in `_headers`</strong>
+                <p className="text-[11px] text-neutral-600 dark:text-slate-400">
+                  <strong className="text-emerald-800 dark:text-emerald-400">Fixed!</strong> Removed square brackets `[` `]` and `#` from custom header keys in `public/_headers`.
                 </p>
               </div>
 
-              <div className="p-3 bg-white rounded-lg border border-amber-200/80 space-y-1">
-                <strong className="text-neutral-900 font-bold block text-xs">3. Error 100324: Infinite Loop in `_redirects`</strong>
-                <p className="text-[11px] text-neutral-600">
-                  <strong className="text-emerald-800">Fixed!</strong> Removed Pages-specific `_redirects` file (`public/_redirects`). Cloudflare Workers Assets handles SPA routing natively via `not_found_handling = "single-page-application"` in `wrangler.toml`.
+              <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-amber-200/80 dark:border-amber-800/40 space-y-1">
+                <strong className="text-neutral-900 dark:text-slate-100 font-bold block text-xs">3. Error 100324: Infinite Loop in `_redirects`</strong>
+                <p className="text-[11px] text-neutral-600 dark:text-slate-400">
+                  <strong className="text-emerald-800 dark:text-emerald-400">Fixed!</strong> Removed Pages-specific `_redirects` file (`public/_redirects`). Cloudflare Workers Assets handles SPA routing natively via `not_found_handling = "single-page-application"` in `wrangler.toml`.
                 </p>
               </div>
 
-              <div className="p-3 bg-white rounded-lg border border-amber-200/80 space-y-1">
-                <strong className="text-neutral-900 font-bold block text-xs">4. Dashboard Build Settings</strong>
-                <p className="text-[11px] text-neutral-600">
-                  In Cloudflare Pages Dashboard &rarr; Framework preset: <strong>Vite</strong> · Build command: <strong>npm run build</strong> · Build output directory: <strong>dist</strong>.
+              <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-amber-200/80 dark:border-amber-800/40 space-y-1">
+                <strong className="text-neutral-900 dark:text-slate-100 font-bold block text-xs">4. Dashboard Build Settings</strong>
+                <p className="text-[11px] text-neutral-600 dark:text-slate-400">
+                  In Cloudflare Pages Dashboard &rarr; Framework preset: <strong className="text-neutral-900 dark:text-slate-100">Vite</strong> · Build command: <strong className="text-neutral-900 dark:text-slate-100">npm run build</strong> · Build output directory: <strong className="text-neutral-900 dark:text-slate-100">dist</strong>.
                 </p>
               </div>
             </div>
@@ -1515,36 +1521,36 @@ pages_build_output_dir = "dist"`}
 
       {/* CONFIRMATION MODAL BEFORE PUBLISHING */}
       {showPublishModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-5 border border-neutral-200 shadow-2xl animate-in fade-in zoom-in-95">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-5 border border-neutral-200 dark:border-slate-800 shadow-2xl animate-in fade-in zoom-in-95">
             <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-[#FFF9EB] text-[#E9A923] border border-[#E9A923]/40 flex items-center justify-center font-bold">
+              <div className="w-12 h-12 rounded-xl bg-[#FFF9EB] dark:bg-[#E9A923]/15 text-[#E9A923] border border-[#E9A923]/40 flex items-center justify-center font-bold">
                 <Sparkles className="w-6 h-6 stroke-[2.2]" />
               </div>
               <div>
-                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#236B48]">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#236B48] dark:text-emerald-400">
                   Production Gateway
                 </span>
-                <h4 className="font-outfit font-bold text-lg text-[#20252B]">
+                <h4 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                   Confirm Website Publication
                 </h4>
               </div>
             </div>
 
-            <p className="text-xs text-neutral-600 leading-relaxed">
+            <p className="text-xs text-neutral-600 dark:text-slate-300 leading-relaxed">
               Are you sure you want to promote your current website draft changes to the live production site? This will update the corporate homepage, services, projects, and metadata for all public visitors.
             </p>
 
-            <div className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 text-[11px] text-neutral-600 space-y-1">
-              <div>Authorized Publisher: <strong className="text-neutral-900">{managerName}</strong></div>
-              <div>Timestamp: <strong className="text-neutral-900">{new Date().toLocaleString()}</strong></div>
+            <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-neutral-200 dark:border-slate-800 text-[11px] text-neutral-600 dark:text-slate-300 space-y-1">
+              <div>Authorized Publisher: <strong className="text-neutral-900 dark:text-slate-100">{managerName}</strong></div>
+              <div>Timestamp: <strong className="text-neutral-900 dark:text-slate-100">{new Date().toLocaleString()}</strong></div>
             </div>
 
-            <div className="pt-3 border-t border-neutral-100 flex items-center justify-end gap-3">
+            <div className="pt-3 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-end gap-3">
               <button
                 type="button"
                 onClick={() => setShowPublishModal(false)}
-                className="px-4 py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900"
+                className="px-4 py-2 text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white"
               >
                 Cancel
               </button>

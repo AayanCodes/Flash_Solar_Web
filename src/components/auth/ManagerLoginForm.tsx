@@ -137,13 +137,13 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/70 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div 
-        className="relative bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-neutral-200 animate-in fade-in zoom-in-95 duration-200"
+        className="relative bg-white dark:bg-[#131B2B] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-neutral-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-6 bg-[#20252B] text-white flex items-center justify-between">
+        <div className="p-6 bg-[#20252B] dark:bg-[#0B0F17] text-white flex items-center justify-between border-b border-transparent dark:border-slate-800">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#E9A923] text-[#20252B] flex items-center justify-center shadow-sm">
               {mode === 'login' ? <Shield className="w-5 h-5 stroke-[2.2]" /> : <KeyRound className="w-5 h-5 stroke-[2.2]" />}
@@ -159,7 +159,7 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-neutral-300 flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-neutral-300 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -171,15 +171,15 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
             /* STANDARD MANAGER LOGIN */
             <>
               {error && (
-                <div className="p-3.5 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
-                  <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <div className="p-3.5 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs rounded-xl flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                   <div className="leading-relaxed font-medium">{error}</div>
                 </div>
               )}
 
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                     Authorized Manager Email
                   </label>
                   <div className="relative">
@@ -191,14 +191,14 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       placeholder="manager@flashsolar.in"
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all font-mono placeholder:font-sans"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 transition-all font-mono placeholder:font-sans"
                     />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-neutral-700">
+                    <label className="text-xs font-semibold text-neutral-700 dark:text-slate-300">
                       Security Password / Token
                     </label>
                     <button
@@ -221,12 +221,12 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your administrative password"
-                      className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all"
+                      className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 transition-all"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 transition-colors p-0.5"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-slate-400 hover:text-neutral-700 dark:hover:text-slate-200 transition-colors p-0.5"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -257,14 +257,14 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
             <div className="space-y-4">
               {resetSuccessMsg ? (
                 <div className="text-center py-4 space-y-4">
-                  <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#236B48] flex items-center justify-center mx-auto shadow-inner">
+                  <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-[#236B48] dark:text-emerald-400 flex items-center justify-center mx-auto shadow-inner">
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="font-outfit font-bold text-base text-[#20252B]">
+                    <h4 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50">
                       Administrative Credentials Updated
                     </h4>
-                    <p className="text-xs text-neutral-600 leading-relaxed max-w-xs mx-auto">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
                       {resetSuccessMsg}
                     </p>
                   </div>
@@ -282,19 +282,19 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
               ) : forgotStep === 1 ? (
                 /* Step 1: Verify Manager Email */
                 <form onSubmit={handleVerifyManagerEmail} className="space-y-4">
-                  <p className="text-xs text-neutral-600 leading-relaxed">
-                    Enter your company-issued administrative email address (e.g., <code>manager@flashsolar.in</code> or <code>admin@flashsolar.in</code>) to verify authorization and reset your password.
+                  <p className="text-xs text-neutral-600 dark:text-slate-400 leading-relaxed">
+                    Enter your company-issued administrative email address (e.g., <code className="px-1 py-0.5 rounded bg-neutral-100 dark:bg-slate-800 text-[#20252B] dark:text-slate-200">manager@flashsolar.in</code> or <code className="px-1 py-0.5 rounded bg-neutral-100 dark:bg-slate-800 text-[#20252B] dark:text-slate-200">admin@flashsolar.in</code>) to verify authorization and reset your password.
                   </p>
 
                   {resetError && (
-                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                    <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs rounded-xl flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                       <span className="leading-relaxed">{resetError}</span>
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                       Authorized Manager Email *
                     </label>
                     <input
@@ -304,7 +304,7 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                       value={resetEmail}
                       onChange={(e) => setResetEmail(e.target.value)}
                       placeholder="e.g. manager@flashsolar.in"
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white font-mono placeholder:font-sans"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 font-mono placeholder:font-sans"
                     />
                   </div>
 
@@ -312,7 +312,7 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                     <button
                       type="button"
                       onClick={resetForgotState}
-                      className="px-3 py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                      className="px-3 py-2 text-xs font-semibold text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-100 cursor-pointer"
                     >
                       &larr; Back to Login
                     </button>
@@ -328,24 +328,24 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
               ) : (
                 /* Step 2: Set New Administrative Password */
                 <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
-                  <div className="p-3 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-900 flex items-start gap-2">
+                  <div className="p-3 bg-amber-50 dark:bg-amber-950/50 border border-amber-200 dark:border-amber-800/60 rounded-xl text-xs text-amber-900 dark:text-amber-300 flex items-start gap-2">
                     <ShieldCheck className="w-4 h-4 text-[#E9A923] shrink-0 mt-0.5" />
                     <span>Executive security token generated for <strong>{resetEmail}</strong>.</span>
                   </div>
 
                   {resetError && (
-                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
-                      <AlertTriangle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                    <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs rounded-xl flex items-start gap-2">
+                      <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                       <span className="leading-relaxed">{resetError}</span>
                     </div>
                   )}
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-semibold text-neutral-700">
+                      <label className="text-xs font-semibold text-neutral-700 dark:text-slate-300">
                         Board Security Token (6-Digit) *
                       </label>
-                      <span className="text-[10px] text-amber-800 font-mono font-bold">
+                      <span className="text-[10px] text-amber-800 dark:text-amber-400 font-mono font-bold">
                         Token: {generatedOtp}
                       </span>
                     </div>
@@ -356,12 +356,12 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value)}
                       placeholder="6-digit authorization code"
-                      className="w-full px-3.5 py-2.5 text-xs font-mono font-bold tracking-widest text-center rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white"
+                      className="w-full px-3.5 py-2.5 text-xs font-mono font-bold tracking-widest text-center rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                       New Administrative Password *
                     </label>
                     <div className="relative">
@@ -372,12 +372,12 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="Minimum 4 characters"
-                        className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white"
+                        className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500"
                       />
                       <button
                         type="button"
                         onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 p-0.5"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-slate-400 hover:text-neutral-700 dark:hover:text-slate-200 p-0.5"
                       >
                         {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -385,7 +385,7 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                       Confirm Administrative Password *
                     </label>
                     <input
@@ -395,7 +395,7 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter password"
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500"
                     />
                   </div>
 
@@ -403,7 +403,7 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                     <button
                       type="button"
                       onClick={() => setForgotStep(1)}
-                      className="px-3 py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                      className="px-3 py-2 text-xs font-semibold text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-100 cursor-pointer"
                     >
                       &larr; Change Email
                     </button>

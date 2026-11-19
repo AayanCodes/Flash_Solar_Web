@@ -22,7 +22,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
   const whatsappUrl = `https://wa.me/919548833701?text=Hello%20Flash%20Solar%20Team%2C%20I%20would%20like%20to%20inquire%20about%20an%20industrial%20solar%20EPC%20solution.`;
 
   return (
-    <section id="contact" className="py-20 sm:py-24 bg-white border-b border-slate-200">
+    <section id="contact" className="py-20 sm:py-24 bg-white dark:bg-[#0B0F17] border-b border-slate-200 dark:border-slate-800 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Main Architectural Solar Grid Card (Themed in Flash Solar Dark Industrial Gold & Charcoal) */}
@@ -138,16 +138,16 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3.5 rounded-xl bg-white border border-transparent hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-700/80 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-emerald-50 text-[#25D366] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                    <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-[#25D366] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                       <MessageCircle className="w-5 h-5 fill-current" />
                     </div>
                     <div>
-                      <strong className="block text-xs font-bold text-[#20252B] group-hover:text-emerald-700 transition-colors">
+                      <strong className="block text-xs font-bold text-[#20252B] dark:text-slate-100 group-hover:text-emerald-700 dark:group-hover:text-emerald-400 transition-colors">
                         WhatsApp
                       </strong>
-                      <span className="text-[11px] text-neutral-500 block">
+                      <span className="text-[11px] text-neutral-500 dark:text-slate-400 block">
                         Chat now
                       </span>
                     </div>
@@ -158,16 +158,16 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
                     href="https://www.linkedin.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3.5 rounded-xl bg-white border border-transparent hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-700/80 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-blue-50 text-[#0A66C2] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                    <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-[#0A66C2] dark:text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                       <Linkedin className="w-4 h-4 fill-current" />
                     </div>
                     <div>
-                      <strong className="block text-xs font-bold text-[#20252B] group-hover:text-blue-700 transition-colors">
+                      <strong className="block text-xs font-bold text-[#20252B] dark:text-slate-100 group-hover:text-blue-700 dark:group-hover:text-sky-400 transition-colors">
                         LinkedIn
                       </strong>
-                      <span className="text-[11px] text-neutral-500 block">
+                      <span className="text-[11px] text-neutral-500 dark:text-slate-400 block">
                         Follow us
                       </span>
                     </div>
@@ -178,16 +178,16 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
                     href="https://www.facebook.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3.5 rounded-xl bg-white border border-transparent hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-700/80 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-indigo-50 text-[#1877F2] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-[#1877F2] dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                       <Facebook className="w-4 h-4 fill-current" />
                     </div>
                     <div>
-                      <strong className="block text-xs font-bold text-[#20252B] group-hover:text-indigo-700 transition-colors">
+                      <strong className="block text-xs font-bold text-[#20252B] dark:text-slate-100 group-hover:text-indigo-700 dark:group-hover:text-indigo-400 transition-colors">
                         Facebook
                       </strong>
-                      <span className="text-[11px] text-neutral-500 block">
+                      <span className="text-[11px] text-neutral-500 dark:text-slate-400 block">
                         Like page
                       </span>
                     </div>
@@ -196,16 +196,16 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
                   {/* Email */}
                   <a
                     href={`mailto:${companyInfo.primary_email || 'alishamsher1975@gmail.com'}`}
-                    className="p-3.5 rounded-xl bg-white border border-transparent hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-700/80 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
                   >
-                    <div className="w-8 h-8 rounded-lg bg-amber-50 text-[#E9A923] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                    <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/70 text-[#E9A923] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                       <Mail className="w-4 h-4" />
                     </div>
                     <div>
-                      <strong className="block text-xs font-bold text-[#20252B] group-hover:text-[#E9A923] transition-colors">
+                      <strong className="block text-xs font-bold text-[#20252B] dark:text-slate-100 group-hover:text-[#E9A923] transition-colors">
                         Email
                       </strong>
-                      <span className="text-[11px] text-neutral-500 block">
+                      <span className="text-[11px] text-neutral-500 dark:text-slate-400 block">
                         Send message
                       </span>
                     </div>

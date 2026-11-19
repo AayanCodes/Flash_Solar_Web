@@ -37,25 +37,25 @@ export const ProcessSection: React.FC = () => {
       num: '06',
       title: 'Testing, Synchronization & Handover',
       description: 'Pre-commissioning I-V curve tracing, drone thermal scanning, SCADA cloud logger setup, grid synchronization, and commercial COD.',
-      icon: <CheckCircle className="w-5 h-5 text-[#236B48]" />
+      icon: <CheckCircle className="w-5 h-5 text-[#236B48] dark:text-emerald-400" />
     }
   ];
 
   return (
-    <section className="py-20 bg-white border-b border-slate-200">
+    <section className="py-20 bg-white dark:bg-[#0B0F17] border-b border-slate-200 dark:border-slate-800 transition-colors">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         
         {/* Section Header */}
         <div className="max-w-3xl mb-14">
-          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0274B3] mb-2">
+          <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#0274B3] dark:text-[#38BDF8] mb-2">
             <span>Engineering Discipline</span>
-            <span aria-hidden="true" className="text-slate-400">·</span>
-            <span className="text-[#15803D]">Turnkey EPC</span>
+            <span aria-hidden="true" className="text-slate-400 dark:text-slate-500">·</span>
+            <span className="text-[#15803D] dark:text-emerald-400">Turnkey EPC</span>
           </div>
-          <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-slate-900 tracking-tight">
+          <h2 className="text-3xl sm:text-4xl font-extrabold font-outfit text-slate-900 dark:text-slate-50 tracking-tight">
             Our Industrial Execution Process
           </h2>
-          <p className="mt-3 text-base text-neutral-600">
+          <p className="mt-3 text-base text-neutral-600 dark:text-slate-300">
             A battle-tested 6-stage engineering and statutory pipeline designed for high-voltage industrial reliability.
           </p>
         </div>
@@ -65,20 +65,20 @@ export const ProcessSection: React.FC = () => {
           {steps.map((step) => (
             <div
               key={step.num}
-              className="p-6 rounded-xl border border-neutral-200 bg-white hover:border-[#E9A923] hover:shadow-sm transition-all"
+              className="p-6 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#131B2B] hover:border-[#E9A923] dark:hover:border-[#E9A923] hover:shadow-sm transition-all"
             >
               <div className="flex items-center justify-between mb-4">
-                <div className="w-10 h-10 rounded-lg bg-[#FFF9EB] border border-[#E9A923]/30 flex items-center justify-center">
+                <div className="w-10 h-10 rounded-lg bg-[#FFF9EB] dark:bg-[#E9A923]/15 border border-[#E9A923]/30 flex items-center justify-center">
                   {step.icon}
                 </div>
-                <span className="font-outfit font-extrabold text-2xl text-neutral-300 tabular-nums">
+                <span className="font-outfit font-extrabold text-2xl text-neutral-300 dark:text-slate-700 tabular-nums">
                   {step.num}
                 </span>
               </div>
-              <h3 className="font-outfit font-bold text-lg text-[#20252B] mb-2">
+              <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50 mb-2">
                 {step.title}
               </h3>
-              <p className="text-sm text-neutral-600 leading-relaxed">
+              <p className="text-sm text-neutral-600 dark:text-slate-300 leading-relaxed">
                 {step.description}
               </p>
             </div>

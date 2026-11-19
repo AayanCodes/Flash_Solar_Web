@@ -85,6 +85,7 @@ import { EditEmployeeModal } from './EditEmployeeModal';
 import { DeleteEmployeeModal } from './DeleteEmployeeModal';
 import { AttendanceLocationModal } from './AttendanceLocationModal';
 import { formatCoordinates, buildGoogleMapsDirectionsUrl } from '../../services/geolocation';
+import { ThemeToggle } from '../ui/ThemeToggle';
 
 interface ManagerERPProps {
   session: UserSession;
@@ -234,15 +235,15 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   ];
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] flex flex-col md:flex-row text-neutral-800 font-sans selection:bg-[#E9A923]/30">
+    <div className="min-h-screen bg-[#F8F9FA] dark:bg-[#0B0F17] flex flex-col md:flex-row text-neutral-800 dark:text-slate-100 font-sans selection:bg-[#E9A923]/30 transition-colors">
       
       {/* SIDEBAR NAVIGATION */}
-      <aside className={`fixed inset-y-0 left-0 z-40 w-72 bg-[#20252B] text-neutral-300 transform transition-transform duration-200 ease-in-out md:static md:translate-x-0 flex flex-col justify-between border-r border-neutral-800 ${
+      <aside className={`fixed inset-y-0 left-0 z-40 w-72 bg-[#20252B] dark:bg-[#0D1320] text-neutral-300 transform transition-transform duration-200 ease-in-out md:static md:translate-x-0 flex flex-col justify-between border-r border-neutral-800 dark:border-slate-800 ${
         sidebarOpen ? 'translate-x-0' : '-translate-x-full'
       }`}>
         <div>
           {/* Brand Wordmark */}
-          <div className="p-5 border-b border-neutral-800 flex items-center justify-between">
+          <div className="p-5 border-b border-neutral-800 dark:border-slate-800 flex items-center justify-between">
             <button onClick={onNavigateHome} className="flex items-center gap-3 text-left">
               <div className="w-9 h-9 rounded-lg bg-[#E9A923] text-[#20252B] flex items-center justify-center font-bold shadow-xs">
                 FS
@@ -262,7 +263,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           </div>
 
           {/* Manager Role Card */}
-          <div className="p-3.5 mx-4 mt-4 bg-neutral-800/80 rounded-xl border border-neutral-700/60 text-xs">
+          <div className="p-3.5 mx-4 mt-4 bg-neutral-800/80 dark:bg-slate-800/80 rounded-xl border border-neutral-700/60 dark:border-slate-700/60 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-bold uppercase tracking-wider text-[#E9A923]">
                 {managerRole.replace('_', ' ')}
@@ -448,10 +449,10 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
         </div>
 
         {/* Sidebar Bottom Controls */}
-        <div className="p-4 border-t border-neutral-800 space-y-2">
+        <div className="p-4 border-t border-neutral-800 dark:border-slate-800 space-y-2">
           <button
             onClick={onNavigateHome}
-            className="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-neutral-800 hover:bg-neutral-700 rounded-lg transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-2 text-xs font-semibold text-neutral-300 hover:text-white bg-neutral-800 dark:bg-slate-800 hover:bg-neutral-700 dark:hover:bg-slate-700 rounded-lg transition-colors"
           >
             <Globe className="w-3.5 h-3.5 text-[#E9A923]" />
             <span>View Public Website</span>
@@ -471,19 +472,19 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
         
         {/* Top Header Bar */}
-        <header className="bg-white border-b border-neutral-200 px-6 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-2xs">
+        <header className="bg-white dark:bg-[#131B2B] border-b border-neutral-200 dark:border-slate-800 px-6 py-3.5 flex items-center justify-between sticky top-0 z-30 shadow-2xs transition-colors">
           <div className="flex items-center gap-3">
             <button
               onClick={() => setSidebarOpen(!sidebarOpen)}
-              className="p-1.5 md:hidden text-neutral-600 hover:text-neutral-900 rounded-md"
+              className="p-1.5 md:hidden text-neutral-600 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white rounded-md"
             >
               <Menu className="w-5 h-5" />
             </button>
             <div>
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500">
+              <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
                 Flash Solar Technology Projects Private Limited (OPC)
               </span>
-              <h1 className="font-outfit font-extrabold text-xl text-[#20252B] leading-none">
+              <h1 className="font-outfit font-extrabold text-xl text-[#20252B] dark:text-slate-50 leading-none">
                 {activeModule === 'overview' && 'Executive Operations Dashboard'}
                 {activeModule === 'employee_mgmt' && `Employee Management · ${employeeSubSections.find(s => s.key === employeeSubSection)?.label}`}
                 {activeModule === 'website_mgmt' && 'Website Management & CMS Engine'}
@@ -497,10 +498,11 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-[#FFF9EB] border border-[#E9A923]/40 rounded-lg text-xs font-semibold text-[#20252B]">
-              <span className="w-2 h-2 rounded-full bg-[#236B48]" />
+            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-[#FFF9EB] dark:bg-[#E9A923]/10 border border-[#E9A923]/40 rounded-lg text-xs font-semibold text-[#20252B] dark:text-[#F6C65B]">
+              <span className="w-2 h-2 rounded-full bg-[#236B48] dark:bg-emerald-400" />
               <span>Solar EPC Production Mode</span>
             </div>
+            <ThemeToggle />
           </div>
         </header>
 
@@ -514,43 +516,43 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
             <div className="space-y-6">
               {/* Stat Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">Total Active Staff</span>
-                  <span className="font-outfit font-extrabold text-3xl text-[#20252B] mt-1 block tabular-nums">{employees.length}</span>
-                  <span className="text-[10px] text-[#236B48] font-semibold">100% Verified Personnel</span>
+                <div className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider block">Total Active Staff</span>
+                  <span className="font-outfit font-extrabold text-3xl text-[#20252B] dark:text-slate-50 mt-1 block tabular-nums">{employees.length}</span>
+                  <span className="text-[10px] text-[#236B48] dark:text-emerald-400 font-semibold">100% Verified Personnel</span>
                 </div>
 
-                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">Pending Applications</span>
-                  <span className="font-outfit font-extrabold text-3xl text-amber-700 mt-1 block tabular-nums">{pendingApplicationsCount}</span>
-                  <span className="text-[10px] text-neutral-500">Ready for review & enrolment</span>
+                <div className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider block">Pending Applications</span>
+                  <span className="font-outfit font-extrabold text-3xl text-amber-700 dark:text-amber-400 mt-1 block tabular-nums">{pendingApplicationsCount}</span>
+                  <span className="text-[10px] text-neutral-500 dark:text-slate-400">Ready for review & enrolment</span>
                 </div>
 
-                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">Flagship Solar Sites</span>
-                  <span className="font-outfit font-extrabold text-3xl text-[#20252B] mt-1 block tabular-nums">{projects.length}</span>
-                  <span className="text-[10px] text-neutral-500">16.5+ MWp Turnkey EPC</span>
+                <div className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider block">Flagship Solar Sites</span>
+                  <span className="font-outfit font-extrabold text-3xl text-[#20252B] dark:text-slate-50 mt-1 block tabular-nums">{projects.length}</span>
+                  <span className="text-[10px] text-neutral-500 dark:text-slate-400">16.5+ MWp Turnkey EPC</span>
                 </div>
 
-                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">Safe Man-Hours</span>
-                  <span className="font-outfit font-extrabold text-3xl text-[#236B48] mt-1 block tabular-nums">1.25M+</span>
-                  <span className="text-[10px] text-neutral-500">Zero rooftop accident record</span>
+                <div className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider block">Safe Man-Hours</span>
+                  <span className="font-outfit font-extrabold text-3xl text-[#236B48] dark:text-emerald-400 mt-1 block tabular-nums">1.25M+</span>
+                  <span className="text-[10px] text-neutral-500 dark:text-slate-400">Zero rooftop accident record</span>
                 </div>
               </div>
 
               {/* Action Banner for Pending Tasks */}
               {(pendingApplicationsCount > 0 || pendingCorrectionsCount > 0 || pendingAdvancesCount > 0) && (
-                <div className="p-5 bg-[#FFF9EB] border border-[#E9A923]/50 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div className="p-5 bg-[#FFF9EB] dark:bg-[#E9A923]/10 border border-[#E9A923]/50 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-[#E9A923] text-[#20252B] flex items-center justify-center font-bold shrink-0">
                       <AlertTriangle className="w-5 h-5" />
                     </div>
                     <div>
-                      <h4 className="font-outfit font-bold text-sm text-[#20252B]">
+                      <h4 className="font-outfit font-bold text-sm text-[#20252B] dark:text-slate-50">
                         Pending Operational Approvals & Actions
                       </h4>
-                      <p className="text-xs text-neutral-600 mt-0.5">
+                      <p className="text-xs text-neutral-600 dark:text-slate-300 mt-0.5">
                         {pendingApplicationsCount > 0 && `${pendingApplicationsCount} Registered Applications awaiting review · `}
                         {pendingCorrectionsCount > 0 && `${pendingCorrectionsCount} Attendance Corrections · `}
                         {pendingAdvancesCount > 0 && `${pendingAdvancesCount} Advance Requests`}
@@ -573,37 +575,37 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* 2-Column: Active Projects & Recent Audits */}
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm space-y-4">
+                <div className="bg-white dark:bg-[#131B2B] p-6 rounded-2xl border border-neutral-200 dark:border-slate-800 shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-outfit font-bold text-base text-[#20252B]">Active Solar Project Sites</h3>
+                    <h3 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50">Active Solar Project Sites</h3>
                     <button onClick={() => setActiveModule('project_mgmt')} className="text-xs font-semibold text-[#E9A923] hover:underline">View All ({projects.length})</button>
                   </div>
                   <div className="space-y-2.5">
                     {projects.slice(0, 4).map((p) => (
-                      <div key={p.id} className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 text-xs flex justify-between items-center">
+                      <div key={p.id} className="p-3 rounded-lg bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-700/70 text-xs flex justify-between items-center">
                         <div>
-                          <strong className="text-neutral-900 block">{p.title}</strong>
-                          <span className="text-neutral-500 text-[11px]">{p.client} · {p.location}</span>
+                          <strong className="text-neutral-900 dark:text-slate-100 block">{p.title}</strong>
+                          <span className="text-neutral-500 dark:text-slate-400 text-[11px]">{p.client} · {p.location}</span>
                         </div>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-900">{p.capacity}</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300">{p.capacity}</span>
                       </div>
                     ))}
                   </div>
                 </div>
 
-                <div className="bg-white p-6 rounded-2xl border border-neutral-200 shadow-sm space-y-4">
+                <div className="bg-white dark:bg-[#131B2B] p-6 rounded-2xl border border-neutral-200 dark:border-slate-800 shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-outfit font-bold text-base text-[#20252B]">System Audit Trail</h3>
-                    <span className="text-xs text-neutral-400 font-mono">Immutable</span>
+                    <h3 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50">System Audit Trail</h3>
+                    <span className="text-xs text-neutral-400 dark:text-slate-500 font-mono">Immutable</span>
                   </div>
                   <div className="space-y-2.5">
                     {auditLogs.slice(0, 4).map((log) => (
-                      <div key={log.id} className="p-3 bg-neutral-50 rounded-lg text-xs space-y-0.5">
-                        <div className="flex justify-between font-semibold text-neutral-900">
+                      <div key={log.id} className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg text-xs space-y-0.5">
+                        <div className="flex justify-between font-semibold text-neutral-900 dark:text-slate-100">
                           <span>{log.action}</span>
-                          <span className="text-[10px] text-neutral-400 font-normal">{new Date(log.timestamp).toLocaleTimeString()}</span>
+                          <span className="text-[10px] text-neutral-400 dark:text-slate-500 font-normal">{new Date(log.timestamp).toLocaleTimeString()}</span>
                         </div>
-                        <p className="text-[11px] text-neutral-600">{log.details}</p>
+                        <p className="text-[11px] text-neutral-600 dark:text-slate-400">{log.details}</p>
                       </div>
                     ))}
                   </div>
@@ -620,13 +622,13 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.1: Employee Registration & Enrolment */}
               {employeeSubSection === '4.1_registration' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
                     <div>
-                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                         4.1 Newly Registered Applicants & Talent Enrolment
                       </h3>
-                      <p className="text-xs text-neutral-600 mt-0.5">
+                      <p className="text-xs text-neutral-600 dark:text-slate-400 mt-0.5">
                         Inspect candidates who submitted applications via the public registration form. Review details and initiate the official Enrolment workflow.
                       </p>
                     </div>
@@ -634,7 +636,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                      <thead className="bg-neutral-50 dark:bg-[#1A2438] border-b border-neutral-200 dark:border-slate-800 text-neutral-500 dark:text-slate-400 uppercase font-semibold">
                         <tr>
                           <th className="px-4 py-3">App #</th>
                           <th className="px-4 py-3">Candidate & Father</th>
@@ -646,27 +648,27 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                           <th className="px-4 py-3 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-neutral-100">
+                      <tbody className="divide-y divide-neutral-100 dark:divide-slate-800">
                         {applications.map((app) => (
-                          <tr key={app.id} className="hover:bg-neutral-50 transition-colors">
-                            <td className="px-4 py-3 font-mono font-bold text-[#20252B]">{app.application_number}</td>
-                            <td className="px-4 py-3 font-semibold text-neutral-900">
+                          <tr key={app.id} className="hover:bg-neutral-50 dark:hover:bg-slate-800/50 transition-colors">
+                            <td className="px-4 py-3 font-mono font-bold text-[#20252B] dark:text-slate-100">{app.application_number}</td>
+                            <td className="px-4 py-3 font-semibold text-neutral-900 dark:text-slate-100">
                               {app.full_name}
-                              <span className="block text-[11px] text-neutral-500 font-normal">S/O {app.father_name}</span>
+                              <span className="block text-[11px] text-neutral-500 dark:text-slate-400 font-normal">S/O {app.father_name}</span>
                             </td>
-                            <td className="px-4 py-3 text-neutral-700">
+                            <td className="px-4 py-3 text-neutral-700 dark:text-slate-300">
                               <div>{app.phone}</div>
-                              <div className="text-neutral-500 text-[11px]">{app.email}</div>
+                              <div className="text-neutral-500 dark:text-slate-400 text-[11px]">{app.email}</div>
                             </td>
-                            <td className="px-4 py-3 font-semibold text-neutral-800">{app.preferred_position}</td>
-                            <td className="px-4 py-3 text-neutral-600">{app.years_of_experience} Yrs</td>
-                            <td className="px-4 py-3 font-semibold text-neutral-800">₹{app.expected_salary.toLocaleString()}</td>
+                            <td className="px-4 py-3 font-semibold text-neutral-800 dark:text-slate-200">{app.preferred_position}</td>
+                            <td className="px-4 py-3 text-neutral-600 dark:text-slate-300">{app.years_of_experience} Yrs</td>
+                            <td className="px-4 py-3 font-semibold text-neutral-800 dark:text-slate-200">₹{app.expected_salary.toLocaleString()}</td>
                             <td className="px-4 py-3">
                               <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                app.status === 'Approved' ? 'bg-green-100 text-[#236B48]' :
-                                app.status === 'Joined' ? 'bg-neutral-200 text-neutral-800' :
-                                app.status === 'Interview Scheduled' ? 'bg-amber-100 text-amber-900' :
-                                'bg-blue-50 text-blue-900'
+                                app.status === 'Approved' ? 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300' :
+                                app.status === 'Joined' ? 'bg-neutral-200 dark:bg-slate-800 text-neutral-800 dark:text-slate-300' :
+                                app.status === 'Interview Scheduled' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300' :
+                                'bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300'
                               }`}>
                                 {app.status}
                               </span>
@@ -697,13 +699,13 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.2: Employee Applications & Approval */}
               {employeeSubSection === '4.2_applications' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
                     <div>
-                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                         4.2 Employee Applications & Approval Pipeline
                       </h3>
-                      <p className="text-xs text-neutral-600 mt-0.5">
+                      <p className="text-xs text-neutral-600 dark:text-slate-400 mt-0.5">
                         Lifecycle stages: Submitted &rarr; Under Review &rarr; Shortlisted &rarr; Interview Scheduled &rarr; Approved &rarr; Joined.
                       </p>
                     </div>
@@ -711,43 +713,43 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                     {applications.map((app) => (
-                      <div key={app.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 text-xs shadow-2xs flex flex-col justify-between">
+                      <div key={app.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/70 space-y-3 text-xs shadow-2xs flex flex-col justify-between">
                         <div>
                           <div className="flex items-center justify-between mb-2">
-                            <span className="font-mono text-xs font-bold text-[#20252B] bg-[#FFF9EB] px-2 py-0.5 rounded border border-[#E9A923]/30">
+                            <span className="font-mono text-xs font-bold text-[#20252B] dark:text-[#F6C65B] bg-[#FFF9EB] dark:bg-[#E9A923]/15 px-2 py-0.5 rounded border border-[#E9A923]/30">
                               {app.application_number}
                             </span>
                             <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                              app.status === 'Approved' ? 'bg-green-100 text-[#236B48]' :
-                              app.status === 'Joined' ? 'bg-neutral-100 text-neutral-800' :
-                              app.status === 'Interview Scheduled' ? 'bg-amber-100 text-amber-900' :
-                              'bg-blue-50 text-blue-900'
+                              app.status === 'Approved' ? 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300' :
+                              app.status === 'Joined' ? 'bg-neutral-100 dark:bg-slate-800 text-neutral-800 dark:text-slate-300' :
+                              app.status === 'Interview Scheduled' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300' :
+                              'bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300'
                             }`}>
                               {app.status}
                             </span>
                           </div>
 
-                          <h4 className="font-outfit font-bold text-sm text-[#20252B]">{app.full_name}</h4>
-                          <div className="text-neutral-500 text-[11px] mt-0.5">Position: <strong className="text-neutral-800">{app.preferred_position}</strong></div>
-                          <div className="text-neutral-500 text-[11px]">Experience: {app.years_of_experience} Years · Expected: ₹{app.expected_salary.toLocaleString()}</div>
+                          <h4 className="font-outfit font-bold text-sm text-[#20252B] dark:text-slate-50">{app.full_name}</h4>
+                          <div className="text-neutral-500 dark:text-slate-400 text-[11px] mt-0.5">Position: <strong className="text-neutral-800 dark:text-slate-200">{app.preferred_position}</strong></div>
+                          <div className="text-neutral-500 dark:text-slate-400 text-[11px]">Experience: {app.years_of_experience} Years · Expected: ₹{app.expected_salary.toLocaleString()}</div>
                           
                           {app.internal_remarks && (
-                            <div className="mt-2 p-2 bg-neutral-50 rounded text-[11px] text-neutral-600 border border-neutral-200/60">
+                            <div className="mt-2 p-2 bg-neutral-50 dark:bg-[#131B2B] rounded text-[11px] text-neutral-600 dark:text-slate-300 border border-neutral-200/60 dark:border-slate-700">
                               <em>"{app.internal_remarks}"</em>
                             </div>
                           )}
                         </div>
 
-                        <div className="pt-3 border-t border-neutral-100 flex items-center justify-between gap-2">
+                        <div className="pt-3 border-t border-neutral-100 dark:border-slate-700/70 flex items-center justify-between gap-2">
                           <button
                             onClick={() => setSelectedApplication(app)}
-                            className="text-xs font-semibold text-neutral-700 hover:text-black"
+                            className="text-xs font-semibold text-neutral-700 dark:text-slate-300 hover:text-black dark:hover:text-white"
                           >
                             Dossier & Remarks
                           </button>
 
                           {app.status === 'Joined' ? (
-                            <span className="text-[10px] font-bold text-neutral-500 font-mono">Enrolled: {app.enrolled_employee_id}</span>
+                            <span className="text-[10px] font-bold text-neutral-500 dark:text-slate-400 font-mono">Enrolled: {app.enrolled_employee_id}</span>
                           ) : (
                             <button
                               onClick={() => setEnrollingApp(app)}
@@ -765,13 +767,13 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.3: All Employees Directory */}
               {employeeSubSection === '4.3_all_employees' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
                     <div>
-                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                         4.3 All Enrolled Employees Directory
                       </h3>
-                      <p className="text-xs text-neutral-600 mt-0.5">
+                      <p className="text-xs text-neutral-600 dark:text-slate-400 mt-0.5">
                         Active staff roster with verified IDs, assigned departments, designations, joining dates, and employment statuses.
                       </p>
                     </div>
@@ -781,7 +783,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                         placeholder="Search ID, Name, Dept..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="px-3.5 py-2 text-xs rounded-lg border border-neutral-300 w-48 sm:w-64 bg-white"
+                        className="px-3.5 py-2 text-xs rounded-lg border border-neutral-300 dark:border-slate-700 w-48 sm:w-64 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500"
                       />
                       <button
                         onClick={() => setShowAddEmployeeModal(true)}
@@ -795,7 +797,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
                   <div className="overflow-x-auto">
                     <table className="w-full text-left text-xs">
-                      <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                      <thead className="bg-neutral-50 dark:bg-[#1A2438] border-b border-neutral-200 dark:border-slate-800 text-neutral-500 dark:text-slate-400 uppercase font-semibold">
                         <tr>
                           <th className="px-4 py-3">Employee ID</th>
                           <th className="px-4 py-3">Name & Contact</th>
@@ -807,23 +809,23 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                           <th className="px-4 py-3 text-right">Actions</th>
                         </tr>
                       </thead>
-                      <tbody className="divide-y divide-neutral-100">
+                      <tbody className="divide-y divide-neutral-100 dark:divide-slate-800">
                         {employees
                           .filter(e => e.full_name.toLowerCase().includes(searchTerm.toLowerCase()) || e.employee_id.toLowerCase().includes(searchTerm.toLowerCase()))
                           .map((emp) => (
-                            <tr key={emp.id} className="hover:bg-neutral-50 transition-colors">
-                              <td className="px-4 py-3 font-mono font-bold text-[#20252B]">{emp.employee_id}</td>
-                              <td className="px-4 py-3 font-semibold text-neutral-900">
+                            <tr key={emp.id} className="hover:bg-neutral-50 dark:hover:bg-slate-800/50 transition-colors">
+                              <td className="px-4 py-3 font-mono font-bold text-[#20252B] dark:text-slate-100">{emp.employee_id}</td>
+                              <td className="px-4 py-3 font-semibold text-neutral-900 dark:text-slate-100">
                                 {emp.full_name}
-                                <span className="block text-[11px] text-neutral-500 font-normal">{emp.phone} · {emp.email}</span>
+                                <span className="block text-[11px] text-neutral-500 dark:text-slate-400 font-normal">{emp.phone} · {emp.email}</span>
                               </td>
-                              <td className="px-4 py-3 text-neutral-700">{emp.department_id}</td>
-                              <td className="px-4 py-3 text-neutral-700">{emp.designation_id}</td>
-                              <td className="px-4 py-3 text-neutral-600">{emp.work_location}</td>
-                              <td className="px-4 py-3 text-neutral-500">{emp.joining_date}</td>
+                              <td className="px-4 py-3 text-neutral-700 dark:text-slate-300">{emp.department_id}</td>
+                              <td className="px-4 py-3 text-neutral-700 dark:text-slate-300">{emp.designation_id}</td>
+                              <td className="px-4 py-3 text-neutral-600 dark:text-slate-300">{emp.work_location}</td>
+                              <td className="px-4 py-3 text-neutral-500 dark:text-slate-400">{emp.joining_date}</td>
                               <td className="px-4 py-3">
                                 <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                  emp.employment_status === 'Active' ? 'bg-emerald-100 text-emerald-800' : 'bg-neutral-100 text-neutral-700'
+                                  emp.employment_status === 'Active' ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300' : 'bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300'
                                 }`}>
                                   {emp.employment_status}
                                 </span>
@@ -832,7 +834,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                                 <div className="inline-flex items-center gap-1.5 justify-end">
                                   <button
                                     onClick={() => setEditingEmployee(emp)}
-                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 px-2.5 py-1 rounded-md transition-colors"
+                                    className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-900 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-900/60 px-2.5 py-1 rounded-md transition-colors"
                                     title="Edit employee details"
                                   >
                                     <Edit2 className="w-3 h-3" />
@@ -841,7 +843,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
                                   <button
                                     onClick={() => setSelectedEmployee(emp)}
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 bg-neutral-100 hover:bg-neutral-200 px-2.5 py-1 rounded-md transition-colors"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-neutral-700 dark:text-slate-200 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 px-2.5 py-1 rounded-md transition-colors"
                                     title="View full dossier"
                                   >
                                     <Eye className="w-3 h-3" />
@@ -850,7 +852,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
                                   <button
                                     onClick={() => setDeletingEmployee(emp)}
-                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 bg-red-50 hover:bg-red-100 px-2 py-1 rounded-md transition-colors"
+                                    className="inline-flex items-center gap-1 text-[11px] font-semibold text-red-700 dark:text-red-400 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/70 px-2 py-1 rounded-md transition-colors"
                                     title="Delete or Archive employee"
                                   >
                                     <Trash2 className="w-3 h-3" />
@@ -868,48 +870,48 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.4: Personal & Family Details */}
               {employeeSubSection === '4.4_personal' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       4.4 Personal Information, Emergency Contacts & Family Details
                     </h3>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">
                       Emergency contact records, blood groups, residential addresses, and statutory Aadhaar/PAN registrations.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {employees.map(emp => (
-                      <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-3 text-xs">
+                      <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-neutral-50/50 dark:bg-[#1A2438]/70 space-y-3 text-xs">
                         <div className="flex items-center justify-between">
-                          <span className="font-mono font-bold text-[#20252B] bg-white px-2 py-0.5 rounded border border-neutral-200">
+                          <span className="font-mono font-bold text-[#20252B] dark:text-slate-100 bg-white dark:bg-[#131B2B] px-2 py-0.5 rounded border border-neutral-200 dark:border-slate-700">
                             {emp.employee_id}
                           </span>
                           <div className="flex items-center gap-2">
-                            <span className="font-semibold text-neutral-900">{emp.full_name}</span>
+                            <span className="font-semibold text-neutral-900 dark:text-slate-100">{emp.full_name}</span>
                             <button
                               onClick={() => setEditingEmployee(emp)}
-                              className="p-1 text-amber-700 hover:text-amber-900 bg-amber-100 hover:bg-amber-200 rounded transition-colors"
+                              className="p-1 text-amber-700 dark:text-amber-300 hover:text-amber-900 dark:hover:text-amber-200 bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-900/60 rounded transition-colors"
                               title="Edit personal details"
                             >
                               <Edit2 className="w-3 h-3" />
                             </button>
                             <button
                               onClick={() => setDeletingEmployee(emp)}
-                              className="p-1 text-red-600 hover:text-red-800 bg-red-50 hover:bg-red-100 rounded transition-colors"
+                              className="p-1 text-red-600 dark:text-red-400 hover:text-red-800 dark:hover:text-red-300 bg-red-50 dark:bg-red-950/40 hover:bg-red-100 dark:hover:bg-red-950/70 rounded transition-colors"
                               title="Delete employee"
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
                           </div>
                         </div>
-                        <div className="grid grid-cols-2 gap-2 text-neutral-600">
-                          <div>Father: <strong>{emp.father_name}</strong></div>
-                          <div>DOB: <strong>{emp.dob}</strong></div>
-                          <div>Phone: <strong>{emp.phone}</strong></div>
-                          <div>Emergency: <strong>{emp.emergency_contact_name} ({emp.emergency_contact_phone})</strong></div>
+                        <div className="grid grid-cols-2 gap-2 text-neutral-600 dark:text-slate-300">
+                          <div>Father: <strong className="text-neutral-900 dark:text-slate-100">{emp.father_name}</strong></div>
+                          <div>DOB: <strong className="text-neutral-900 dark:text-slate-100">{emp.dob}</strong></div>
+                          <div>Phone: <strong className="text-neutral-900 dark:text-slate-100">{emp.phone}</strong></div>
+                          <div>Emergency: <strong className="text-neutral-900 dark:text-slate-100">{emp.emergency_contact_name} ({emp.emergency_contact_phone})</strong></div>
                         </div>
-                        <div className="text-[11px] text-neutral-500 pt-1 border-t border-neutral-200">
+                        <div className="text-[11px] text-neutral-500 dark:text-slate-400 pt-1 border-t border-neutral-200 dark:border-slate-700">
                           Current Address: {emp.current_address}
                         </div>
                       </div>
@@ -920,32 +922,32 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.5: Education & Previous Experience */}
               {employeeSubSection === '4.5_education' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       4.5 Academic Qualifications & Previous Work Experience
                     </h3>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">
                       Previous company tenures kept completely distinct and separate from Flash Solar Technology Projects service records.
                     </p>
                   </div>
 
                   <div className="space-y-4">
                     {employees.map(emp => (
-                      <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2 text-xs">
+                      <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2 text-xs">
                         <div className="flex justify-between items-center">
-                          <h4 className="font-bold text-neutral-900">{emp.full_name} ({emp.employee_id})</h4>
-                          <span className="text-neutral-500">Past Experience: <strong>{emp.past_experience_years} Years</strong></span>
+                          <h4 className="font-bold text-neutral-900 dark:text-slate-100">{emp.full_name} ({emp.employee_id})</h4>
+                          <span className="text-neutral-500 dark:text-slate-400">Past Experience: <strong className="text-neutral-900 dark:text-slate-100">{emp.past_experience_years} Years</strong></span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-neutral-600">
-                          <div className="p-2.5 rounded bg-neutral-50 border border-neutral-100">
-                            <span className="font-semibold text-neutral-800 block mb-1">Academic Degree / Institution:</span>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-neutral-600 dark:text-slate-300">
+                          <div className="p-2.5 rounded bg-neutral-50 dark:bg-[#131B2B] border border-neutral-100 dark:border-slate-700/70">
+                            <span className="font-semibold text-neutral-800 dark:text-slate-200 block mb-1">Academic Degree / Institution:</span>
                             {emp.education_details.map((edu, idx) => (
                               <div key={idx}>{edu.degree} · {edu.institution} ({edu.passing_year})</div>
                             ))}
                           </div>
-                          <div className="p-2.5 rounded bg-neutral-50 border border-neutral-100">
-                            <span className="font-semibold text-neutral-800 block mb-1">Previous Employer / Role:</span>
+                          <div className="p-2.5 rounded bg-neutral-50 dark:bg-[#131B2B] border border-neutral-100 dark:border-slate-700/70">
+                            <span className="font-semibold text-neutral-800 dark:text-slate-200 block mb-1">Previous Employer / Role:</span>
                             <div>{emp.previous_company || 'Previous Solar EPC Enterprise'}</div>
                           </div>
                         </div>
@@ -984,13 +986,13 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 };
 
                 return (
-                  <div className="bg-white rounded-2xl p-5 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                  <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-5 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
                       <div>
-                        <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                        <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                           4.6 Attendance Management &amp; GPS Location Verification
                         </h3>
-                        <p className="text-xs text-neutral-600">
+                        <p className="text-xs text-neutral-600 dark:text-slate-400">
                           Monitor employee punch-in/out times, total working hours, GPS coordinates, accuracy metrics, and interactive site map pins.
                         </p>
                       </div>
@@ -1034,7 +1036,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                             ])
                           )
                         }
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-300 bg-white text-xs font-semibold hover:border-[#E9A923]"
+                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-800 dark:text-slate-200 text-xs font-semibold hover:border-[#E9A923]"
                       >
                         <Download className="w-3.5 h-3.5" />
                         <span>Export Attendance CSV</span>
@@ -1043,35 +1045,35 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
                     {/* Summary Strip */}
                     <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-                      <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-neutral-500 block">
+                      <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-700/70">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-neutral-500 dark:text-slate-400 block">
                           Total Logs
                         </span>
-                        <strong className="font-outfit font-extrabold text-xl text-[#20252B] mt-0.5 block">
+                        <strong className="font-outfit font-extrabold text-xl text-[#20252B] dark:text-slate-50 mt-0.5 block">
                           {attendance.length}
                         </strong>
                       </div>
-                      <div className="p-3.5 rounded-xl bg-[#FFF9EB] border border-[#E9A923]/40">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-amber-900 block">
+                      <div className="p-3.5 rounded-xl bg-[#FFF9EB] dark:bg-[#E9A923]/10 border border-[#E9A923]/40">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-amber-900 dark:text-amber-300 block">
                           Active Work Sessions
                         </span>
-                        <strong className="font-outfit font-extrabold text-xl text-[#20252B] mt-0.5 block">
+                        <strong className="font-outfit font-extrabold text-xl text-[#20252B] dark:text-[#F6C65B] mt-0.5 block">
                           {activeSessionsCount}
                         </strong>
                       </div>
-                      <div className="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-[#236B48] block">
+                      <div className="p-3.5 rounded-xl bg-emerald-50 dark:bg-emerald-950/40 border border-emerald-200 dark:border-emerald-800/60">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-[#236B48] dark:text-emerald-300 block">
                           GPS Verified Punches
                         </span>
-                        <strong className="font-outfit font-extrabold text-xl text-[#236B48] mt-0.5 block">
+                        <strong className="font-outfit font-extrabold text-xl text-[#236B48] dark:text-emerald-400 mt-0.5 block">
                           {gpsVerifiedCount}
                         </strong>
                       </div>
-                      <div className="p-3.5 rounded-xl bg-neutral-50 border border-neutral-200">
-                        <span className="text-[10px] uppercase tracking-wider font-semibold text-neutral-500 block">
+                      <div className="p-3.5 rounded-xl bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-700/70">
+                        <span className="text-[10px] uppercase tracking-wider font-semibold text-neutral-500 dark:text-slate-400 block">
                           Pending Corrections
                         </span>
-                        <strong className="font-outfit font-extrabold text-xl text-neutral-900 mt-0.5 block">
+                        <strong className="font-outfit font-extrabold text-xl text-neutral-900 dark:text-slate-50 mt-0.5 block">
                           {pendingCorrectionsCount}
                         </strong>
                       </div>
@@ -1079,37 +1081,37 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
                     {/* Search Filter */}
                     <div className="relative">
-                      <Search className="w-4 h-4 text-neutral-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+                      <Search className="w-4 h-4 text-neutral-400 dark:text-slate-500 absolute left-3.5 top-1/2 -translate-y-1/2" />
                       <input
                         type="text"
                         value={attendanceSearch}
                         onChange={(e) => setAttendanceSearch(e.target.value)}
                         placeholder="Search by employee name, ID (e.g. FSTP-EMP-101), date (YYYY-MM-DD), or site..."
-                        className="w-full pl-10 pr-4 py-2 text-xs rounded-xl border border-neutral-200 focus:outline-none focus:border-[#E9A923]"
+                        className="w-full pl-10 pr-4 py-2 text-xs rounded-xl bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 border border-neutral-200 dark:border-slate-700 focus:outline-none focus:border-[#E9A923]"
                       />
                     </div>
 
                     {/* Correction Requests Queue */}
                     {correctionRequests.filter(c => c.status === 'Pending').length > 0 && (
-                      <div className="p-4 rounded-xl bg-amber-50 border border-amber-200 space-y-3 text-xs">
-                        <span className="font-bold text-amber-900 block">Pending Attendance Correction Requests:</span>
+                      <div className="p-4 rounded-xl bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/60 space-y-3 text-xs">
+                        <span className="font-bold text-amber-900 dark:text-amber-300 block">Pending Attendance Correction Requests:</span>
                         <div className="space-y-2">
                           {correctionRequests.filter(c => c.status === 'Pending').map(cr => (
-                            <div key={cr.id} className="p-3 bg-white rounded-lg border border-amber-200 flex justify-between items-center gap-3">
+                            <div key={cr.id} className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-amber-200 dark:border-amber-800/50 flex justify-between items-center gap-3">
                               <div>
-                                <strong className="text-neutral-900">{cr.employee_name} ({cr.date})</strong>
-                                <p className="text-neutral-600 text-[11px] mt-0.5">Reason: {cr.reason}</p>
+                                <strong className="text-neutral-900 dark:text-slate-100">{cr.employee_name} ({cr.date})</strong>
+                                <p className="text-neutral-600 dark:text-slate-300 text-[11px] mt-0.5">Reason: {cr.reason}</p>
                               </div>
                               <div className="flex gap-2 shrink-0">
                                 <button
                                   onClick={() => db.reviewCorrection(cr.id, 'Approved', 'Approved by Manager', managerName)}
-                                  className="px-3 py-1 text-xs font-bold bg-[#E9A923] rounded"
+                                  className="px-3 py-1 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded"
                                 >
                                   Approve
                                 </button>
                                 <button
                                   onClick={() => db.reviewCorrection(cr.id, 'Rejected', 'Reason insufficient', managerName)}
-                                  className="px-3 py-1 text-xs text-neutral-600 bg-neutral-100 rounded hover:bg-neutral-200"
+                                  className="px-3 py-1 text-xs text-neutral-600 dark:text-slate-300 bg-neutral-100 dark:bg-slate-800 rounded hover:bg-neutral-200 dark:hover:bg-slate-700"
                                 >
                                   Reject
                                 </button>
@@ -1121,9 +1123,9 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                     )}
 
                     {/* Attendance Log Table */}
-                    <div className="overflow-x-auto border border-neutral-200 rounded-xl">
+                    <div className="overflow-x-auto border border-neutral-200 dark:border-slate-800 rounded-xl">
                       <table className="w-full text-left text-xs">
-                        <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                        <thead className="bg-neutral-50 dark:bg-[#1A2438] border-b border-neutral-200 dark:border-slate-800 text-neutral-500 dark:text-slate-400 uppercase font-semibold">
                           <tr>
                             <th className="px-4 py-3">Employee &amp; ID</th>
                             <th className="px-4 py-3">Date</th>
@@ -1135,7 +1137,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                             <th className="px-4 py-3 text-right">Map Locations</th>
                           </tr>
                         </thead>
-                        <tbody className="divide-y divide-neutral-100">
+                        <tbody className="divide-y divide-neutral-100 dark:divide-slate-800">
                           {filteredAttendance.slice(0, 50).map((a) => {
                             const hasInGps =
                               typeof a.punch_in_latitude === 'number' &&
@@ -1148,27 +1150,27 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                               (hasInGps ? 'Verified GPS' : 'Unverified');
 
                             return (
-                              <tr key={a.id} className="hover:bg-neutral-50/80 align-top">
+                              <tr key={a.id} className="hover:bg-neutral-50/80 dark:hover:bg-slate-800/50 align-top">
                                 <td className="px-4 py-3">
-                                  <div className="font-semibold text-neutral-900">{a.employee_name}</div>
-                                  <div className="font-mono text-[11px] text-neutral-500">{a.employee_id}</div>
-                                  <div className="text-[10px] text-neutral-400 mt-0.5 truncate max-w-[180px]">
+                                  <div className="font-semibold text-neutral-900 dark:text-slate-100">{a.employee_name}</div>
+                                  <div className="font-mono text-[11px] text-neutral-500 dark:text-slate-400">{a.employee_id}</div>
+                                  <div className="text-[10px] text-neutral-400 dark:text-slate-500 mt-0.5 truncate max-w-[180px]">
                                     {a.site_location}
                                   </div>
                                 </td>
-                                <td className="px-4 py-3 font-mono whitespace-nowrap">
+                                <td className="px-4 py-3 font-mono whitespace-nowrap text-neutral-800 dark:text-slate-200">
                                   {a.attendance_date || a.date}
                                 </td>
                                 <td className="px-4 py-3 font-mono whitespace-nowrap">
                                   <div>
-                                    <span className="text-[10px] text-neutral-400">IN: </span>
-                                    <span className="text-neutral-900 font-semibold">
+                                    <span className="text-[10px] text-neutral-400 dark:text-slate-500">IN: </span>
+                                    <span className="text-neutral-900 dark:text-slate-100 font-semibold">
                                       {formatAttTime(a.punch_in_time, a.check_in)}
                                     </span>
                                   </div>
                                   <div>
-                                    <span className="text-[10px] text-neutral-400">OUT: </span>
-                                    <span className="text-neutral-700">
+                                    <span className="text-[10px] text-neutral-400 dark:text-slate-500">OUT: </span>
+                                    <span className="text-neutral-700 dark:text-slate-300">
                                       {a.punch_out_time || a.check_out
                                         ? formatAttTime(a.punch_out_time, a.check_out)
                                         : '—'}
@@ -1176,20 +1178,20 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                                   </div>
                                 </td>
                                 <td className="px-4 py-3 whitespace-nowrap">
-                                  <div className="font-bold tabular-nums text-neutral-900">{a.work_hours} hrs</div>
+                                  <div className="font-bold tabular-nums text-neutral-900 dark:text-slate-100">{a.work_hours} hrs</div>
                                   <span
                                     className={`inline-block mt-1 px-2 py-0.5 rounded text-[10px] font-bold ${
                                       a.attendance_status === 'COMPLETED' || a.status === 'Present'
-                                        ? 'bg-emerald-100 text-[#236B48]'
+                                        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300'
                                         : a.attendance_status === 'ACTIVE'
-                                          ? 'bg-amber-100 text-amber-900'
-                                          : 'bg-neutral-100 text-neutral-700'
+                                          ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300'
+                                          : 'bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300'
                                     }`}
                                   >
                                     {a.attendance_status || a.status}
                                   </span>
                                 </td>
-                                <td className="px-4 py-3 font-mono text-[11px] text-neutral-700 whitespace-nowrap">
+                                <td className="px-4 py-3 font-mono text-[11px] text-neutral-700 dark:text-slate-300 whitespace-nowrap">
                                   {hasInGps ? (
                                     <a
                                       href={buildGoogleMapsDirectionsUrl(
@@ -1198,16 +1200,16 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                                       )}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-[#236B48] hover:underline inline-flex items-center gap-1"
+                                      className="text-[#236B48] dark:text-emerald-400 hover:underline inline-flex items-center gap-1"
                                     >
                                       <span>{formatCoordinates(a.punch_in_latitude, a.punch_in_longitude)}</span>
                                       <ExternalLink className="w-2.5 h-2.5" />
                                     </a>
                                   ) : (
-                                    <span className="text-neutral-400">No GPS</span>
+                                    <span className="text-neutral-400 dark:text-slate-500">No GPS</span>
                                   )}
                                 </td>
-                                <td className="px-4 py-3 font-mono text-[11px] text-neutral-700 whitespace-nowrap">
+                                <td className="px-4 py-3 font-mono text-[11px] text-neutral-700 dark:text-slate-300 whitespace-nowrap">
                                   {hasOutGps ? (
                                     <a
                                       href={buildGoogleMapsDirectionsUrl(
@@ -1216,13 +1218,13 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                                       )}
                                       target="_blank"
                                       rel="noopener noreferrer"
-                                      className="text-amber-900 hover:underline inline-flex items-center gap-1"
+                                      className="text-amber-900 dark:text-amber-400 hover:underline inline-flex items-center gap-1"
                                     >
                                       <span>{formatCoordinates(a.punch_out_latitude, a.punch_out_longitude)}</span>
                                       <ExternalLink className="w-2.5 h-2.5" />
                                     </a>
                                   ) : (
-                                    <span className="text-neutral-400">
+                                    <span className="text-neutral-400 dark:text-slate-500">
                                       {a.attendance_status === 'ACTIVE' ? 'Pending Punch Out' : 'No GPS'}
                                     </span>
                                   )}
@@ -1231,15 +1233,15 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                                   <span
                                     className={`inline-block px-2 py-0.5 rounded text-[10px] font-bold ${
                                       verificationStatus === 'High Accuracy GPS' || verificationStatus === 'Verified GPS'
-                                        ? 'bg-emerald-100 text-[#236B48]'
+                                        ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300'
                                         : verificationStatus === 'Low Accuracy GPS'
-                                          ? 'bg-amber-100 text-amber-900'
-                                          : 'bg-neutral-100 text-neutral-600'
+                                          ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300'
+                                          : 'bg-neutral-100 dark:bg-slate-800 text-neutral-600 dark:text-slate-400'
                                     }`}
                                   >
                                     {verificationStatus}
                                   </span>
-                                  <div className="text-[10px] text-neutral-500 font-mono mt-1">
+                                  <div className="text-[10px] text-neutral-500 dark:text-slate-400 font-mono mt-1">
                                     In: {typeof a.punch_in_accuracy === 'number' ? `±${a.punch_in_accuracy}m` : '—'}
                                     {typeof a.punch_out_accuracy === 'number' ? ` · Out: ±${a.punch_out_accuracy}m` : ''}
                                   </div>
@@ -1276,7 +1278,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                         </tbody>
                       </table>
                       {filteredAttendance.length === 0 && (
-                        <div className="p-6 text-center text-xs text-neutral-500">
+                        <div className="p-6 text-center text-xs text-neutral-500 dark:text-slate-400">
                           No attendance logs match your search filter.
                         </div>
                       )}
@@ -1287,19 +1289,19 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.7: Salary & Payroll */}
               {employeeSubSection === '4.7_payroll' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
                     <div>
-                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                         4.7 Monthly Salary & Payroll Processing Engine
                       </h3>
-                      <p className="text-xs text-neutral-600">
+                      <p className="text-xs text-neutral-600 dark:text-slate-400">
                         Attendance-based payable days, earnings breakdown, statutory PF/ESI deductions, advance recovery, and payslip generation.
                       </p>
                     </div>
                     <button
                       onClick={() => exportToCSV('Salary_Register', ['EmpID', 'Name', 'Gross', 'Net', 'PF', 'ESI', 'AdvanceRecovery'], payslips.map(p => [p.employee_id, p.employee_name, (p.gross_salary ?? p.gross_earnings), p.net_salary, p.pf_deduction, p.esi_deduction, p.advance_recovery]))}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 bg-white text-xs font-semibold hover:border-[#E9A923]"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-800 dark:text-slate-200 text-xs font-semibold hover:border-[#E9A923]"
                     >
                       <Download className="w-3.5 h-3.5" />
                       <span>Export Salary Register</span>
@@ -1308,22 +1310,22 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
                   <div className="space-y-3">
                     {payslips.map(ps => (
-                      <div key={ps.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                      <div key={ps.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
                         <div>
-                          <div className="font-bold text-sm text-[#20252B]">{ps.employee_name} ({ps.employee_id})</div>
-                          <div className="text-neutral-500 mt-0.5">
-                            Period: {ps.period_name ?? ps.month_year} · Gross: <strong>₹{(ps.gross_salary ?? ps.gross_earnings).toLocaleString()}</strong> · Payable Days: <strong>{ps.payable_days}</strong>
+                          <div className="font-bold text-sm text-[#20252B] dark:text-slate-50">{ps.employee_name} ({ps.employee_id})</div>
+                          <div className="text-neutral-500 dark:text-slate-400 mt-0.5">
+                            Period: {ps.period_name ?? ps.month_year} · Gross: <strong className="text-neutral-900 dark:text-slate-100">₹{(ps.gross_salary ?? ps.gross_earnings).toLocaleString()}</strong> · Payable Days: <strong className="text-neutral-900 dark:text-slate-100">{ps.payable_days}</strong>
                           </div>
                         </div>
 
                         <div className="flex items-center gap-4">
                           <div className="text-right">
-                            <span className="text-[10px] text-neutral-400 block uppercase">Net Payable</span>
-                            <span className="font-bold text-sm text-[#236B48]">₹{ps.net_salary.toLocaleString()}</span>
+                            <span className="text-[10px] text-neutral-400 dark:text-slate-500 block uppercase">Net Payable</span>
+                            <span className="font-bold text-sm text-[#236B48] dark:text-emerald-400">₹{ps.net_salary.toLocaleString()}</span>
                           </div>
                           <button
                             onClick={() => setPreviewPayslip(ps)}
-                            className="px-3 py-1.5 rounded-lg border border-neutral-300 bg-neutral-50 hover:border-[#E9A923] font-semibold"
+                            className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 bg-neutral-50 dark:bg-[#131B2B] text-neutral-800 dark:text-slate-200 hover:border-[#E9A923] font-semibold"
                           >
                             View Payslip
                           </button>
@@ -1336,26 +1338,26 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.8: Advance & Loans */}
               {employeeSubSection === '4.8_advances' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       4.8 Salary Advances & Employee Loan Ledger
                     </h3>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">
                       Recovered directly through payroll cycles with programmatic safeguards against double deduction.
                     </p>
                   </div>
 
                   <div className="space-y-3">
                     {advances.map(adv => (
-                      <div key={adv.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex justify-between items-center text-xs">
+                      <div key={adv.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex justify-between items-center text-xs">
                         <div>
-                          <strong className="text-neutral-900 block">{adv.employee_name} ({adv.employee_id})</strong>
-                          <span className="text-neutral-500 text-[11px]">Sanctioned: ₹{adv.amount.toLocaleString()} · Outstanding: ₹{adv.outstanding_balance.toLocaleString()}</span>
-                          <p className="text-neutral-600 text-[11px] mt-0.5">Reason: {adv.reason}</p>
+                          <strong className="text-neutral-900 dark:text-slate-100 block">{adv.employee_name} ({adv.employee_id})</strong>
+                          <span className="text-neutral-500 dark:text-slate-400 text-[11px]">Sanctioned: ₹{adv.amount.toLocaleString()} · Outstanding: ₹{adv.outstanding_balance.toLocaleString()}</span>
+                          <p className="text-neutral-600 dark:text-slate-300 text-[11px] mt-0.5">Reason: {adv.reason}</p>
                         </div>
                         <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                          adv.status === 'Active' ? 'bg-amber-100 text-amber-900' : 'bg-green-100 text-[#236B48]'
+                          adv.status === 'Active' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300' : 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300'
                         }`}>
                           {adv.status}
                         </span>
@@ -1367,27 +1369,27 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.9: Leave Management */}
               {employeeSubSection === '4.9_leaves' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       4.9 Leave Applications, Balances & Approvals
                     </h3>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">
                       Casual Leave (CL), Sick Leave (SL), and Earned Leave (EL) balances and holiday schedules.
                     </p>
                   </div>
 
                   <div className="space-y-3">
                     {leaveRequests.map(lr => (
-                      <div key={lr.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex justify-between items-center text-xs">
+                      <div key={lr.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex justify-between items-center text-xs">
                         <div>
-                          <strong className="text-neutral-900 block">{lr.employee_name} ({lr.employee_id})</strong>
-                          <span className="text-neutral-500 text-[11px]">{lr.leave_type} · {lr.start_date} to {lr.end_date} ({lr.days_count} Days)</span>
-                          <p className="text-neutral-600 text-[11px] mt-0.5">Reason: {lr.reason}</p>
+                          <strong className="text-neutral-900 dark:text-slate-100 block">{lr.employee_name} ({lr.employee_id})</strong>
+                          <span className="text-neutral-500 dark:text-slate-400 text-[11px]">{lr.leave_type} · {lr.start_date} to {lr.end_date} ({lr.days_count} Days)</span>
+                          <p className="text-neutral-600 dark:text-slate-300 text-[11px] mt-0.5">Reason: {lr.reason}</p>
                         </div>
                         <div className="flex items-center gap-2">
                           <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                            lr.status === 'Approved' ? 'bg-green-100 text-[#236B48]' : 'bg-amber-100 text-amber-900'
+                            lr.status === 'Approved' ? 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300'
                           }`}>
                             {lr.status}
                           </span>
@@ -1400,25 +1402,25 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.10: Shift & Working Hours */}
               {employeeSubSection === '4.10_shifts' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       4.10 Shifts, Working Hours & Overtime Records
                     </h3>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">
                       Different operating shifts for Corporate HQ (09:30 - 18:00) vs Industrial Solar Sites (08:30 - 17:30).
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {shifts.map(sh => (
-                      <div key={sh.id} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2 text-xs">
+                      <div key={sh.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-neutral-50/50 dark:bg-[#1A2438]/70 space-y-2 text-xs">
                         <div className="flex justify-between items-center">
-                          <strong className="text-neutral-900 font-outfit text-sm">{sh.name}</strong>
-                          <span className="font-mono text-[#E9A923] bg-white px-2 py-0.5 rounded border border-neutral-200">{sh.code || sh.name.slice(0, 4).toUpperCase()}</span>
+                          <strong className="text-neutral-900 dark:text-slate-100 font-outfit text-sm">{sh.name}</strong>
+                          <span className="font-mono text-[#E9A923] bg-white dark:bg-[#131B2B] px-2 py-0.5 rounded border border-neutral-200 dark:border-slate-700">{sh.code || sh.name.slice(0, 4).toUpperCase()}</span>
                         </div>
-                        <div className="text-neutral-600">Timings: {sh.start_time} to {sh.end_time}</div>
-                        <div className="text-neutral-500 text-[11px]">Break: {sh.break_duration_minutes ?? sh.break_minutes} Minutes · Days: {(sh.working_days || ['Mon - Sat']).join(', ')}</div>
+                        <div className="text-neutral-600 dark:text-slate-300">Timings: {sh.start_time} to {sh.end_time}</div>
+                        <div className="text-neutral-500 dark:text-slate-400 text-[11px]">Break: {sh.break_duration_minutes ?? sh.break_minutes} Minutes · Days: {(sh.working_days || ['Mon - Sat']).join(', ')}</div>
                       </div>
                     ))}
                   </div>
@@ -1427,12 +1429,12 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.11: Experience & Tenure */}
               {employeeSubSection === '4.11_experience' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       4.11 Company Experience & Employment History
                     </h3>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">
                       Calculated automatically using joining date. Promotions, transfers, and salary revisions recorded in permanent history.
                     </p>
                   </div>
@@ -1445,14 +1447,14 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                       const years = Math.floor(diffMonths / 12);
                       const months = diffMonths % 12;
                       return (
-                        <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2 text-xs">
+                        <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2 text-xs">
                           <div className="flex justify-between items-center">
-                            <span className="font-bold text-neutral-900">{emp.full_name} ({emp.employee_id})</span>
-                            <span className="font-bold text-[#236B48] bg-green-50 px-2.5 py-1 rounded border border-green-200">
+                            <span className="font-bold text-neutral-900 dark:text-slate-100">{emp.full_name} ({emp.employee_id})</span>
+                            <span className="font-bold text-[#236B48] dark:text-emerald-300 bg-green-50 dark:bg-emerald-950/60 px-2.5 py-1 rounded border border-green-200 dark:border-emerald-800/60">
                               Tenure: {years} Years, {months} Months
                             </span>
                           </div>
-                          <div className="text-neutral-500 text-[11px]">Joined Flash Solar: {emp.joining_date}</div>
+                          <div className="text-neutral-500 dark:text-slate-400 text-[11px]">Joined Flash Solar: {emp.joining_date}</div>
                         </div>
                       );
                     })}
@@ -1462,21 +1464,21 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.12: Documents & Certificates */}
               {employeeSubSection === '4.12_documents' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       4.12 Employee Documents & Verified Credentials
                     </h3>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">
                       ID Proofs, Degree Certificates, Resumes, and Appointment Letters.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
                     {employees.map(emp => (
-                      <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 bg-neutral-50/50 space-y-2">
-                        <strong className="text-neutral-900 block">{emp.full_name} ({emp.employee_id})</strong>
-                        <div className="text-neutral-600 text-[11px]">
+                      <div key={emp.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-neutral-50/50 dark:bg-[#1A2438]/70 space-y-2">
+                        <strong className="text-neutral-900 dark:text-slate-100 block">{emp.full_name} ({emp.employee_id})</strong>
+                        <div className="text-neutral-600 dark:text-slate-300 text-[11px]">
                           Documents on file: {emp.documents.length > 0 ? emp.documents.map(d => d.name).join(', ') : 'Verified upon Joining'}
                         </div>
                       </div>
@@ -1487,27 +1489,27 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.13: Department & Designation */}
               {employeeSubSection === '4.13_departments' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       4.13 Departments, Designations & Staff Allocations
                     </h3>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">
                       Manage dynamic organizational divisions and engineering hierarchy.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     {departments.map(dept => (
-                      <div key={dept.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2 text-xs">
+                      <div key={dept.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2 text-xs">
                         <div className="flex justify-between items-center">
-                          <strong className="font-outfit font-bold text-sm text-neutral-900">{dept.name}</strong>
-                          <span className="font-mono text-[#E9A923] bg-[#FFF9EB] px-2 py-0.5 rounded border border-[#E9A923]/30">{dept.code}</span>
+                          <strong className="font-outfit font-bold text-sm text-neutral-900 dark:text-slate-100">{dept.name}</strong>
+                          <span className="font-mono text-[#E9A923] bg-[#FFF9EB] dark:bg-[#E9A923]/15 px-2 py-0.5 rounded border border-[#E9A923]/30">{dept.code}</span>
                         </div>
-                        <p className="text-neutral-600 text-[11px]">{dept.description}</p>
-                        <div className="pt-2 border-t border-neutral-100 flex justify-between text-neutral-500">
-                          <span>Head: <strong>{dept.head_name}</strong></span>
-                          <span>Staff: <strong>{dept.employee_count}</strong></span>
+                        <p className="text-neutral-600 dark:text-slate-300 text-[11px]">{dept.description}</p>
+                        <div className="pt-2 border-t border-neutral-100 dark:border-slate-700/70 flex justify-between text-neutral-500 dark:text-slate-400">
+                          <span>Head: <strong className="text-neutral-900 dark:text-slate-100">{dept.head_name}</strong></span>
+                          <span>Staff: <strong className="text-neutral-900 dark:text-slate-100">{dept.employee_count}</strong></span>
                         </div>
                       </div>
                     ))}
@@ -1517,13 +1519,13 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.14: Employee Projects & Site Allocation */}
               {employeeSubSection === '4.14_projects_sites' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100 flex justify-between items-center">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex justify-between items-center">
                     <div>
-                      <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                         4.14 Industrial Solar Project Site Allocations
                       </h3>
-                      <p className="text-xs text-neutral-600">
+                      <p className="text-xs text-neutral-600 dark:text-slate-400">
                         Assignments of engineers and site technicians across the 7 flagship industrial solar plants.
                       </p>
                     </div>
@@ -1531,12 +1533,12 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
                   <div className="space-y-3">
                     {projectAssignments.map(pa => (
-                      <div key={pa.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex justify-between items-center text-xs">
+                      <div key={pa.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex justify-between items-center text-xs">
                         <div>
-                          <strong className="text-neutral-900 block">{pa.project_title}</strong>
-                          <span className="text-neutral-500 text-[11px]">{pa.employee_name} · Role: {pa.role_on_site}</span>
+                          <strong className="text-neutral-900 dark:text-slate-100 block">{pa.project_title}</strong>
+                          <span className="text-neutral-500 dark:text-slate-400 text-[11px]">{pa.employee_name} · Role: {pa.role_on_site}</span>
                         </div>
-                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-green-100 text-[#236B48]">
+                        <span className="px-2.5 py-1 rounded-full text-[10px] font-bold bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300">
                           {pa.status}
                         </span>
                       </div>
@@ -1547,20 +1549,20 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               {/* Subsection 4.15: Employee Reports */}
               {employeeSubSection === '4.15_reports' && (
-                <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       4.15 Downloadable Employee Reports & Registers
                     </h3>
-                    <p className="text-xs text-neutral-600">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">
                       Export complete HR registers in CSV format compatible with Microsoft Excel and audit tools.
                     </p>
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
-                    <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2">
-                      <strong className="font-bold text-neutral-900 block">Master Employee Directory</strong>
-                      <p className="text-neutral-500 text-[11px]">All personnel profiles, contact details, designations, and joining dates.</p>
+                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2">
+                      <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Master Employee Directory</strong>
+                      <p className="text-neutral-500 dark:text-slate-400 text-[11px]">All personnel profiles, contact details, designations, and joining dates.</p>
                       <button
                         onClick={() => exportToCSV('Employee_Directory', ['ID', 'Name', 'Email', 'Phone', 'Dept', 'Designation', 'Status'], employees.map(e => [e.employee_id, e.full_name, e.email, e.phone, e.department_id, e.designation_id, e.employment_status]))}
                         className="w-full mt-2 py-2 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] text-center"
@@ -1569,9 +1571,9 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                       </button>
                     </div>
 
-                    <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2">
-                      <strong className="font-bold text-neutral-900 block">Monthly Attendance Register</strong>
-                      <p className="text-neutral-500 text-[11px]">Day-by-day attendance punches, work hours, overtime, and site duty logs.</p>
+                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2">
+                      <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Monthly Attendance Register</strong>
+                      <p className="text-neutral-500 dark:text-slate-400 text-[11px]">Day-by-day attendance punches, work hours, overtime, and site duty logs.</p>
                       <button
                         onClick={() =>
                           exportToCSV(
@@ -1616,9 +1618,9 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                       </button>
                     </div>
 
-                    <div className="p-4 rounded-xl border border-neutral-200 bg-white space-y-2">
-                      <strong className="font-bold text-neutral-900 block">Payroll & Salary Register</strong>
-                      <p className="text-neutral-500 text-[11px]">Gross earnings, PF/ESI deductions, advance repayments, and net pay.</p>
+                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2">
+                      <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Payroll & Salary Register</strong>
+                      <p className="text-neutral-500 dark:text-slate-400 text-[11px]">Gross earnings, PF/ESI deductions, advance repayments, and net pay.</p>
                       <button
                         onClick={() => exportToCSV('Payroll_Register', ['EmpID', 'Name', 'Gross', 'Net', 'PF', 'ESI', 'AdvanceRecovery'], payslips.map(p => [p.employee_id, p.employee_name, (p.gross_salary ?? p.gross_earnings), p.net_salary, p.pf_deduction, p.esi_deduction, p.advance_recovery]))}
                         className="w-full mt-2 py-2 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] text-center"
@@ -1647,13 +1649,13 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           {/* 4. RECRUITMENT & ENROLMENT MAIN SECTION */}
           {/* ======================================================== */}
           {activeModule === 'recruitment_mgmt' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-              <div className="pb-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                  <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                     Talent Recruitment Pipeline & Candidate Applications
                   </h3>
-                  <p className="text-xs text-neutral-600">
+                  <p className="text-xs text-neutral-600 dark:text-slate-400">
                     Manage applicant stages from submission to interview scheduling and final staff enrolment.
                   </p>
                 </div>
@@ -1664,9 +1666,9 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 {['Submitted', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Approved', 'Joined'].map(stage => {
                   const count = applications.filter(a => a.status === stage).length;
                   return (
-                    <div key={stage} className="p-3 rounded-xl border border-neutral-200 bg-neutral-50 text-center">
-                      <div className="font-mono font-bold text-xl text-[#20252B]">{count}</div>
-                      <div className="text-[10px] text-neutral-500 uppercase mt-0.5">{stage}</div>
+                    <div key={stage} className="p-3 rounded-xl border border-neutral-200 dark:border-slate-800 bg-neutral-50 dark:bg-[#1A2438] text-center">
+                      <div className="font-mono font-bold text-xl text-[#20252B] dark:text-slate-50">{count}</div>
+                      <div className="text-[10px] text-neutral-500 dark:text-slate-400 uppercase mt-0.5">{stage}</div>
                     </div>
                   );
                 })}
@@ -1674,23 +1676,23 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               <div className="space-y-3">
                 {applications.map(app => (
-                  <div key={app.id} className="p-4 rounded-xl border border-neutral-200 bg-white flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
+                  <div key={app.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
                     <div>
                       <div className="flex items-center gap-2">
                         <span className="font-mono font-bold text-[#E9A923]">{app.application_number}</span>
-                        <h4 className="font-outfit font-bold text-sm text-[#20252B]">{app.full_name}</h4>
+                        <h4 className="font-outfit font-bold text-sm text-[#20252B] dark:text-slate-50">{app.full_name}</h4>
                       </div>
-                      <div className="text-neutral-500 mt-0.5">
-                        Position: <strong>{app.preferred_position}</strong> · Qualification: {app.qualification} · Exp: {app.years_of_experience} Yrs
+                      <div className="text-neutral-500 dark:text-slate-400 mt-0.5">
+                        Position: <strong className="text-neutral-800 dark:text-slate-200">{app.preferred_position}</strong> · Qualification: {app.qualification} · Exp: {app.years_of_experience} Yrs
                       </div>
                     </div>
 
                     <div className="flex items-center gap-3">
                       <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold ${
-                        app.status === 'Approved' ? 'bg-green-100 text-[#236B48]' :
-                        app.status === 'Joined' ? 'bg-neutral-100 text-neutral-800' :
-                        app.status === 'Interview Scheduled' ? 'bg-amber-100 text-amber-900' :
-                        'bg-blue-50 text-blue-900'
+                        app.status === 'Approved' ? 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300' :
+                        app.status === 'Joined' ? 'bg-neutral-100 dark:bg-slate-800 text-neutral-800 dark:text-slate-300' :
+                        app.status === 'Interview Scheduled' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300' :
+                        'bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300'
                       }`}>
                         {app.status}
                       </span>
@@ -1721,13 +1723,13 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           {/* 5. PROJECT MANAGEMENT */}
           {/* ======================================================== */}
           {activeModule === 'project_mgmt' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-              <div className="pb-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                  <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                     Industrial Solar EPC Project Management
                   </h3>
-                  <p className="text-xs text-neutral-600">
+                  <p className="text-xs text-neutral-600 dark:text-slate-400">
                     Flagship client installations, inverter architectures, capacities, and site allocations.
                   </p>
                 </div>
@@ -1735,23 +1737,23 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {projects.map(p => (
-                  <div key={p.id} className="p-4 rounded-xl border border-neutral-200 bg-white space-y-3 text-xs flex flex-col justify-between">
+                  <div key={p.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-3 text-xs flex flex-col justify-between">
                     <div>
                       <div className="flex justify-between items-start gap-2">
                         <div>
-                          <h4 className="font-outfit font-bold text-base text-[#20252B]">{p.title}</h4>
-                          <span className="text-neutral-500 text-[11px] block">Client: {p.client} · Location: {p.location}</span>
+                          <h4 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50">{p.title}</h4>
+                          <span className="text-neutral-500 dark:text-slate-400 text-[11px] block">Client: {p.client} · Location: {p.location}</span>
                         </div>
-                        <span className="font-bold text-xs text-[#E9A923] bg-[#FFF9EB] px-2 py-0.5 rounded border border-[#E9A923]/30">
+                        <span className="font-bold text-xs text-[#E9A923] bg-[#FFF9EB] dark:bg-[#E9A923]/15 px-2 py-0.5 rounded border border-[#E9A923]/30 shrink-0">
                           {p.capacity}
                         </span>
                       </div>
-                      <p className="text-neutral-600 mt-2 line-clamp-2">{p.description}</p>
+                      <p className="text-neutral-600 dark:text-slate-300 mt-2 line-clamp-2">{p.description}</p>
                     </div>
 
-                    <div className="pt-2 border-t border-neutral-100 flex justify-between items-center text-[11px]">
-                      <span className="text-neutral-500">Inverter: {p.inverter_spec || 'Tier-1 String Inverter'}</span>
-                      <span className="font-bold text-[#236B48]">{p.status}</span>
+                    <div className="pt-2 border-t border-neutral-100 dark:border-slate-800 flex justify-between items-center text-[11px]">
+                      <span className="text-neutral-500 dark:text-slate-400">Inverter: {p.inverter_spec || 'Tier-1 String Inverter'}</span>
+                      <span className="font-bold text-[#236B48] dark:text-emerald-400">{p.status}</span>
                     </div>
                   </div>
                 ))}
@@ -1763,54 +1765,54 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           {/* 6. COMPANY MANAGEMENT */}
           {/* ======================================================== */}
           {activeModule === 'company_mgmt' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-              <div className="pb-4 border-b border-neutral-100 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                  <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                     Company Management & Statutory Regulations
                   </h3>
-                  <p className="text-xs text-neutral-600">
+                  <p className="text-xs text-neutral-600 dark:text-slate-400">
                     Company profile, terms & conditions editor with versioning, policies, and manager accounts.
                   </p>
                 </div>
               </div>
 
               {/* Terms & Conditions Section */}
-              <div className="p-5 rounded-xl border border-[#E9A923]/40 bg-[#FFF9EB]/30 space-y-4 text-xs">
-                <div className="flex justify-between items-center">
+              <div className="p-5 rounded-xl border border-[#E9A923]/40 bg-[#FFF9EB]/30 dark:bg-[#E9A923]/10 space-y-4 text-xs">
+                <div className="flex flex-col sm:flex-row sm:justify-between sm:items-center gap-3">
                   <div>
-                    <h4 className="font-outfit font-bold text-base text-[#20252B]">
+                    <h4 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50">
                       Statutory Employment Regulations & Terms (v2.0)
                     </h4>
-                    <span className="text-neutral-500 text-[11px]">All new registered applicants must accept the active published terms.</span>
+                    <span className="text-neutral-500 dark:text-slate-400 text-[11px]">All new registered applicants must accept the active published terms.</span>
                   </div>
                   <button
                     onClick={() => setShowNewTermsModal(true)}
-                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B]"
+                    className="px-3.5 py-1.5 rounded-lg text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] shrink-0"
                   >
                     Edit & Publish New Terms Version
                   </button>
                 </div>
 
-                <div className="text-neutral-600 text-xs">
-                  Recorded Acceptances: <strong>{termsAcceptances.length} Personnel / Applicants</strong>
+                <div className="text-neutral-600 dark:text-slate-300 text-xs">
+                  Recorded Acceptances: <strong className="text-neutral-900 dark:text-slate-100">{termsAcceptances.length} Personnel / Applicants</strong>
                 </div>
               </div>
 
               {/* Policies & Announcements */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div className="p-4 rounded-xl border border-neutral-200 bg-neutral-50 space-y-2 text-xs">
-                  <h4 className="font-bold text-neutral-900">Safety & HSE Policies</h4>
-                  <ul className="space-y-1 text-neutral-600">
+                <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-neutral-50 dark:bg-[#1A2438] space-y-2 text-xs">
+                  <h4 className="font-bold text-neutral-900 dark:text-slate-100">Safety & HSE Policies</h4>
+                  <ul className="space-y-1 text-neutral-600 dark:text-slate-300">
                     {policies.map(pol => (
                       <li key={pol.id}>• {pol.title} (v{pol.version})</li>
                     ))}
                   </ul>
                 </div>
 
-                <div className="p-4 rounded-xl border border-neutral-200 bg-neutral-50 space-y-2 text-xs">
-                  <h4 className="font-bold text-neutral-900">Company Announcements</h4>
-                  <ul className="space-y-1 text-neutral-600">
+                <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-neutral-50 dark:bg-[#1A2438] space-y-2 text-xs">
+                  <h4 className="font-bold text-neutral-900 dark:text-slate-100">Company Announcements</h4>
+                  <ul className="space-y-1 text-neutral-600 dark:text-slate-300">
                     {announcements.map(ann => (
                       <li key={ann.id}>• {ann.title}</li>
                     ))}
@@ -1824,12 +1826,12 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           {/* 7. REPORTS & ANALYTICS */}
           {/* ======================================================== */}
           {activeModule === 'reports_mgmt' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-              <div className="pb-4 border-b border-neutral-100">
-                <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+            <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                   Corporate Reports & Compliance Registers
                 </h3>
-                <p className="text-xs text-neutral-600">
+                <p className="text-xs text-neutral-600 dark:text-slate-400">
                   Generate and download verified reports across personnel, attendance, payroll, advances, and project sites.
                 </p>
               </div>
@@ -1837,10 +1839,10 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
                 <button
                   onClick={() => exportToCSV('Master_Employees', ['ID', 'Name', 'Email', 'Phone', 'Dept', 'Status'], employees.map(e => [e.employee_id, e.full_name, e.email, e.phone, e.department_id, e.employment_status]))}
-                  className="p-4 rounded-xl border border-neutral-200 bg-white hover:border-[#E9A923] text-left transition-all"
+                  className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 hover:border-[#E9A923] dark:hover:border-[#E9A923] text-left transition-all"
                 >
-                  <strong className="font-bold text-neutral-900 block">1. Employee Directory Register</strong>
-                  <span className="text-neutral-500 text-[11px] mt-1 block">Full personnel roster with contact details</span>
+                  <strong className="font-bold text-neutral-900 dark:text-slate-100 block">1. Employee Directory Register</strong>
+                  <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Full personnel roster with contact details</span>
                 </button>
 
                 <button
@@ -1877,18 +1879,18 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                       ])
                     )
                   }
-                  className="p-4 rounded-xl border border-neutral-200 bg-white hover:border-[#E9A923] text-left transition-all"
+                  className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 hover:border-[#E9A923] dark:hover:border-[#E9A923] text-left transition-all"
                 >
-                  <strong className="font-bold text-neutral-900 block">2. Monthly Attendance Log</strong>
-                  <span className="text-neutral-500 text-[11px] mt-1 block">Daily GPS punch-in, punch-out and hours</span>
+                  <strong className="font-bold text-neutral-900 dark:text-slate-100 block">2. Monthly Attendance Log</strong>
+                  <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Daily GPS punch-in, punch-out and hours</span>
                 </button>
 
                 <button
                   onClick={() => exportToCSV('Payroll_Disbursement', ['EmpID', 'Name', 'Gross', 'Net'], payslips.map(p => [p.employee_id, p.employee_name, (p.gross_salary ?? p.gross_earnings), p.net_salary]))}
-                  className="p-4 rounded-xl border border-neutral-200 bg-white hover:border-[#E9A923] text-left transition-all"
+                  className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 hover:border-[#E9A923] dark:hover:border-[#E9A923] text-left transition-all"
                 >
-                  <strong className="font-bold text-neutral-900 block">3. Salary Disbursement Sheet</strong>
-                  <span className="text-neutral-500 text-[11px] mt-1 block">Gross earnings, statutory deductions, net</span>
+                  <strong className="font-bold text-neutral-900 dark:text-slate-100 block">3. Salary Disbursement Sheet</strong>
+                  <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Gross earnings, statutory deductions, net</span>
                 </button>
               </div>
             </div>
@@ -1898,35 +1900,35 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           {/* 8. SETTINGS & SECURITY */}
           {/* ======================================================== */}
           {activeModule === 'settings_mgmt' && (
-            <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-              <div className="pb-4 border-b border-neutral-100">
-                <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+            <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+              <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
+                <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                   System Settings, Role-Based Access & Security Audit
                 </h3>
-                <p className="text-xs text-neutral-600">
+                <p className="text-xs text-neutral-600 dark:text-slate-400">
                   Role-based access control (Super Admin, HR Manager, Accounts Manager, Project Manager) and permanent activity audit logs.
                 </p>
               </div>
 
               <div className="space-y-4 text-xs">
-                <div className="p-4 bg-neutral-50 rounded-xl border border-neutral-200 space-y-2">
-                  <div className="flex justify-between items-center font-bold text-neutral-900">
+                <div className="p-4 bg-neutral-50 dark:bg-[#1A2438] rounded-xl border border-neutral-200 dark:border-slate-800 space-y-2">
+                  <div className="flex justify-between items-center font-bold text-neutral-900 dark:text-slate-100">
                     <span>Database Engine & Storage Connection</span>
-                    <span className="px-2 py-0.5 rounded text-[10px] bg-green-100 text-[#236B48]">Connected</span>
+                    <span className="px-2 py-0.5 rounded text-[10px] bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300">Connected</span>
                   </div>
-                  <p className="text-neutral-600 text-[11px]">
+                  <p className="text-neutral-600 dark:text-slate-400 text-[11px]">
                     Schema: 21 PostgreSQL tables with Row-Level Security (RLS) active.
                   </p>
                 </div>
 
-                <div className="p-4 bg-white rounded-xl border border-neutral-200 space-y-3">
-                  <h4 className="font-bold text-neutral-900">Managerial Accounts ({managers.length})</h4>
+                <div className="p-4 bg-white dark:bg-[#1A2438]/60 rounded-xl border border-neutral-200 dark:border-slate-800 space-y-3">
+                  <h4 className="font-bold text-neutral-900 dark:text-slate-100">Managerial Accounts ({managers.length})</h4>
                   <div className="space-y-2">
                     {managers.map(m => (
-                      <div key={m.id} className="p-2.5 rounded bg-neutral-50 border border-neutral-200 flex justify-between items-center text-xs">
-                        <div>
-                          <strong>{m.full_name}</strong> ({m.email})
-                          <span className="text-neutral-500 block text-[11px]">{m.designation} · Role: {m.role}</span>
+                      <div key={m.id} className="p-2.5 rounded bg-neutral-50 dark:bg-[#131B2B] border border-neutral-200 dark:border-slate-800 flex justify-between items-center text-xs">
+                        <div className="text-neutral-700 dark:text-slate-300">
+                          <strong className="text-neutral-900 dark:text-slate-100">{m.full_name}</strong> ({m.email})
+                          <span className="text-neutral-500 dark:text-slate-400 block text-[11px]">{m.designation} · Role: {m.role}</span>
                         </div>
                       </div>
                     ))}
@@ -1964,31 +1966,31 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
       {/* MODAL: Application Review & Remarks */}
       {/* ======================================================== */}
       {selectedApplication && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 sm:p-8 space-y-5 border border-neutral-200 shadow-2xl">
-            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-xl w-full p-6 sm:p-8 space-y-5 border border-neutral-200 dark:border-slate-800 shadow-2xl">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-slate-800">
               <div>
                 <span className="text-[11px] font-mono text-[#E9A923] font-bold">{selectedApplication.application_number}</span>
-                <h3 className="font-outfit font-bold text-lg text-neutral-900">{selectedApplication.full_name}</h3>
+                <h3 className="font-outfit font-bold text-lg text-neutral-900 dark:text-slate-50">{selectedApplication.full_name}</h3>
               </div>
-              <button onClick={() => setSelectedApplication(null)}><X className="w-5 h-5" /></button>
+              <button onClick={() => setSelectedApplication(null)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"><X className="w-5 h-5" /></button>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-xs">
-              <div className="p-2.5 bg-neutral-50 rounded">Position: <strong>{selectedApplication.preferred_position}</strong></div>
-              <div className="p-2.5 bg-neutral-50 rounded">Experience: <strong>{selectedApplication.years_of_experience} Years</strong></div>
-              <div className="p-2.5 bg-neutral-50 rounded">Mobile: <strong>{selectedApplication.phone}</strong></div>
-              <div className="p-2.5 bg-neutral-50 rounded">Expected: <strong>₹{selectedApplication.expected_salary.toLocaleString()}</strong></div>
+            <div className="grid grid-cols-2 gap-3 text-xs text-neutral-700 dark:text-slate-300">
+              <div className="p-2.5 bg-neutral-50 dark:bg-[#1A2438] rounded border border-transparent dark:border-slate-800">Position: <strong className="text-neutral-900 dark:text-slate-100">{selectedApplication.preferred_position}</strong></div>
+              <div className="p-2.5 bg-neutral-50 dark:bg-[#1A2438] rounded border border-transparent dark:border-slate-800">Experience: <strong className="text-neutral-900 dark:text-slate-100">{selectedApplication.years_of_experience} Years</strong></div>
+              <div className="p-2.5 bg-neutral-50 dark:bg-[#1A2438] rounded border border-transparent dark:border-slate-800">Mobile: <strong className="text-neutral-900 dark:text-slate-100">{selectedApplication.phone}</strong></div>
+              <div className="p-2.5 bg-neutral-50 dark:bg-[#1A2438] rounded border border-transparent dark:border-slate-800">Expected: <strong className="text-neutral-900 dark:text-slate-100">₹{selectedApplication.expected_salary.toLocaleString()}</strong></div>
             </div>
 
             <div className="text-xs space-y-1">
-              <span className="font-semibold text-neutral-800">Technical Skills:</span>
-              <p className="text-neutral-600 bg-neutral-50 p-2.5 rounded border border-neutral-100">{selectedApplication.technical_skills}</p>
+              <span className="font-semibold text-neutral-800 dark:text-slate-200">Technical Skills:</span>
+              <p className="text-neutral-600 dark:text-slate-300 bg-neutral-50 dark:bg-[#1A2438] p-2.5 rounded border border-neutral-100 dark:border-slate-800">{selectedApplication.technical_skills}</p>
             </div>
 
             {/* Status Change Selector */}
             <div className="text-xs space-y-1">
-              <label className="font-semibold text-neutral-800">Update Application Status:</label>
+              <label className="font-semibold text-neutral-800 dark:text-slate-200">Update Application Status:</label>
               <div className="flex flex-wrap gap-2 pt-1">
                 {(['Submitted', 'Under Review', 'Shortlisted', 'Interview Scheduled', 'Approved', 'Rejected'] as ApplicationStatus[]).map(st => (
                   <button
@@ -1998,7 +2000,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                       setSelectedApplication({ ...selectedApplication, status: st });
                     }}
                     className={`px-2.5 py-1 rounded text-[11px] font-semibold transition-all ${
-                      selectedApplication.status === st ? 'bg-[#E9A923] text-[#20252B] font-bold' : 'bg-neutral-100 hover:bg-neutral-200 text-neutral-700'
+                      selectedApplication.status === st ? 'bg-[#E9A923] text-[#20252B] font-bold' : 'bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-700 dark:text-slate-300'
                     }`}
                   >
                     {st}
@@ -2007,10 +2009,10 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               </div>
             </div>
 
-            <div className="pt-3 border-t border-neutral-100 flex justify-between items-center">
+            <div className="pt-3 border-t border-neutral-100 dark:border-slate-800 flex justify-between items-center">
               <button
                 onClick={() => setSelectedApplication(null)}
-                className="px-4 py-2 text-xs font-semibold text-neutral-600"
+                className="px-4 py-2 text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white"
               >
                 Close
               </button>
@@ -2036,33 +2038,33 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
       {/* MODAL: Employee Dossier Modal */}
       {/* ======================================================== */}
       {selectedEmployee && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-4 border border-neutral-200 shadow-2xl max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-2xl w-full p-6 sm:p-8 space-y-4 border border-neutral-200 dark:border-slate-800 shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-slate-800">
               <div>
-                <span className="font-mono text-xs font-bold text-[#20252B] bg-[#FFF9EB] px-2 py-0.5 rounded border border-[#E9A923]/30">
+                <span className="font-mono text-xs font-bold text-[#20252B] dark:text-[#E9A923] bg-[#FFF9EB] dark:bg-[#E9A923]/15 px-2 py-0.5 rounded border border-[#E9A923]/30">
                   {selectedEmployee.employee_id}
                 </span>
-                <h3 className="font-outfit font-bold text-xl text-neutral-900 mt-1">{selectedEmployee.full_name}</h3>
+                <h3 className="font-outfit font-bold text-xl text-neutral-900 dark:text-slate-50 mt-1">{selectedEmployee.full_name}</h3>
               </div>
-              <button onClick={() => setSelectedEmployee(null)}><X className="w-5 h-5" /></button>
+              <button onClick={() => setSelectedEmployee(null)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"><X className="w-5 h-5" /></button>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-              <div className="p-3 bg-neutral-50 rounded-lg">Department: <strong>{selectedEmployee.department_id}</strong></div>
-              <div className="p-3 bg-neutral-50 rounded-lg">Designation: <strong>{selectedEmployee.designation_id}</strong></div>
-              <div className="p-3 bg-neutral-50 rounded-lg">Status: <strong>{selectedEmployee.employment_status}</strong></div>
-              <div className="p-3 bg-neutral-50 rounded-lg">Joining Date: <strong>{selectedEmployee.joining_date}</strong></div>
-              <div className="p-3 bg-neutral-50 rounded-lg">Location: <strong>{selectedEmployee.work_location}</strong></div>
-              <div className="p-3 bg-neutral-50 rounded-lg">Gross Salary: <strong>₹{selectedEmployee.current_gross_salary?.toLocaleString()}</strong></div>
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs text-neutral-700 dark:text-slate-300">
+              <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-transparent dark:border-slate-800">Department: <strong className="text-neutral-900 dark:text-slate-100">{selectedEmployee.department_id}</strong></div>
+              <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-transparent dark:border-slate-800">Designation: <strong className="text-neutral-900 dark:text-slate-100">{selectedEmployee.designation_id}</strong></div>
+              <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-transparent dark:border-slate-800">Status: <strong className="text-neutral-900 dark:text-slate-100">{selectedEmployee.employment_status}</strong></div>
+              <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-transparent dark:border-slate-800">Joining Date: <strong className="text-neutral-900 dark:text-slate-100">{selectedEmployee.joining_date}</strong></div>
+              <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-transparent dark:border-slate-800">Location: <strong className="text-neutral-900 dark:text-slate-100">{selectedEmployee.work_location}</strong></div>
+              <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-transparent dark:border-slate-800">Gross Salary: <strong className="text-neutral-900 dark:text-slate-100">₹{selectedEmployee.current_gross_salary?.toLocaleString()}</strong></div>
             </div>
 
             <div className="text-xs space-y-1">
-              <span className="font-semibold text-neutral-800">Permanent Address:</span>
-              <p className="text-neutral-600 bg-neutral-50 p-2.5 rounded">{selectedEmployee.permanent_address}</p>
+              <span className="font-semibold text-neutral-800 dark:text-slate-200">Permanent Address:</span>
+              <p className="text-neutral-600 dark:text-slate-300 bg-neutral-50 dark:bg-[#1A2438] p-2.5 rounded border border-transparent dark:border-slate-800">{selectedEmployee.permanent_address}</p>
             </div>
 
-            <div className="pt-3 border-t border-neutral-100 flex items-center justify-between">
+            <div className="pt-3 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => {
@@ -2070,7 +2072,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                     setSelectedEmployee(null);
                     setEditingEmployee(emp);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-900 bg-amber-100 hover:bg-amber-200 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold text-amber-900 dark:text-amber-300 bg-amber-100 dark:bg-amber-950/60 hover:bg-amber-200 dark:hover:bg-amber-950 rounded-lg transition-colors"
                 >
                   <Edit2 className="w-3.5 h-3.5" />
                   <span>Edit Profile</span>
@@ -2082,7 +2084,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                     setSelectedEmployee(null);
                     setDeletingEmployee(emp);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 bg-red-50 hover:bg-red-100 rounded-lg transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-red-700 dark:text-red-300 bg-red-50 dark:bg-red-950/50 hover:bg-red-100 dark:hover:bg-red-950/80 rounded-lg transition-colors"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                   <span>Delete Record</span>
@@ -2091,7 +2093,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
               <button
                 onClick={() => setSelectedEmployee(null)}
-                className="px-4 py-1.5 text-xs font-semibold text-neutral-600 bg-neutral-100 hover:bg-neutral-200 rounded-lg"
+                className="px-4 py-1.5 text-xs font-semibold text-neutral-600 dark:text-slate-300 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 rounded-lg"
               >
                 Close Dossier
               </button>
@@ -2104,11 +2106,11 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
       {/* MODAL: Direct Add Employee Modal */}
       {/* ======================================================== */}
       {showAddEmployeeModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto">
-            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
-              <h3 className="font-outfit font-bold text-lg text-neutral-900">Add New Company Employee</h3>
-              <button onClick={() => setShowAddEmployeeModal(false)}><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-lg w-full p-6 space-y-4 max-h-[90vh] overflow-y-auto border border-neutral-200 dark:border-slate-800 shadow-2xl">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-slate-800">
+              <h3 className="font-outfit font-bold text-lg text-neutral-900 dark:text-slate-50">Add New Company Employee</h3>
+              <button onClick={() => setShowAddEmployeeModal(false)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -2156,52 +2158,52 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               showToast('New employee enrolled into Flash Solar HRMS.');
             }} className="space-y-3 text-xs">
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">Full Name</label>
-                <input name="name" required placeholder="e.g. Alok Verma" className="w-full px-3 py-2 border rounded-lg" />
+                <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Full Name</label>
+                <input name="name" required placeholder="e.g. Alok Verma" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]" />
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-medium text-neutral-700 mb-1">Email</label>
-                  <input name="email" type="email" required placeholder="alok@flashsolar.in" className="w-full px-3 py-2 border rounded-lg" />
+                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Email</label>
+                  <input name="email" type="email" required placeholder="alok@flashsolar.in" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]" />
                 </div>
                 <div>
-                  <label className="block font-medium text-neutral-700 mb-1">Phone</label>
-                  <input name="phone" required placeholder="+91 98765 00000" className="w-full px-3 py-2 border rounded-lg" />
-                </div>
-              </div>
-              <div className="grid grid-cols-2 gap-2">
-                <div>
-                  <label className="block font-medium text-neutral-700 mb-1">Father's Name</label>
-                  <input name="father" required placeholder="Father Name" className="w-full px-3 py-2 border rounded-lg" />
-                </div>
-                <div>
-                  <label className="block font-medium text-neutral-700 mb-1">Date of Birth</label>
-                  <input name="dob" type="date" defaultValue="1995-01-01" required className="w-full px-3 py-2 border rounded-lg" />
+                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Phone</label>
+                  <input name="phone" required placeholder="+91 98765 00000" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]" />
                 </div>
               </div>
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block font-medium text-neutral-700 mb-1">Department</label>
-                  <select name="dept" className="w-full px-3 py-2 border rounded-lg">
+                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Father's Name</label>
+                  <input name="father" required placeholder="Father Name" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]" />
+                </div>
+                <div>
+                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Date of Birth</label>
+                  <input name="dob" type="date" defaultValue="1995-01-01" required className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]" />
+                </div>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Department</label>
+                  <select name="dept" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]">
                     {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
                   </select>
                 </div>
                 <div>
-                  <label className="block font-medium text-neutral-700 mb-1">Designation</label>
-                  <input name="desig" defaultValue="Solar Site Engineer" className="w-full px-3 py-2 border rounded-lg" />
+                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Designation</label>
+                  <input name="desig" defaultValue="Solar Site Engineer" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]" />
                 </div>
               </div>
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">Primary Work Location</label>
-                <select name="location" className="w-full px-3 py-2 border rounded-lg">
+                <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Primary Work Location</label>
+                <select name="location" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]">
                   <option value="Corporate HQ - Sector 58 Faridabad">Corporate HQ - Sector 58 Faridabad</option>
                   <option value="Cavendish Industries 6 MW Site - Laksar">Cavendish Industries 6 MW Site - Laksar</option>
                   <option value="Honda Cars 1808 kWp Site - Tapukara">Honda Cars 1808 kWp Site - Tapukara</option>
                 </select>
               </div>
               <div className="pt-2 flex justify-end gap-2">
-                <button type="button" onClick={() => setShowAddEmployeeModal(false)} className="px-3 py-1.5 text-neutral-600 font-semibold">Cancel</button>
-                <button type="submit" className="px-4 py-1.5 bg-[#E9A923] font-bold text-[#20252B] rounded-lg">Enroll Employee</button>
+                <button type="button" onClick={() => setShowAddEmployeeModal(false)} className="px-3 py-1.5 text-neutral-600 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white font-semibold">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] rounded-lg">Enroll Employee</button>
               </div>
             </form>
           </div>
@@ -2212,11 +2214,11 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
       {/* MODAL: Publish New Terms & Conditions Version */}
       {/* ======================================================== */}
       {showNewTermsModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-xl w-full p-6 space-y-4">
-            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
-              <h3 className="font-outfit font-bold text-lg text-neutral-900">Publish New Terms & Conditions Version</h3>
-              <button onClick={() => setShowNewTermsModal(false)}><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-xl w-full p-6 space-y-4 border border-neutral-200 dark:border-slate-800 shadow-2xl">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-slate-800">
+              <h3 className="font-outfit font-bold text-lg text-neutral-900 dark:text-slate-50">Publish New Terms & Conditions Version</h3>
+              <button onClick={() => setShowNewTermsModal(false)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -2228,22 +2230,22 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               showToast('New version of statutory terms & conditions published!');
             }} className="space-y-3 text-xs">
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">Title</label>
-                <input name="title" defaultValue="Statutory Employment Regulations & High Altitude Safety Code" required className="w-full px-3 py-2 border rounded-lg" />
+                <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Title</label>
+                <input name="title" defaultValue="Statutory Employment Regulations & High Altitude Safety Code" required className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]" />
               </div>
               <div>
-                <label className="block font-medium text-neutral-700 mb-1">Content (Markdown Supported)</label>
+                <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Content (Markdown Supported)</label>
                 <textarea
                   name="content"
                   rows={8}
                   defaultValue={db.getLatestTerms().content}
                   required
-                  className="w-full px-3 py-2 border rounded-lg font-mono text-xs"
+                  className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg font-mono text-xs focus:outline-none focus:ring-2 focus:ring-[#E9A923]"
                 />
               </div>
               <div className="pt-2 flex justify-end gap-2">
-                <button type="button" onClick={() => setShowNewTermsModal(false)} className="px-3 py-1.5 text-neutral-600 font-semibold">Cancel</button>
-                <button type="submit" className="px-4 py-1.5 bg-[#E9A923] font-bold text-[#20252B] rounded-lg">Publish Version</button>
+                <button type="button" onClick={() => setShowNewTermsModal(false)} className="px-3 py-1.5 text-neutral-600 dark:text-slate-300 hover:text-neutral-900 dark:hover:text-white font-semibold">Cancel</button>
+                <button type="submit" className="px-4 py-1.5 bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] rounded-lg">Publish Version</button>
               </div>
             </form>
           </div>
@@ -2254,36 +2256,36 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
       {/* MODAL: Payslip Viewer */}
       {/* ======================================================== */}
       {previewPayslip && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-lg w-full p-6 space-y-4">
-            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
-              <h3 className="font-outfit font-bold text-base text-neutral-900">Payslip · {previewPayslip.period_name ?? previewPayslip.month_year}</h3>
-              <button onClick={() => setPreviewPayslip(null)}><X className="w-4 h-4" /></button>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-lg w-full p-6 space-y-4 border border-neutral-200 dark:border-slate-800 shadow-2xl">
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-slate-800">
+              <h3 className="font-outfit font-bold text-base text-neutral-900 dark:text-slate-50">Payslip · {previewPayslip.period_name ?? previewPayslip.month_year}</h3>
+              <button onClick={() => setPreviewPayslip(null)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"><X className="w-4 h-4" /></button>
             </div>
-            <div className="space-y-2 text-xs">
+            <div className="space-y-2 text-xs text-neutral-700 dark:text-slate-300">
               <div className="flex justify-between">
                 <span>Employee:</span>
-                <strong>{previewPayslip.employee_name} ({previewPayslip.employee_id})</strong>
+                <strong className="text-neutral-900 dark:text-slate-100">{previewPayslip.employee_name} ({previewPayslip.employee_id})</strong>
               </div>
               <div className="flex justify-between">
                 <span>Gross Salary:</span>
-                <strong>₹{(previewPayslip.gross_salary ?? previewPayslip.gross_earnings).toLocaleString()}</strong>
+                <strong className="text-neutral-900 dark:text-slate-100">₹{(previewPayslip.gross_salary ?? previewPayslip.gross_earnings).toLocaleString()}</strong>
               </div>
               <div className="flex justify-between">
                 <span>PF Deduction:</span>
-                <span className="text-red-600">-₹{previewPayslip.pf_deduction.toLocaleString()}</span>
+                <span className="text-red-600 dark:text-red-400">-₹{previewPayslip.pf_deduction.toLocaleString()}</span>
               </div>
               <div className="flex justify-between">
                 <span>Advance Recovery:</span>
-                <span className="text-red-600">-₹{previewPayslip.advance_recovery.toLocaleString()}</span>
+                <span className="text-red-600 dark:text-red-400">-₹{previewPayslip.advance_recovery.toLocaleString()}</span>
               </div>
-              <div className="flex justify-between pt-2 border-t border-neutral-200 font-bold text-sm">
-                <span>Net Pay:</span>
-                <span className="text-[#236B48]">₹{previewPayslip.net_salary.toLocaleString()}</span>
+              <div className="flex justify-between pt-2 border-t border-neutral-200 dark:border-slate-800 font-bold text-sm">
+                <span className="text-neutral-900 dark:text-slate-100">Net Pay:</span>
+                <span className="text-[#236B48] dark:text-emerald-400">₹{previewPayslip.net_salary.toLocaleString()}</span>
               </div>
             </div>
             <div className="pt-2 flex justify-end">
-              <button onClick={() => setPreviewPayslip(null)} className="px-4 py-1.5 bg-neutral-100 rounded-lg text-xs font-semibold">Close</button>
+              <button onClick={() => setPreviewPayslip(null)} className="px-4 py-1.5 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-800 dark:text-slate-200 rounded-lg text-xs font-semibold">Close</button>
             </div>
           </div>
         </div>

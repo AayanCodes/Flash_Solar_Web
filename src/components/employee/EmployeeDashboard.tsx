@@ -49,6 +49,7 @@ import {
   Shift,
   Announcement 
 } from '../../types';
+import { ThemeToggle } from '../ui/ThemeToggle';
 
 interface EmployeeDashboardProps {
   session: UserSession;
@@ -281,11 +282,11 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
     };
 
     return (
-      <div className="min-h-screen bg-[#FFF9EB]/30 flex flex-col font-sans text-neutral-800">
+      <div className="min-h-screen bg-[#FFF9EB]/30 dark:bg-[#0B0F17] flex flex-col font-sans text-neutral-800 dark:text-slate-100 transition-colors">
         {/* Top Tracking Header */}
-        <header className="bg-[#20252B] text-white border-b border-neutral-800 px-6 py-4 flex items-center justify-between">
+        <header className="bg-[#20252B] dark:bg-[#0D1320] text-white border-b border-neutral-800 dark:border-slate-800 px-6 py-4 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={onNavigateHome} className="flex items-center gap-2.5 text-left">
+            <button onClick={onNavigateHome} className="flex items-center gap-2.5 text-left cursor-pointer">
               <div className="w-9 h-9 rounded-lg bg-[#E9A923] text-[#20252B] flex items-center justify-center font-bold">
                 FS
               </div>
@@ -301,15 +302,16 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           </div>
 
           <div className="flex items-center gap-3">
+            <ThemeToggle variant="dark-surface" />
             <button
               onClick={onNavigateHome}
-              className="px-3 py-1.5 text-xs text-neutral-300 hover:text-white"
+              className="px-3 py-1.5 text-xs text-neutral-300 hover:text-white cursor-pointer"
             >
               Public Website
             </button>
             <button
               onClick={onLogout}
-              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-neutral-200 bg-neutral-800 hover:bg-neutral-700 rounded-lg border border-neutral-700"
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-neutral-200 bg-neutral-800 hover:bg-neutral-700 rounded-lg border border-neutral-700 cursor-pointer"
             >
               <LogOut className="w-3.5 h-3.5" />
               <span>Sign Out</span>
@@ -320,29 +322,29 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
         {/* Tracking Main Container */}
         <main className="flex-1 max-w-5xl w-full mx-auto p-4 sm:p-8 space-y-6">
           {/* Welcome & Status Banner */}
-          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div>
-              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#236B48] mb-2">
-                <span className="w-2 h-2 rounded-full bg-[#236B48]" />
+              <div className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#236B48] dark:text-emerald-400 mb-2">
+                <span className="w-2 h-2 rounded-full bg-[#236B48] dark:bg-emerald-400" />
                 <span>Application Enrolment Pipeline</span>
                 <span>·</span>
-                <span className="font-mono text-neutral-700 font-bold">{matchingApp.application_number}</span>
+                <span className="font-mono text-neutral-700 dark:text-slate-200 font-bold">{matchingApp.application_number}</span>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-extrabold font-outfit text-[#20252B]">
+              <h2 className="text-2xl sm:text-3xl font-extrabold font-outfit text-[#20252B] dark:text-slate-50">
                 Welcome, {matchingApp.full_name}
               </h2>
-              <p className="text-xs sm:text-sm text-neutral-600 mt-1">
-                Preferred Position: <strong className="text-neutral-900">{matchingApp.preferred_position}</strong> · Applied: {new Date(matchingApp.created_at).toLocaleDateString()}
+              <p className="text-xs sm:text-sm text-neutral-600 dark:text-slate-400 mt-1">
+                Preferred Position: <strong className="text-neutral-900 dark:text-slate-100">{matchingApp.preferred_position}</strong> · Applied: {new Date(matchingApp.created_at).toLocaleDateString()}
               </p>
             </div>
 
             <div className="shrink-0 flex flex-col items-start md:items-end">
-              <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider">Current Pipeline Status</span>
+              <span className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider">Current Pipeline Status</span>
               <span className={`inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-bold uppercase tracking-wider mt-1 ${
-                matchingApp.status === 'Interview Scheduled' ? 'bg-amber-100 text-amber-900 border border-amber-300' :
-                matchingApp.status === 'Approved' ? 'bg-green-100 text-green-900 border border-green-300' :
-                matchingApp.status === 'Rejected' ? 'bg-red-100 text-red-900 border border-red-300' :
-                'bg-blue-50 text-blue-900 border border-blue-200'
+                matchingApp.status === 'Interview Scheduled' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300 border border-amber-300 dark:border-amber-800/60' :
+                matchingApp.status === 'Approved' ? 'bg-green-100 dark:bg-emerald-950/60 text-green-900 dark:text-emerald-300 border border-green-300 dark:border-emerald-800/60' :
+                matchingApp.status === 'Rejected' ? 'bg-red-100 dark:bg-red-950/60 text-red-900 dark:text-red-300 border border-red-300 dark:border-red-900/60' :
+                'bg-blue-50 dark:bg-blue-950/50 text-blue-900 dark:text-blue-300 border border-blue-200 dark:border-blue-800/60'
               }`}>
                 <CheckCircle2 className="w-3.5 h-3.5" />
                 <span>{matchingApp.status}</span>
@@ -351,8 +353,8 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           </div>
 
           {/* Pipeline Progress Stepper */}
-          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-6">
-            <h3 className="font-outfit font-bold text-base text-[#20252B]">
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
+            <h3 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50">
               Application Milestones & Review Lifecycle
             </h3>
 
@@ -364,10 +366,10 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                     key={st.key}
                     className={`p-4 rounded-xl border flex flex-col justify-between transition-all ${
                       state === 'completed'
-                        ? 'bg-green-50/50 border-green-200 text-neutral-800'
+                        ? 'bg-green-50/50 dark:bg-emerald-950/30 border-green-200 dark:border-emerald-800/60 text-neutral-800 dark:text-slate-200'
                         : state === 'current'
-                        ? 'bg-[#FFF9EB] border-[#E9A923] text-neutral-900 ring-2 ring-[#E9A923]/30'
-                        : 'bg-neutral-50 border-neutral-200 text-neutral-400 opacity-70'
+                        ? 'bg-[#FFF9EB] dark:bg-[#E9A923]/10 border-[#E9A923] text-neutral-900 dark:text-slate-50 ring-2 ring-[#E9A923]/30'
+                        : 'bg-neutral-50 dark:bg-[#1A2438] border-neutral-200 dark:border-slate-800 text-neutral-400 dark:text-slate-500 opacity-70'
                     }`}
                   >
                     <div>
@@ -375,16 +377,16 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                         <span className="font-outfit font-bold text-xs">
                           {st.label}
                         </span>
-                        {state === 'completed' && <CheckCircle2 className="w-4 h-4 text-[#236B48]" />}
+                        {state === 'completed' && <CheckCircle2 className="w-4 h-4 text-[#236B48] dark:text-emerald-400" />}
                         {state === 'current' && <Clock className="w-4 h-4 text-[#E9A923] animate-pulse" />}
                       </div>
-                      <p className="text-[11px] leading-relaxed text-neutral-600">
+                      <p className="text-[11px] leading-relaxed text-neutral-600 dark:text-slate-400">
                         {st.desc}
                       </p>
                     </div>
 
-                    <div className="mt-3 pt-2 border-t border-neutral-200/60 text-[10px] font-semibold uppercase tracking-wider">
-                      {state === 'completed' ? <span className="text-[#236B48]">Cleared</span> :
+                    <div className="mt-3 pt-2 border-t border-neutral-200/60 dark:border-slate-700/60 text-[10px] font-semibold uppercase tracking-wider">
+                      {state === 'completed' ? <span className="text-[#236B48] dark:text-emerald-400">Cleared</span> :
                        state === 'current' ? <span className="text-[#E9A923]">In Progress</span> :
                        <span>Pending</span>}
                     </div>
@@ -396,39 +398,39 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
           {/* Interview Details if Scheduled */}
           {matchingApp.interview_date && (
-            <div className="bg-[#FFF9EB] rounded-2xl p-6 sm:p-8 border border-[#E9A923]/50 shadow-sm space-y-4">
+            <div className="bg-[#FFF9EB] dark:bg-[#E9A923]/10 rounded-2xl p-6 sm:p-8 border border-[#E9A923]/50 shadow-sm space-y-4">
               <div className="flex items-center gap-3">
                 <div className="w-10 h-10 rounded-xl bg-[#E9A923] text-[#20252B] flex items-center justify-center font-bold">
                   <Calendar className="w-5 h-5" />
                 </div>
                 <div>
-                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#236B48]">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-[#236B48] dark:text-emerald-400">
                     Confirmed Technical Interview Schedule
                   </div>
-                  <h4 className="font-outfit font-bold text-lg text-[#20252B]">
+                  <h4 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                     Flash Solar Technical Evaluation Round
                   </h4>
                 </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
-                <div className="p-3 bg-white rounded-lg border border-neutral-200 text-xs">
-                  <div className="text-neutral-500 font-medium">Scheduled Date</div>
-                  <div className="font-bold text-neutral-900 mt-0.5">{matchingApp.interview_date}</div>
+                <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-neutral-200 dark:border-slate-800 text-xs">
+                  <div className="text-neutral-500 dark:text-slate-400 font-medium">Scheduled Date</div>
+                  <div className="font-bold text-neutral-900 dark:text-slate-100 mt-0.5">{matchingApp.interview_date}</div>
                 </div>
-                <div className="p-3 bg-white rounded-lg border border-neutral-200 text-xs">
-                  <div className="text-neutral-500 font-medium">Reporting Time</div>
-                  <div className="font-bold text-neutral-900 mt-0.5">{matchingApp.interview_time || '11:00 AM IST'}</div>
+                <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-neutral-200 dark:border-slate-800 text-xs">
+                  <div className="text-neutral-500 dark:text-slate-400 font-medium">Reporting Time</div>
+                  <div className="font-bold text-neutral-900 dark:text-slate-100 mt-0.5">{matchingApp.interview_time || '11:00 AM IST'}</div>
                 </div>
-                <div className="p-3 bg-white rounded-lg border border-neutral-200 text-xs">
-                  <div className="text-neutral-500 font-medium">Interview Venue</div>
-                  <div className="font-bold text-neutral-900 mt-0.5 truncate">{matchingApp.interview_venue || 'Gurugram Corporate Office'}</div>
+                <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-neutral-200 dark:border-slate-800 text-xs">
+                  <div className="text-neutral-500 dark:text-slate-400 font-medium">Interview Venue</div>
+                  <div className="font-bold text-neutral-900 dark:text-slate-100 mt-0.5 truncate">{matchingApp.interview_venue || 'Gurugram Corporate Office'}</div>
                 </div>
               </div>
 
               {matchingApp.internal_remarks && (
-                <div className="p-3 bg-white rounded-lg border border-neutral-200 text-xs text-neutral-700">
-                  <span className="font-semibold text-neutral-900">Interviewer Instructions: </span>
+                <div className="p-3 bg-white dark:bg-[#131B2B] rounded-lg border border-neutral-200 dark:border-slate-800 text-xs text-neutral-700 dark:text-slate-300">
+                  <span className="font-semibold text-neutral-900 dark:text-slate-100">Interviewer Instructions: </span>
                   {matchingApp.internal_remarks}
                 </div>
               )}
@@ -436,49 +438,49 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           )}
 
           {/* Candidate Dossier Overview */}
-          <div className="bg-white rounded-2xl p-6 sm:p-8 border border-neutral-200 shadow-sm space-y-4">
-            <h4 className="font-outfit font-bold text-base text-[#20252B]">
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-4">
+            <h4 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50">
               Registered Applicant Dossier Details
             </h4>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
-              <div className="p-3 rounded-lg bg-neutral-50 border border-neutral-200">
-                <span className="text-neutral-500 block">Father's Name</span>
-                <strong className="text-neutral-900">{matchingApp.father_name}</strong>
+              <div className="p-3 rounded-lg bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-800">
+                <span className="text-neutral-500 dark:text-slate-400 block">Father's Name</span>
+                <strong className="text-neutral-900 dark:text-slate-100">{matchingApp.father_name}</strong>
               </div>
-              <div className="p-3 rounded-lg bg-neutral-50 border border-neutral-200">
-                <span className="text-neutral-500 block">Educational Qualification</span>
-                <strong className="text-neutral-900 truncate block">{matchingApp.qualification}</strong>
+              <div className="p-3 rounded-lg bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-800">
+                <span className="text-neutral-500 dark:text-slate-400 block">Educational Qualification</span>
+                <strong className="text-neutral-900 dark:text-slate-100 truncate block">{matchingApp.qualification}</strong>
               </div>
-              <div className="p-3 rounded-lg bg-neutral-50 border border-neutral-200">
-                <span className="text-neutral-500 block">Work Experience</span>
-                <strong className="text-neutral-900">{matchingApp.years_of_experience} Years</strong>
+              <div className="p-3 rounded-lg bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-800">
+                <span className="text-neutral-500 dark:text-slate-400 block">Work Experience</span>
+                <strong className="text-neutral-900 dark:text-slate-100">{matchingApp.years_of_experience} Years</strong>
               </div>
-              <div className="p-3 rounded-lg bg-neutral-50 border border-neutral-200">
-                <span className="text-neutral-500 block">Mobile Number</span>
-                <strong className="text-neutral-900">{matchingApp.phone}</strong>
+              <div className="p-3 rounded-lg bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-800">
+                <span className="text-neutral-500 dark:text-slate-400 block">Mobile Number</span>
+                <strong className="text-neutral-900 dark:text-slate-100">{matchingApp.phone}</strong>
               </div>
-              <div className="p-3 rounded-lg bg-neutral-50 border border-neutral-200">
-                <span className="text-neutral-500 block">Registered Email</span>
-                <strong className="text-neutral-900">{matchingApp.email}</strong>
+              <div className="p-3 rounded-lg bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-800">
+                <span className="text-neutral-500 dark:text-slate-400 block">Registered Email</span>
+                <strong className="text-neutral-900 dark:text-slate-100">{matchingApp.email}</strong>
               </div>
-              <div className="p-3 rounded-lg bg-neutral-50 border border-neutral-200">
-                <span className="text-neutral-500 block">Expected Gross Salary</span>
-                <strong className="text-neutral-900">₹{matchingApp.expected_salary.toLocaleString()} / mo</strong>
+              <div className="p-3 rounded-lg bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-800">
+                <span className="text-neutral-500 dark:text-slate-400 block">Expected Gross Salary</span>
+                <strong className="text-neutral-900 dark:text-slate-100">₹{matchingApp.expected_salary.toLocaleString()} / mo</strong>
               </div>
             </div>
 
-            <div className="p-3 rounded-lg bg-neutral-50 border border-neutral-200 text-xs">
-              <span className="text-neutral-500 block mb-1">Residential Address</span>
-              <span className="text-neutral-800">{matchingApp.current_address}</span>
+            <div className="p-3 rounded-lg bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-800 text-xs">
+              <span className="text-neutral-500 dark:text-slate-400 block mb-1">Residential Address</span>
+              <span className="text-neutral-800 dark:text-slate-200">{matchingApp.current_address}</span>
             </div>
 
-            <div className="pt-2 flex items-center justify-between text-xs text-neutral-500 border-t border-neutral-100">
-              <span className="flex items-center gap-1.5 text-[#236B48]">
+            <div className="pt-2 flex items-center justify-between text-xs text-neutral-500 dark:text-slate-400 border-t border-neutral-100 dark:border-slate-800">
+              <span className="flex items-center gap-1.5 text-[#236B48] dark:text-emerald-400">
                 <Shield className="w-4 h-4" />
                 <span>Statutory Regulations & Site Safety Standards v2.0 Accepted</span>
               </span>
-              <span>Need help? Contact <strong className="text-neutral-800">careers@flashsolar.in</strong></span>
+              <span>Need help? Contact <strong className="text-neutral-800 dark:text-slate-200">careers@flashsolar.in</strong></span>
             </div>
           </div>
         </main>
@@ -487,14 +489,14 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
   }
 
   return (
-    <div className="min-h-screen bg-[#F8F9FA] flex flex-col md:flex-row text-neutral-800 font-sans">
+    <div className="min-h-screen bg-[#F8F9FA] dark:bg-[#0B0F17] flex flex-col md:flex-row text-neutral-800 dark:text-slate-100 font-sans transition-colors">
       
       {/* Sidebar Navigation */}
-      <aside className="w-full md:w-64 lg:w-72 bg-[#20252B] text-neutral-300 flex flex-col justify-between border-r border-neutral-800 shrink-0">
+      <aside className="w-full md:w-64 lg:w-72 bg-[#20252B] dark:bg-[#0D1320] text-neutral-300 flex flex-col justify-between border-r border-neutral-800 dark:border-slate-800 shrink-0">
         <div>
           {/* Brand Wordmark */}
-          <div className="p-6 border-b border-neutral-800 flex items-center justify-between">
-            <button onClick={onNavigateHome} className="flex items-center gap-3 text-left">
+          <div className="p-6 border-b border-neutral-800 dark:border-slate-800 flex items-center justify-between">
+            <button onClick={onNavigateHome} className="flex items-center gap-3 text-left cursor-pointer">
               <div className="w-9 h-9 rounded-lg bg-[#E9A923] text-[#20252B] flex items-center justify-center font-bold">
                 FS
               </div>
@@ -510,7 +512,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           </div>
 
           {/* Employee Badge */}
-          <div className="p-4 mx-4 mt-4 bg-neutral-800/80 rounded-xl border border-neutral-700/60 text-xs">
+          <div className="p-4 mx-4 mt-4 bg-neutral-800/80 dark:bg-[#131B2B] rounded-xl border border-neutral-700/60 dark:border-slate-800 text-xs">
             <div className="text-[11px] text-[#E9A923] font-semibold uppercase tracking-wider">
               {employee.employee_id}
             </div>
@@ -520,7 +522,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
             <div className="text-[11px] text-neutral-400 truncate mt-0.5">
               {employee.designation_id}
             </div>
-            <div className="mt-2 pt-2 border-t border-neutral-700 flex items-center justify-between text-[10px] text-emerald-400">
+            <div className="mt-2 pt-2 border-t border-neutral-700 dark:border-slate-800 flex items-center justify-between text-[10px] text-emerald-400">
               <span className="flex items-center gap-1">
                 <span className="w-1.5 h-1.5 rounded-full bg-emerald-400" />
                 {employee.employment_status}
@@ -537,10 +539,10 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                 <button
                   key={item.id}
                   onClick={() => setActiveTab(item.id as EmployeeTab)}
-                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors ${
+                  className={`w-full flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors cursor-pointer ${
                     isActive
                       ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-sm'
-                      : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+                      : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60 dark:hover:bg-slate-800/60'
                   }`}
                 >
                   <div className="flex items-center gap-3 truncate">
@@ -552,7 +554,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
                   {item.badge !== undefined && (
                     <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                      isActive ? 'bg-[#20252B] text-white' : 'bg-neutral-800 text-neutral-300'
+                      isActive ? 'bg-[#20252B] text-white' : 'bg-neutral-800 dark:bg-slate-800 text-neutral-300'
                     }`}>
                       {item.badge}
                     </span>
@@ -564,10 +566,10 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
         </div>
 
         {/* Sidebar Footer */}
-        <div className="p-4 border-t border-neutral-800 space-y-2">
+        <div className="p-4 border-t border-neutral-800 dark:border-slate-800 space-y-2">
           <button
             onClick={onLogout}
-            className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-neutral-300 hover:text-white bg-neutral-800 hover:bg-red-950/80 rounded-lg transition-colors border border-neutral-700"
+            className="w-full flex items-center justify-center gap-2 py-2.5 text-xs font-semibold text-neutral-300 hover:text-white bg-neutral-800 dark:bg-slate-800/80 hover:bg-red-950/80 rounded-lg transition-colors border border-neutral-700 dark:border-slate-700 cursor-pointer"
           >
             <LogOut className="w-3.5 h-3.5" />
             <span>Sign Out Portal</span>
@@ -579,19 +581,21 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
       <div className="flex-1 flex flex-col min-w-0 overflow-y-auto">
         
         {/* Header Bar */}
-        <header className="bg-white border-b border-neutral-200 px-6 py-4 sticky top-0 z-20 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-2 text-xs text-neutral-500">
+        <header className="bg-white dark:bg-[#131B2B] border-b border-neutral-200 dark:border-slate-800 px-6 py-4 sticky top-0 z-20 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2 text-xs text-neutral-500 dark:text-slate-400">
             <span>Employee Portal</span>
             <ChevronRight className="w-3.5 h-3.5" />
-            <span className="font-semibold text-neutral-900 capitalize">
+            <span className="font-semibold text-neutral-900 dark:text-slate-100 capitalize">
               {activeTab}
             </span>
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            <ThemeToggle />
+
             <button
               onClick={onNavigateHome}
-              className="text-xs font-semibold text-neutral-600 hover:text-[#20252B] px-3 py-1.5 rounded-lg border border-neutral-200 hover:bg-neutral-50 transition-colors hidden sm:block"
+              className="text-xs font-semibold text-neutral-600 dark:text-slate-300 hover:text-[#20252B] dark:hover:text-white px-3 py-1.5 rounded-lg border border-neutral-200 dark:border-slate-700 hover:bg-neutral-50 dark:hover:bg-slate-800 transition-colors hidden sm:block cursor-pointer"
             >
               Public Website
             </button>
@@ -601,7 +605,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               <button
                 onClick={handlePunchIn}
                 disabled={punchLoading !== null}
-                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] disabled:opacity-60 rounded-lg shadow-sm transition-colors"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] disabled:opacity-60 rounded-lg shadow-sm transition-colors cursor-pointer"
               >
                 {punchLoading === 'PUNCH_IN' ? (
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -612,14 +616,14 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               </button>
             ) : isSessionActive ? (
               <div className="flex items-center gap-2">
-                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 bg-emerald-100 rounded-lg">
-                  <span className="w-2 h-2 rounded-full bg-[#236B48] animate-pulse" />
+                <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-1 text-[11px] font-semibold text-emerald-800 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 rounded-lg">
+                  <span className="w-2 h-2 rounded-full bg-[#236B48] dark:bg-emerald-400 animate-pulse" />
                   <span>Active since {formatClockTime(todayAttendance.punch_in_time, todayAttendance.check_in)}</span>
                 </span>
                 <button
                   onClick={handlePunchOut}
                   disabled={punchLoading !== null}
-                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#20252B] hover:bg-neutral-800 disabled:opacity-60 rounded-lg shadow-sm transition-colors"
+                  className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-bold text-white bg-[#20252B] dark:bg-slate-800 hover:bg-neutral-800 dark:hover:bg-slate-700 disabled:opacity-60 rounded-lg shadow-sm transition-colors cursor-pointer"
                 >
                   {punchLoading === 'PUNCH_OUT' ? (
                     <Loader2 className="w-3.5 h-3.5 animate-spin text-[#E9A923]" />
@@ -630,8 +634,8 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                 </button>
               </div>
             ) : (
-              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-900 bg-emerald-100 border border-emerald-200 rounded-lg">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#236B48]" />
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-emerald-900 dark:text-emerald-300 bg-emerald-100 dark:bg-emerald-950/60 border border-emerald-200 dark:border-emerald-800/60 rounded-lg">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#236B48] dark:text-emerald-400" />
                 <span>Completed ({todayAttendance.work_hours}h)</span>
               </span>
             )}
@@ -642,22 +646,22 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
         <main className="p-4 sm:p-8 space-y-6 sm:space-y-8 flex-1">
           
           {checkInSuccess && (
-            <div className="p-3.5 bg-emerald-50 border border-emerald-300 text-emerald-950 text-xs rounded-xl flex items-center gap-2.5 shadow-sm">
-              <CheckCircle2 className="w-4 h-4 text-[#236B48] shrink-0" />
+            <div className="p-3.5 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-300 dark:border-emerald-800/60 text-emerald-950 dark:text-emerald-200 text-xs rounded-xl flex items-center gap-2.5 shadow-sm">
+              <CheckCircle2 className="w-4 h-4 text-[#236B48] dark:text-emerald-400 shrink-0" />
               <span className="font-medium">{checkInSuccess}</span>
             </div>
           )}
 
           {gpsError && activeTab !== 'attendance' && (
-            <div className="p-3.5 bg-red-50 border border-red-300 text-red-900 text-xs rounded-xl flex items-start justify-between gap-3 shadow-sm">
+            <div className="p-3.5 bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-900/60 text-red-900 dark:text-red-200 text-xs rounded-xl flex items-start justify-between gap-3 shadow-sm">
               <div className="flex items-start gap-2.5">
-                <AlertCircle className="w-4 h-4 text-red-600 shrink-0 mt-0.5" />
+                <AlertCircle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                 <div>
                   <strong className="block font-bold">GPS Location Required for Attendance</strong>
                   <span className="block mt-0.5">{gpsError}</span>
                 </div>
               </div>
-              <button onClick={() => setGpsError(null)} className="text-red-500 hover:text-red-800">
+              <button onClick={() => setGpsError(null)} className="text-red-500 dark:text-red-400 hover:text-red-800 dark:hover:text-red-200 cursor-pointer">
                 <X className="w-4 h-4" />
               </button>
             </div>
@@ -668,7 +672,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
             <div className="space-y-8">
               
               {/* Welcome Card */}
-              <div className="bg-gradient-to-r from-[#20252B] to-[#2E3640] text-white rounded-2xl p-6 sm:p-8 shadow-md border border-neutral-700 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
+              <div className="bg-gradient-to-r from-[#20252B] to-[#2E3640] dark:from-[#131B2B] dark:to-[#1A2438] text-white rounded-2xl p-6 sm:p-8 shadow-md border border-neutral-700 dark:border-slate-800 flex flex-col md:flex-row justify-between items-start md:items-center gap-6">
                 <div>
                   <div className="text-[11px] font-semibold uppercase tracking-widest text-[#F6C65B]">
                     Flash Solar Technical Personnel
@@ -681,7 +685,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                   </p>
                 </div>
 
-                <div className="bg-neutral-800/90 p-4 rounded-xl border border-neutral-600 text-right">
+                <div className="bg-neutral-800/90 dark:bg-[#0B0F17]/80 p-4 rounded-xl border border-neutral-600 dark:border-slate-700 text-right">
                   <span className="text-[11px] text-neutral-400 block">Flash Solar Service Duration</span>
                   <span className="font-outfit font-bold text-lg text-[#E9A923] block mt-0.5">{calculateTenure()}</span>
                   <span className="text-[10px] text-neutral-400">Joined on {employee.joining_date}</span>
@@ -691,44 +695,44 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               {/* 4 Summary Metric Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 
-                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">
+                <div className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider block">
                     Days Present (This Month)
                   </span>
-                  <div className="font-outfit font-extrabold text-2xl text-[#20252B] mt-1 tabular-nums">
+                  <div className="font-outfit font-extrabold text-2xl text-[#20252B] dark:text-slate-50 mt-1 tabular-nums">
                     {attendanceList.filter(a => a.status === 'Present' || a.status === 'On Site Duty').length} / 26
                   </div>
-                  <span className="text-[10px] text-neutral-400 mt-1 block">Payable working days</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500 mt-1 block">Payable working days</span>
                 </div>
 
-                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">
+                <div className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider block">
                     Available Leave Balance
                   </span>
-                  <div className="font-outfit font-extrabold text-2xl text-[#236B48] mt-1 tabular-nums">
+                  <div className="font-outfit font-extrabold text-2xl text-[#236B48] dark:text-emerald-400 mt-1 tabular-nums">
                     {(leaveBalance.casual_leave_quota - leaveBalance.casual_leave_taken) + (leaveBalance.sick_leave_quota - leaveBalance.sick_leave_taken) + (leaveBalance.earned_leave_quota - leaveBalance.earned_leave_taken)} Days
                   </div>
-                  <span className="text-[10px] text-neutral-400 mt-1 block">Casual + Sick + Earned</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500 mt-1 block">Casual + Sick + Earned</span>
                 </div>
 
-                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">
+                <div className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider block">
                     Current Monthly Net Salary
                   </span>
                   <div className="font-outfit font-extrabold text-2xl text-[#E9A923] mt-1 tabular-nums">
                     ₹{payslips[0]?.net_salary.toLocaleString() || '38,074'}
                   </div>
-                  <span className="text-[10px] text-neutral-400 mt-1 block">{payslips[0]?.month_year || 'November 2026'}</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500 mt-1 block">{payslips[0]?.month_year || 'November 2026'}</span>
                 </div>
 
-                <div className="p-5 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-[11px] font-semibold text-neutral-500 uppercase tracking-wider block">
+                <div className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-[11px] font-semibold text-neutral-500 dark:text-slate-400 uppercase tracking-wider block">
                     Active Advances / Loans
                   </span>
-                  <div className="font-outfit font-extrabold text-2xl text-neutral-800 mt-1 tabular-nums">
+                  <div className="font-outfit font-extrabold text-2xl text-neutral-800 dark:text-slate-100 mt-1 tabular-nums">
                     ₹{(advances.reduce((s, a) => s + (a.status === 'Active' ? a.outstanding_balance : 0), 0) + loans.reduce((s, l) => s + (l.status === 'Active' ? l.outstanding_balance : 0), 0)).toLocaleString()}
                   </div>
-                  <span className="text-[10px] text-neutral-400 mt-1 block">Remaining recovery balance</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500 mt-1 block">Remaining recovery balance</span>
                 </div>
 
               </div>
@@ -737,32 +741,32 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
                 
                 {/* Recent Payslips */}
-                <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm space-y-4">
+                <div className="bg-white dark:bg-[#131B2B] p-6 rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       Recent Monthly Payslips
                     </h3>
-                    <button onClick={() => setActiveTab('payslips')} className="text-xs font-semibold text-[#E9A923] hover:underline">
+                    <button onClick={() => setActiveTab('payslips')} className="text-xs font-semibold text-[#E9A923] hover:underline cursor-pointer">
                       View All
                     </button>
                   </div>
 
-                  <div className="divide-y divide-neutral-100 text-xs">
+                  <div className="divide-y divide-neutral-100 dark:divide-slate-800 text-xs">
                     {payslips.slice(0, 3).map((slip) => (
                       <div key={slip.id} className="py-3 flex items-center justify-between">
                         <div>
-                          <div className="font-bold text-neutral-900">{slip.month_year}</div>
-                          <div className="text-neutral-500 text-[11px]">
+                          <div className="font-bold text-neutral-900 dark:text-slate-100">{slip.month_year}</div>
+                          <div className="text-neutral-500 dark:text-slate-400 text-[11px]">
                             Payable Days: {slip.payable_days} · Gross: ₹{slip.gross_earnings.toLocaleString()}
                           </div>
                         </div>
                         <div className="flex items-center gap-3">
-                          <span className="font-bold text-[#236B48] tabular-nums">
+                          <span className="font-bold text-[#236B48] dark:text-emerald-400 tabular-nums">
                             ₹{slip.net_salary.toLocaleString()}
                           </span>
                           <button
                             onClick={() => setSelectedPayslip(slip)}
-                            className="px-2.5 py-1 text-[11px] font-semibold text-[#20252B] bg-[#FFF9EB] hover:bg-[#E9A923] rounded border border-[#E9A923]/40 transition-colors"
+                            className="px-2.5 py-1 text-[11px] font-semibold text-[#20252B] dark:text-[#F6C65B] bg-[#FFF9EB] dark:bg-[#E9A923]/15 hover:bg-[#E9A923] dark:hover:bg-[#E9A923] dark:hover:text-[#20252B] rounded border border-[#E9A923]/40 transition-colors cursor-pointer"
                           >
                             Print Slip
                           </button>
@@ -773,27 +777,27 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                 </div>
 
                 {/* Company Circulars */}
-                <div className="bg-white p-6 rounded-xl border border-neutral-200 shadow-sm space-y-4">
+                <div className="bg-white dark:bg-[#131B2B] p-6 rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B]">
+                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                       Operational Notices & Circulars
                     </h3>
-                    <span className="text-xs text-neutral-400 font-mono">Head Office</span>
+                    <span className="text-xs text-neutral-400 dark:text-slate-500 font-mono">Head Office</span>
                   </div>
 
                   <div className="space-y-3">
                     {announcements.map((ann) => (
-                      <div key={ann.id} className="p-3 bg-neutral-50 rounded-lg text-xs space-y-1">
+                      <div key={ann.id} className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg text-xs space-y-1">
                         <div className="flex items-center justify-between">
-                          <span className="font-bold text-neutral-900">{ann.title}</span>
+                          <span className="font-bold text-neutral-900 dark:text-slate-100">{ann.title}</span>
                           <span className={`text-[10px] font-bold px-1.5 py-0.5 rounded ${
-                            ann.priority === 'Urgent' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-100 text-emerald-900'
+                            ann.priority === 'Urgent' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-900 dark:text-emerald-300'
                           }`}>
                             {ann.priority}
                           </span>
                         </div>
-                        <p className="text-neutral-600 text-[11px] line-clamp-2">{ann.content}</p>
-                        <div className="text-[10px] text-neutral-400 pt-1">
+                        <p className="text-neutral-600 dark:text-slate-300 text-[11px] line-clamp-2">{ann.content}</p>
+                        <div className="text-[10px] text-neutral-400 dark:text-slate-500 pt-1">
                           By {ann.author_name} · {new Date(ann.created_at).toLocaleDateString()}
                         </div>
                       </div>
@@ -808,46 +812,46 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
           {/* TAB 2: MY PROFILE */}
           {activeTab === 'profile' && (
-            <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-6 max-w-4xl">
+            <div className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6 max-w-4xl">
               <div>
-                <h2 className="text-2xl font-bold font-outfit text-[#20252B]">
+                <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
                   Employee Profile & Official Dossier
                 </h2>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
                   Detailed personal, family, educational, and service records maintained by Flash Solar HRMS.
                 </p>
               </div>
 
               {/* Personal & Contact Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-neutral-100 text-xs sm:text-sm">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-neutral-100 dark:border-slate-800 text-xs sm:text-sm">
                 
                 <div className="space-y-3">
-                  <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400">
+                  <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500">
                     Personal Information
                   </h4>
-                  <div className="space-y-1.5 text-neutral-700">
-                    <div>Full Name: <strong className="text-neutral-900">{employee.full_name}</strong></div>
-                    <div>Father's Name: <strong className="text-neutral-900">{employee.father_name}</strong></div>
-                    <div>Date of Birth: <strong className="text-neutral-900">{employee.dob}</strong></div>
-                    <div>Gender: <strong className="text-neutral-900">{employee.gender}</strong></div>
-                    <div>Blood Group: <strong className="text-neutral-900">{employee.blood_group || 'B+'}</strong></div>
-                    <div>Marital Status: <strong className="text-neutral-900">{employee.marital_status}</strong></div>
+                  <div className="space-y-1.5 text-neutral-700 dark:text-slate-300">
+                    <div>Full Name: <strong className="text-neutral-900 dark:text-slate-100">{employee.full_name}</strong></div>
+                    <div>Father's Name: <strong className="text-neutral-900 dark:text-slate-100">{employee.father_name}</strong></div>
+                    <div>Date of Birth: <strong className="text-neutral-900 dark:text-slate-100">{employee.dob}</strong></div>
+                    <div>Gender: <strong className="text-neutral-900 dark:text-slate-100">{employee.gender}</strong></div>
+                    <div>Blood Group: <strong className="text-neutral-900 dark:text-slate-100">{employee.blood_group || 'B+'}</strong></div>
+                    <div>Marital Status: <strong className="text-neutral-900 dark:text-slate-100">{employee.marital_status}</strong></div>
                   </div>
                 </div>
 
                 <div className="space-y-3">
-                  <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400">
+                  <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500">
                     Contact & Emergency Contact
                   </h4>
-                  <div className="space-y-1.5 text-neutral-700">
-                    <div>Official Email: <strong className="text-neutral-900">{employee.email}</strong></div>
-                    <div>Mobile Phone: <strong className="text-neutral-900">{employee.phone}</strong></div>
-                    <div>Emergency Contact: <strong className="text-neutral-900">{employee.emergency_contact_name} ({employee.emergency_contact_phone})</strong></div>
+                  <div className="space-y-1.5 text-neutral-700 dark:text-slate-300">
+                    <div>Official Email: <strong className="text-neutral-900 dark:text-slate-100">{employee.email}</strong></div>
+                    <div>Mobile Phone: <strong className="text-neutral-900 dark:text-slate-100">{employee.phone}</strong></div>
+                    <div>Emergency Contact: <strong className="text-neutral-900 dark:text-slate-100">{employee.emergency_contact_name} ({employee.emergency_contact_phone})</strong></div>
                     <div className="pt-1 text-xs">
-                      <strong>Current Address:</strong> {employee.current_address}
+                      <strong className="text-neutral-900 dark:text-slate-100">Current Address:</strong> {employee.current_address}
                     </div>
                     <div className="text-xs">
-                      <strong>Permanent Address:</strong> {employee.permanent_address}
+                      <strong className="text-neutral-900 dark:text-slate-100">Permanent Address:</strong> {employee.permanent_address}
                     </div>
                   </div>
                 </div>
@@ -855,38 +859,38 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               </div>
 
               {/* Family Details */}
-              <div className="pt-6 border-t border-neutral-100">
-                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 mb-3">
+              <div className="pt-6 border-t border-neutral-100 dark:border-slate-800">
+                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500 mb-3">
                   Family Members & Dependents
                 </h4>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
                   {employee.family_details?.map((fam, idx) => (
-                    <div key={idx} className="p-3 bg-neutral-50 rounded-lg border border-neutral-200">
-                      <div className="font-bold text-neutral-900">{fam.name} ({fam.relation})</div>
-                      <div className="text-neutral-500 mt-0.5">Contact: {fam.contact} · {fam.occupation || 'N/A'}</div>
+                    <div key={idx} className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-neutral-200 dark:border-slate-800">
+                      <div className="font-bold text-neutral-900 dark:text-slate-100">{fam.name} ({fam.relation})</div>
+                      <div className="text-neutral-500 dark:text-slate-400 mt-0.5">Contact: {fam.contact} · {fam.occupation || 'N/A'}</div>
                     </div>
-                  )) || <div className="text-neutral-400">No family records added.</div>}
+                  )) || <div className="text-neutral-400 dark:text-slate-500">No family records added.</div>}
                 </div>
               </div>
 
               {/* Education & Qualifications */}
-              <div className="pt-6 border-t border-neutral-100">
-                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 mb-3">
+              <div className="pt-6 border-t border-neutral-100 dark:border-slate-800">
+                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500 mb-3">
                   Educational Qualifications
                 </h4>
                 <div className="space-y-2 text-xs">
                   {employee.education_details?.map((edu, idx) => (
-                    <div key={idx} className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 flex items-center justify-between">
+                    <div key={idx} className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-neutral-200 dark:border-slate-800 flex items-center justify-between">
                       <div>
-                        <span className="font-bold text-neutral-900">{edu.degree}</span>
-                        <span className="text-neutral-500 block">{edu.institution}</span>
+                        <span className="font-bold text-neutral-900 dark:text-slate-100">{edu.degree}</span>
+                        <span className="text-neutral-500 dark:text-slate-400 block">{edu.institution}</span>
                       </div>
                       <div className="text-right">
-                        <span className="font-semibold text-neutral-800">{edu.score_percentage}</span>
-                        <span className="text-neutral-400 block">Class of {edu.passing_year}</span>
+                        <span className="font-semibold text-neutral-800 dark:text-slate-200">{edu.score_percentage}</span>
+                        <span className="text-neutral-400 dark:text-slate-500 block">Class of {edu.passing_year}</span>
                       </div>
                     </div>
-                  )) || <div className="text-neutral-400">No education records added.</div>}
+                  )) || <div className="text-neutral-400 dark:text-slate-500">No education records added.</div>}
                 </div>
               </div>
 
@@ -898,18 +902,18 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-xl sm:text-2xl font-bold font-outfit text-[#20252B]">
+                  <h2 className="text-xl sm:text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
                     GPS Attendance Terminal & Duty History
                   </h2>
-                  <p className="text-xs text-neutral-500 mt-0.5">
-                    Punch In and Punch Out with live device GPS verification. Assigned Site: <strong className="text-neutral-700">{employee.work_location}</strong>
+                  <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                    Punch In and Punch Out with live device GPS verification. Assigned Site: <strong className="text-neutral-700 dark:text-slate-200">{employee.work_location}</strong>
                   </p>
                 </div>
 
                 <div className="flex items-center gap-3">
                   <button
                     onClick={() => setShowAttendanceCorrectionModal(true)}
-                    className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-[#20252B] bg-[#FFF9EB] hover:bg-[#E9A923] border border-[#E9A923]/50 rounded-lg transition-colors"
+                    className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-[#20252B] dark:text-[#F6C65B] bg-[#FFF9EB] dark:bg-[#E9A923]/15 hover:bg-[#E9A923] dark:hover:bg-[#E9A923] dark:hover:text-[#20252B] border border-[#E9A923]/50 rounded-lg transition-colors cursor-pointer"
                   >
                     Request Attendance Correction
                   </button>
@@ -917,29 +921,29 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               </div>
 
               {/* Mobile-First GPS Attendance Punch Card */}
-              <div className="bg-white rounded-2xl border border-neutral-200 shadow-sm p-5 sm:p-7 space-y-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100">
+              <div className="bg-white dark:bg-[#131B2B] rounded-2xl border border-neutral-200 dark:border-slate-800 shadow-sm p-5 sm:p-7 space-y-5">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
                   <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-slate-400 block">
                       Current Attendance Status · {todayStr}
                     </span>
                     <div className="flex items-center gap-2.5 mt-1">
                       <span
                         className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold ${
                           isSessionCompleted
-                            ? 'bg-emerald-100 text-[#236B48] border border-emerald-300'
+                            ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300 border border-emerald-300 dark:border-emerald-800/60'
                             : isSessionActive
-                              ? 'bg-[#FFF9EB] text-amber-950 border border-[#E9A923]'
-                              : 'bg-neutral-100 text-neutral-700 border border-neutral-200'
+                              ? 'bg-[#FFF9EB] dark:bg-[#E9A923]/15 text-amber-950 dark:text-[#F6C65B] border border-[#E9A923]'
+                              : 'bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300 border border-neutral-200 dark:border-slate-700'
                         }`}
                       >
                         <span
                           className={`w-2 h-2 rounded-full ${
                             isSessionCompleted
-                              ? 'bg-[#236B48]'
+                              ? 'bg-[#236B48] dark:bg-emerald-400'
                               : isSessionActive
                                 ? 'bg-[#E9A923] animate-pulse'
-                                : 'bg-neutral-400'
+                                : 'bg-neutral-400 dark:bg-slate-500'
                           }`}
                         />
                         {isSessionCompleted
@@ -950,7 +954,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                       </span>
 
                       {todayAttendance?.location_verification_status && (
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 text-[#236B48] border border-emerald-200">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-950/50 text-[#236B48] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/60">
                           <ShieldCheck className="w-3.5 h-3.5" />
                           {todayAttendance.location_verification_status}
                         </span>
@@ -964,7 +968,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                       type="button"
                       onClick={handlePunchIn}
                       disabled={punchLoading !== null || Boolean(todayAttendance)}
-                      className="min-h-[48px] px-5 py-3 rounded-xl font-outfit font-bold text-sm flex items-center justify-center gap-2 bg-[#236B48] hover:bg-[#1C573B] text-white shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-all"
+                      className="min-h-[48px] px-5 py-3 rounded-xl font-outfit font-bold text-sm flex items-center justify-center gap-2 bg-[#236B48] hover:bg-[#1C573B] text-white shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer"
                     >
                       {punchLoading === 'PUNCH_IN' ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -978,7 +982,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                       type="button"
                       onClick={handlePunchOut}
                       disabled={punchLoading !== null || !isSessionActive}
-                      className="min-h-[48px] px-5 py-3 rounded-xl font-outfit font-bold text-sm flex items-center justify-center gap-2 bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-all"
+                      className="min-h-[48px] px-5 py-3 rounded-xl font-outfit font-bold text-sm flex items-center justify-center gap-2 bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] shadow-sm disabled:opacity-45 disabled:cursor-not-allowed transition-all cursor-pointer"
                     >
                       {punchLoading === 'PUNCH_OUT' ? (
                         <Loader2 className="w-4 h-4 animate-spin" />
@@ -992,14 +996,14 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
                 {/* Clear GPS Permission / Signal Error Box */}
                 {gpsError && (
-                  <div className="p-4 rounded-xl bg-red-50 border border-red-300 text-red-900 text-xs flex items-start gap-3">
-                    <AlertCircle className="w-5 h-5 text-red-600 shrink-0 mt-0.5" />
+                  <div className="p-4 rounded-xl bg-red-50 dark:bg-red-950/50 border border-red-300 dark:border-red-900/60 text-red-900 dark:text-red-200 text-xs flex items-start gap-3">
+                    <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
                     <div className="space-y-1 flex-1">
-                      <strong className="block text-sm font-bold text-red-950">
+                      <strong className="block text-sm font-bold text-red-950 dark:text-red-100">
                         GPS Verification Failed — Attendance Not Recorded
                       </strong>
                       <p className="leading-relaxed">{gpsError}</p>
-                      <p className="text-[11px] text-red-800">
+                      <p className="text-[11px] text-red-800 dark:text-red-300/90">
                         Flash Solar requires exact browser GPS permission (high accuracy). IP-based location fallback is disabled for audit integrity.
                       </p>
                     </div>
@@ -1008,30 +1012,30 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
                 {/* Today's Session Telemetry */}
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-                  <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block">
+                  <div className="p-4 rounded-xl bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-800 space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-slate-400 block">
                       Today&apos;s Punch-In Time
                     </span>
-                    <div className="font-outfit font-extrabold text-xl text-[#20252B] tabular-nums">
+                    <div className="font-outfit font-extrabold text-xl text-[#20252B] dark:text-slate-50 tabular-nums">
                       {todayAttendance ? formatClockTime(todayAttendance.punch_in_time, todayAttendance.check_in) : '—'}
                     </div>
-                    <div className="text-[11px] text-neutral-600 font-mono">
+                    <div className="text-[11px] text-neutral-600 dark:text-slate-400 font-mono">
                       {todayAttendance?.punch_in_latitude != null
                         ? `${formatCoordinates(todayAttendance.punch_in_latitude, todayAttendance.punch_in_longitude)} (±${todayAttendance.punch_in_accuracy ?? '—'}m)`
                         : 'GPS not yet captured'}
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-neutral-50 border border-neutral-200 space-y-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 block">
+                  <div className="p-4 rounded-xl bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-800 space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-slate-400 block">
                       Today&apos;s Punch-Out Time
                     </span>
-                    <div className="font-outfit font-extrabold text-xl text-[#20252B] tabular-nums">
+                    <div className="font-outfit font-extrabold text-xl text-[#20252B] dark:text-slate-50 tabular-nums">
                       {todayAttendance?.punch_out_time || todayAttendance?.check_out
                         ? formatClockTime(todayAttendance.punch_out_time, todayAttendance.check_out)
                         : '—'}
                     </div>
-                    <div className="text-[11px] text-neutral-600 font-mono">
+                    <div className="text-[11px] text-neutral-600 dark:text-slate-400 font-mono">
                       {todayAttendance?.punch_out_latitude != null
                         ? `${formatCoordinates(todayAttendance.punch_out_latitude, todayAttendance.punch_out_longitude)} (±${todayAttendance.punch_out_accuracy ?? '—'}m)`
                         : isSessionActive
@@ -1040,14 +1044,14 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                     </div>
                   </div>
 
-                  <div className="p-4 rounded-xl bg-[#FFF9EB] border border-[#E9A923]/40 space-y-1">
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600 block">
+                  <div className="p-4 rounded-xl bg-[#FFF9EB] dark:bg-[#E9A923]/10 border border-[#E9A923]/40 space-y-1">
+                    <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-600 dark:text-slate-300 block">
                       Total Working Hours
                     </span>
-                    <div className="font-outfit font-extrabold text-xl text-[#236B48] tabular-nums">
+                    <div className="font-outfit font-extrabold text-xl text-[#236B48] dark:text-emerald-400 tabular-nums">
                       {todayAttendance ? `${liveWorkHours.toFixed(2)} hrs` : '0.00 hrs'}
                     </div>
-                    <div className="text-[11px] text-neutral-600">
+                    <div className="text-[11px] text-neutral-600 dark:text-slate-400">
                       {isSessionActive
                         ? 'Live session timer running'
                         : isSessionCompleted
@@ -1060,27 +1064,27 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
               {/* Mobile-Friendly Attendance History Cards (< md) */}
               <div className="space-y-3 md:hidden">
-                <h3 className="font-outfit font-bold text-sm text-[#20252B]">
+                <h3 className="font-outfit font-bold text-sm text-[#20252B] dark:text-slate-100">
                   Attendance History ({attendanceList.length})
                 </h3>
                 {attendanceList.length === 0 ? (
-                  <div className="p-6 bg-white rounded-xl border border-neutral-200 text-center text-xs text-neutral-500">
+                  <div className="p-6 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 text-center text-xs text-neutral-500 dark:text-slate-400">
                     No attendance records logged yet.
                   </div>
                 ) : (
                   attendanceList.map((att) => (
-                    <div key={att.id} className="p-4 bg-white rounded-xl border border-neutral-200 shadow-sm space-y-2.5 text-xs">
+                    <div key={att.id} className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm space-y-2.5 text-xs">
                       <div className="flex items-center justify-between">
-                        <span className="font-mono font-bold text-[#20252B]">
+                        <span className="font-mono font-bold text-[#20252B] dark:text-slate-100">
                           {att.attendance_date || att.date}
                         </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
                             att.attendance_status === 'COMPLETED' || att.status === 'Present' || att.status === 'On Site Duty'
-                              ? 'bg-emerald-100 text-[#236B48]'
+                              ? 'bg-emerald-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300'
                               : att.attendance_status === 'ACTIVE'
-                                ? 'bg-amber-100 text-amber-900'
-                                : 'bg-neutral-100 text-neutral-700'
+                                ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300'
+                                : 'bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300'
                           }`}
                         >
                           {att.attendance_status || att.status}
@@ -1088,37 +1092,37 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                       </div>
 
                       <div className="grid grid-cols-2 gap-2 text-[11px]">
-                        <div className="p-2 rounded bg-neutral-50">
-                          <span className="text-neutral-500 block">Punch In</span>
-                          <strong className="font-mono text-neutral-900">
+                        <div className="p-2 rounded bg-neutral-50 dark:bg-[#1A2438]">
+                          <span className="text-neutral-500 dark:text-slate-400 block">Punch In</span>
+                          <strong className="font-mono text-neutral-900 dark:text-slate-100">
                             {formatClockTime(att.punch_in_time, att.check_in)}
                           </strong>
                           {att.punch_in_latitude != null && (
-                            <span className="block font-mono text-[10px] text-neutral-500 truncate">
+                            <span className="block font-mono text-[10px] text-neutral-500 dark:text-slate-400 truncate">
                               {formatCoordinates(att.punch_in_latitude, att.punch_in_longitude)}
                             </span>
                           )}
                         </div>
-                        <div className="p-2 rounded bg-neutral-50">
-                          <span className="text-neutral-500 block">Punch Out</span>
-                          <strong className="font-mono text-neutral-900">
+                        <div className="p-2 rounded bg-neutral-50 dark:bg-[#1A2438]">
+                          <span className="text-neutral-500 dark:text-slate-400 block">Punch Out</span>
+                          <strong className="font-mono text-neutral-900 dark:text-slate-100">
                             {att.punch_out_time || att.check_out
                               ? formatClockTime(att.punch_out_time, att.check_out)
                               : 'Active'}
                           </strong>
                           {att.punch_out_latitude != null && (
-                            <span className="block font-mono text-[10px] text-neutral-500 truncate">
+                            <span className="block font-mono text-[10px] text-neutral-500 dark:text-slate-400 truncate">
                               {formatCoordinates(att.punch_out_latitude, att.punch_out_longitude)}
                             </span>
                           )}
                         </div>
                       </div>
 
-                      <div className="flex items-center justify-between pt-1 border-t border-neutral-100 text-[11px]">
-                        <span className="font-semibold text-neutral-800 tabular-nums">
+                      <div className="flex items-center justify-between pt-1 border-t border-neutral-100 dark:border-slate-800 text-[11px]">
+                        <span className="font-semibold text-neutral-800 dark:text-slate-200 tabular-nums">
                           {att.work_hours} hrs {att.overtime_hours > 0 ? `(+${att.overtime_hours}h OT)` : ''}
                         </span>
-                        <span className="text-[#236B48] font-medium">
+                        <span className="text-[#236B48] dark:text-emerald-400 font-medium">
                           {att.location_verification_status || att.site_location}
                         </span>
                       </div>
@@ -1128,9 +1132,9 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               </div>
 
               {/* Desktop Attendance History Table */}
-              <div className="hidden md:block bg-white rounded-xl border border-neutral-200 overflow-x-auto shadow-sm">
+              <div className="hidden md:block bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 overflow-x-auto shadow-sm">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                  <thead className="bg-neutral-50 dark:bg-[#1A2438] border-b border-neutral-200 dark:border-slate-800 text-neutral-500 dark:text-slate-400 uppercase font-semibold">
                     <tr>
                       <th className="px-4 py-3.5">Date</th>
                       <th className="px-4 py-3.5">Punch In</th>
@@ -1141,33 +1145,33 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                       <th className="px-4 py-3.5">Session Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-neutral-100">
+                  <tbody className="divide-y divide-neutral-100 dark:divide-slate-800">
                     {attendanceList.map((att) => (
-                      <tr key={att.id} className="hover:bg-neutral-50">
-                        <td className="px-4 py-3.5 font-mono font-semibold text-neutral-900">
+                      <tr key={att.id} className="hover:bg-neutral-50 dark:hover:bg-slate-800/50">
+                        <td className="px-4 py-3.5 font-mono font-semibold text-neutral-900 dark:text-slate-100">
                           {att.attendance_date || att.date}
                         </td>
-                        <td className="px-4 py-3.5 font-mono">
+                        <td className="px-4 py-3.5 font-mono text-neutral-800 dark:text-slate-200">
                           {formatClockTime(att.punch_in_time, att.check_in)}
                         </td>
-                        <td className="px-4 py-3.5 font-mono">
+                        <td className="px-4 py-3.5 font-mono text-neutral-800 dark:text-slate-200">
                           {att.punch_out_time || att.check_out
                             ? formatClockTime(att.punch_out_time, att.check_out)
                             : '—'}
                         </td>
-                        <td className="px-4 py-3.5 tabular-nums font-semibold">
+                        <td className="px-4 py-3.5 tabular-nums font-semibold text-neutral-900 dark:text-slate-100">
                           {att.work_hours} hrs
                           {att.overtime_hours > 0 && (
                             <span className="block text-[10px] text-[#E9A923]">+{att.overtime_hours}h OT</span>
                           )}
                         </td>
-                        <td className="px-4 py-3.5 font-mono text-[11px] text-neutral-600">
+                        <td className="px-4 py-3.5 font-mono text-[11px] text-neutral-600 dark:text-slate-400">
                           {att.punch_in_latitude != null && att.punch_in_longitude != null ? (
                             <a
                               href={buildGoogleMapsPinUrl(att.punch_in_latitude, att.punch_in_longitude)}
                               target="_blank"
                               rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-[#236B48] hover:underline"
+                              className="inline-flex items-center gap-1 text-[#236B48] dark:text-emerald-400 hover:underline"
                             >
                               <MapPin className="w-3 h-3 shrink-0" />
                               <span>{formatCoordinates(att.punch_in_latitude, att.punch_in_longitude)}</span>
@@ -1177,14 +1181,14 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                             <span>{att.site_location}</span>
                           )}
                           {att.punch_in_accuracy != null && (
-                            <span className="block text-[10px] text-neutral-400">
+                            <span className="block text-[10px] text-neutral-400 dark:text-slate-500">
                               In: ±{att.punch_in_accuracy}m
                               {att.punch_out_accuracy != null ? ` · Out: ±${att.punch_out_accuracy}m` : ''}
                             </span>
                           )}
                         </td>
                         <td className="px-4 py-3.5">
-                          <span className="text-[11px] font-medium text-neutral-700">
+                          <span className="text-[11px] font-medium text-neutral-700 dark:text-slate-300">
                             {att.location_verification_status || 'Standard Log'}
                           </span>
                         </td>
@@ -1192,10 +1196,10 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                           <span
                             className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
                               att.attendance_status === 'COMPLETED' || att.status === 'Present' || att.status === 'On Site Duty'
-                                ? 'bg-emerald-100 text-emerald-800'
+                                ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                                 : att.attendance_status === 'ACTIVE' || att.status === 'Late Arrival'
-                                  ? 'bg-amber-100 text-amber-800'
-                                  : 'bg-neutral-100 text-neutral-700'
+                                  ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
+                                  : 'bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300'
                             }`}
                           >
                             {att.attendance_status || att.status}
@@ -1211,56 +1215,56 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
           {/* TAB 4: MY SALARY STRUCTURE */}
           {activeTab === 'salary' && (
-            <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-6 max-w-3xl">
+            <div className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6 max-w-3xl">
               <div>
-                <h2 className="text-2xl font-bold font-outfit text-[#20252B]">
+                <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
                   Official Salary Structure & CTC Breakdown
                 </h2>
-                <p className="text-xs text-neutral-500 mt-0.5">
+                <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
                   Assigned compensation structure as per Flash Solar corporate compensation policies.
                 </p>
               </div>
 
-              <div className="p-4 bg-[#FFF9EB] rounded-xl border border-[#E9A923]/40 flex items-center justify-between">
+              <div className="p-4 bg-[#FFF9EB] dark:bg-[#E9A923]/10 rounded-xl border border-[#E9A923]/40 flex items-center justify-between">
                 <div>
-                  <span className="text-xs text-neutral-500">Grade & Structure</span>
-                  <div className="font-outfit font-bold text-lg text-[#20252B]">{salaryStructure.name}</div>
+                  <span className="text-xs text-neutral-500 dark:text-slate-400">Grade & Structure</span>
+                  <div className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">{salaryStructure.name}</div>
                 </div>
                 <div className="text-right">
-                  <span className="text-xs text-neutral-500">Overtime Rate</span>
-                  <div className="font-bold text-sm text-[#236B48]">₹{salaryStructure.overtime_hourly_rate}/hour</div>
+                  <span className="text-xs text-neutral-500 dark:text-slate-400">Overtime Rate</span>
+                  <div className="font-bold text-sm text-[#236B48] dark:text-emerald-400">₹{salaryStructure.overtime_hourly_rate}/hour</div>
                 </div>
               </div>
 
               {/* Earnings Table */}
               <div className="space-y-3">
-                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400">
+                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500">
                   Fixed Monthly Earnings
                 </h4>
-                <div className="divide-y divide-neutral-100 text-xs">
+                <div className="divide-y divide-neutral-100 dark:divide-slate-800 text-xs text-neutral-700 dark:text-slate-300">
                   <div className="py-2.5 flex justify-between">
                     <span>Basic Salary</span>
-                    <strong className="font-mono">₹{salaryStructure.basic_salary.toLocaleString()}</strong>
+                    <strong className="font-mono text-neutral-900 dark:text-slate-100">₹{salaryStructure.basic_salary.toLocaleString()}</strong>
                   </div>
                   <div className="py-2.5 flex justify-between">
                     <span>House Rent Allowance (HRA)</span>
-                    <strong className="font-mono">₹{salaryStructure.hra.toLocaleString()}</strong>
+                    <strong className="font-mono text-neutral-900 dark:text-slate-100">₹{salaryStructure.hra.toLocaleString()}</strong>
                   </div>
                   <div className="py-2.5 flex justify-between">
                     <span>Travel / Conveyance Allowance</span>
-                    <strong className="font-mono">₹{salaryStructure.travel_allowance.toLocaleString()}</strong>
+                    <strong className="font-mono text-neutral-900 dark:text-slate-100">₹{salaryStructure.travel_allowance.toLocaleString()}</strong>
                   </div>
                   <div className="py-2.5 flex justify-between">
                     <span>Special Allowance</span>
-                    <strong className="font-mono">₹{salaryStructure.special_allowance.toLocaleString()}</strong>
+                    <strong className="font-mono text-neutral-900 dark:text-slate-100">₹{salaryStructure.special_allowance.toLocaleString()}</strong>
                   </div>
                   <div className="py-2.5 flex justify-between">
                     <span>Other Site / Field Allowances</span>
-                    <strong className="font-mono">₹{salaryStructure.other_allowances.toLocaleString()}</strong>
+                    <strong className="font-mono text-neutral-900 dark:text-slate-100">₹{salaryStructure.other_allowances.toLocaleString()}</strong>
                   </div>
-                  <div className="py-3 flex justify-between text-sm font-bold bg-neutral-50 px-2 rounded">
+                  <div className="py-3 flex justify-between text-sm font-bold bg-neutral-50 dark:bg-[#1A2438] px-2 rounded text-neutral-900 dark:text-slate-50">
                     <span>Total Monthly Gross Base</span>
-                    <span className="text-[#20252B] font-mono">
+                    <span className="text-[#20252B] dark:text-[#F6C65B] font-mono">
                       ₹{(salaryStructure.basic_salary + salaryStructure.hra + salaryStructure.travel_allowance + salaryStructure.special_allowance + salaryStructure.other_allowances).toLocaleString()}
                     </span>
                   </div>
@@ -1268,18 +1272,18 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               </div>
 
               {/* Deductions Rule */}
-              <div className="space-y-3 pt-4 border-t border-neutral-100">
-                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400">
+              <div className="space-y-3 pt-4 border-t border-neutral-100 dark:border-slate-800">
+                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500">
                   Statutory Deductions & Social Security
                 </h4>
                 <div className="grid grid-cols-2 gap-4 text-xs">
-                  <div className="p-3 bg-neutral-50 rounded-lg">
-                    <span className="text-neutral-500 block">Provident Fund (PF Employee)</span>
-                    <strong className="text-neutral-900">{salaryStructure.pf_deduction_percent}% of Basic</strong>
+                  <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-transparent dark:border-slate-800">
+                    <span className="text-neutral-500 dark:text-slate-400 block">Provident Fund (PF Employee)</span>
+                    <strong className="text-neutral-900 dark:text-slate-100">{salaryStructure.pf_deduction_percent}% of Basic</strong>
                   </div>
-                  <div className="p-3 bg-neutral-50 rounded-lg">
-                    <span className="text-neutral-500 block">Employees' State Insurance (ESI)</span>
-                    <strong className="text-neutral-900">{salaryStructure.esi_deduction_percent > 0 ? `${salaryStructure.esi_deduction_percent}% of Gross` : 'Exempted (> ₹21,000)'}</strong>
+                  <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-transparent dark:border-slate-800">
+                    <span className="text-neutral-500 dark:text-slate-400 block">Employees' State Insurance (ESI)</span>
+                    <strong className="text-neutral-900 dark:text-slate-100">{salaryStructure.esi_deduction_percent > 0 ? `${salaryStructure.esi_deduction_percent}% of Gross` : 'Exempted (> ₹21,000)'}</strong>
                   </div>
                 </div>
               </div>
@@ -1292,10 +1296,10 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-bold font-outfit text-[#20252B]">
+                  <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
                     Monthly Payslips & Statements
                   </h2>
-                  <p className="text-xs text-neutral-500 mt-0.5">
+                  <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
                     Official payslips generated from certified attendance, overtime, and statutory deductions.
                   </p>
                 </div>
@@ -1303,37 +1307,37 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {payslips.map((slip) => (
-                  <div key={slip.id} className="bg-white rounded-xl border border-neutral-200 p-6 space-y-4 shadow-sm flex flex-col justify-between">
+                  <div key={slip.id} className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 p-6 space-y-4 shadow-sm flex flex-col justify-between">
                     <div>
                       <div className="flex items-center justify-between">
-                        <span className="font-outfit font-bold text-lg text-neutral-900">{slip.month_year}</span>
-                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 text-emerald-800">
+                        <span className="font-outfit font-bold text-lg text-neutral-900 dark:text-slate-50">{slip.month_year}</span>
+                        <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300">
                           {slip.status}
                         </span>
                       </div>
-                      <div className="text-xs text-neutral-500 mt-1">
+                      <div className="text-xs text-neutral-500 dark:text-slate-400 mt-1">
                         Payable Days: {slip.payable_days} · OT: {slip.overtime_hours} hrs
                       </div>
 
-                      <div className="mt-4 pt-3 border-t border-neutral-100 space-y-1.5 text-xs">
-                        <div className="flex justify-between text-neutral-600">
+                      <div className="mt-4 pt-3 border-t border-neutral-100 dark:border-slate-800 space-y-1.5 text-xs">
+                        <div className="flex justify-between text-neutral-600 dark:text-slate-300">
                           <span>Gross Earnings:</span>
                           <span className="font-mono">₹{slip.gross_earnings.toLocaleString()}</span>
                         </div>
-                        <div className="flex justify-between text-neutral-600">
+                        <div className="flex justify-between text-neutral-600 dark:text-slate-300">
                           <span>Total Deductions:</span>
-                          <span className="font-mono text-red-600">-₹{slip.total_deductions.toLocaleString()}</span>
+                          <span className="font-mono text-red-600 dark:text-red-400">-₹{slip.total_deductions.toLocaleString()}</span>
                         </div>
-                        <div className="flex justify-between text-sm font-bold pt-2 border-t border-neutral-100">
+                        <div className="flex justify-between text-sm font-bold pt-2 border-t border-neutral-100 dark:border-slate-800 text-neutral-900 dark:text-slate-100">
                           <span>Net Take-Home:</span>
-                          <span className="font-mono text-[#236B48]">₹{slip.net_salary.toLocaleString()}</span>
+                          <span className="font-mono text-[#236B48] dark:text-emerald-400">₹{slip.net_salary.toLocaleString()}</span>
                         </div>
                       </div>
                     </div>
 
                     <button
                       onClick={() => setSelectedPayslip(slip)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-all"
+                      className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-all cursor-pointer"
                     >
                       <Printer className="w-3.5 h-3.5" />
                       <span>View & Print Payslip</span>
@@ -1349,16 +1353,16 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-bold font-outfit text-[#20252B]">
+                  <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
                     Salary Advance Requests & History
                   </h2>
-                  <p className="text-xs text-neutral-500 mt-0.5">
+                  <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
                     Request emergency salary advances with transparent monthly recovery schedules.
                   </p>
                 </div>
                 <button
                   onClick={() => setShowAdvanceModal(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Request New Advance</span>
@@ -1366,9 +1370,9 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               </div>
 
               {/* Advances Table */}
-              <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-sm">
+              <div className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 overflow-x-auto shadow-sm">
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                  <thead className="bg-neutral-50 dark:bg-[#1A2438] border-b border-neutral-200 dark:border-slate-800 text-neutral-500 dark:text-slate-400 uppercase font-semibold">
                     <tr>
                       <th className="px-5 py-3.5">Sanction Date</th>
                       <th className="px-5 py-3.5">Advance Amount</th>
@@ -1378,17 +1382,17 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                       <th className="px-5 py-3.5">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-neutral-100">
+                  <tbody className="divide-y divide-neutral-100 dark:divide-slate-800">
                     {advances.map((adv) => (
-                      <tr key={adv.id} className="hover:bg-neutral-50">
-                        <td className="px-5 py-3.5 font-semibold text-neutral-900">{adv.issue_date}</td>
-                        <td className="px-5 py-3.5 font-mono font-bold text-neutral-900">₹{adv.amount.toLocaleString()}</td>
-                        <td className="px-5 py-3.5 font-mono text-neutral-600">₹{adv.recovery_per_month.toLocaleString()}/mo</td>
-                        <td className="px-5 py-3.5 font-mono text-emerald-700">₹{adv.total_recovered.toLocaleString()}</td>
-                        <td className="px-5 py-3.5 font-mono font-bold text-amber-700">₹{adv.outstanding_balance.toLocaleString()}</td>
+                      <tr key={adv.id} className="hover:bg-neutral-50 dark:hover:bg-slate-800/50">
+                        <td className="px-5 py-3.5 font-semibold text-neutral-900 dark:text-slate-100">{adv.issue_date}</td>
+                        <td className="px-5 py-3.5 font-mono font-bold text-neutral-900 dark:text-slate-100">₹{adv.amount.toLocaleString()}</td>
+                        <td className="px-5 py-3.5 font-mono text-neutral-600 dark:text-slate-300">₹{adv.recovery_per_month.toLocaleString()}/mo</td>
+                        <td className="px-5 py-3.5 font-mono text-emerald-700 dark:text-emerald-400">₹{adv.total_recovered.toLocaleString()}</td>
+                        <td className="px-5 py-3.5 font-mono font-bold text-amber-700 dark:text-amber-400">₹{adv.outstanding_balance.toLocaleString()}</td>
                         <td className="px-5 py-3.5">
                           <span className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
-                            adv.status === 'Active' ? 'bg-amber-100 text-amber-800' : 'bg-emerald-100 text-emerald-800'
+                            adv.status === 'Active' ? 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300' : 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300'
                           }`}>
                             {adv.status}
                           </span>
@@ -1404,23 +1408,23 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           {/* TAB 7: MY LOANS */}
           {activeTab === 'loans' && (
             <div className="space-y-6">
-              <h2 className="text-2xl font-bold font-outfit text-[#20252B]">Company Loans & EMI Repayment</h2>
+              <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">Company Loans & EMI Repayment</h2>
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 {loans.map((loan) => (
-                  <div key={loan.id} className="bg-white rounded-xl border border-neutral-200 p-6 space-y-3">
+                  <div key={loan.id} className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 p-6 space-y-3 shadow-sm">
                     <div className="flex justify-between items-center">
-                      <span className="font-outfit font-bold text-lg text-neutral-900">Principal: ₹{loan.principal_amount.toLocaleString()}</span>
-                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 text-amber-800">{loan.status}</span>
+                      <span className="font-outfit font-bold text-lg text-neutral-900 dark:text-slate-50">Principal: ₹{loan.principal_amount.toLocaleString()}</span>
+                      <span className="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300">{loan.status}</span>
                     </div>
-                    <p className="text-xs text-neutral-600">{loan.purpose}</p>
-                    <div className="pt-3 border-t border-neutral-100 grid grid-cols-2 gap-4 text-xs">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400">{loan.purpose}</p>
+                    <div className="pt-3 border-t border-neutral-100 dark:border-slate-800 grid grid-cols-2 gap-4 text-xs">
                       <div>
-                        <span className="text-neutral-500 block">Monthly EMI</span>
-                        <strong className="font-mono text-neutral-900">₹{loan.monthly_emi.toLocaleString()}/mo</strong>
+                        <span className="text-neutral-500 dark:text-slate-400 block">Monthly EMI</span>
+                        <strong className="font-mono text-neutral-900 dark:text-slate-100">₹{loan.monthly_emi.toLocaleString()}/mo</strong>
                       </div>
                       <div>
-                        <span className="text-neutral-500 block">Outstanding Balance</span>
-                        <strong className="font-mono text-red-600">₹{loan.outstanding_balance.toLocaleString()}</strong>
+                        <span className="text-neutral-500 dark:text-slate-400 block">Outstanding Balance</span>
+                        <strong className="font-mono text-red-600 dark:text-red-400">₹{loan.outstanding_balance.toLocaleString()}</strong>
                       </div>
                     </div>
                   </div>
@@ -1434,16 +1438,16 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
             <div className="space-y-6">
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
-                  <h2 className="text-2xl font-bold font-outfit text-[#20252B]">
+                  <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
                     Leave Management & Balances
                   </h2>
-                  <p className="text-xs text-neutral-500 mt-0.5">
+                  <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
                     View remaining leave quotas and submit applications for planned absences.
                   </p>
                 </div>
                 <button
                   onClick={() => setShowLeaveModal(true)}
-                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>Apply for Leave</span>
@@ -1452,46 +1456,46 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
               {/* 4 Leave Balance Cards */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-                <div className="p-4 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-xs font-semibold text-neutral-500 block">Casual Leave (CL)</span>
+                <div className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-xs font-semibold text-neutral-500 dark:text-slate-400 block">Casual Leave (CL)</span>
                   <div className="text-2xl font-extrabold font-outfit text-[#E9A923] mt-1 tabular-nums">
                     {leaveBalance.casual_leave_quota - leaveBalance.casual_leave_taken} / {leaveBalance.casual_leave_quota}
                   </div>
-                  <span className="text-[10px] text-neutral-400 mt-0.5 block">{leaveBalance.casual_leave_taken} days consumed</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500 mt-0.5 block">{leaveBalance.casual_leave_taken} days consumed</span>
                 </div>
 
-                <div className="p-4 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-xs font-semibold text-neutral-500 block">Sick Leave (SL)</span>
-                  <div className="text-2xl font-extrabold font-outfit text-red-600 mt-1 tabular-nums">
+                <div className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-xs font-semibold text-neutral-500 dark:text-slate-400 block">Sick Leave (SL)</span>
+                  <div className="text-2xl font-extrabold font-outfit text-red-600 dark:text-red-400 mt-1 tabular-nums">
                     {leaveBalance.sick_leave_quota - leaveBalance.sick_leave_taken} / {leaveBalance.sick_leave_quota}
                   </div>
-                  <span className="text-[10px] text-neutral-400 mt-0.5 block">{leaveBalance.sick_leave_taken} days consumed</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500 mt-0.5 block">{leaveBalance.sick_leave_taken} days consumed</span>
                 </div>
 
-                <div className="p-4 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-xs font-semibold text-neutral-500 block">Earned Leave (EL)</span>
-                  <div className="text-2xl font-extrabold font-outfit text-[#236B48] mt-1 tabular-nums">
+                <div className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-xs font-semibold text-neutral-500 dark:text-slate-400 block">Earned Leave (EL)</span>
+                  <div className="text-2xl font-extrabold font-outfit text-[#236B48] dark:text-emerald-400 mt-1 tabular-nums">
                     {leaveBalance.earned_leave_quota - leaveBalance.earned_leave_taken} / {leaveBalance.earned_leave_quota}
                   </div>
-                  <span className="text-[10px] text-neutral-400 mt-0.5 block">{leaveBalance.earned_leave_taken} days consumed</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500 mt-0.5 block">{leaveBalance.earned_leave_taken} days consumed</span>
                 </div>
 
-                <div className="p-4 bg-white rounded-xl border border-neutral-200 shadow-sm">
-                  <span className="text-xs font-semibold text-neutral-500 block">Unpaid Leave (LWP)</span>
-                  <div className="text-2xl font-extrabold font-outfit text-neutral-700 mt-1 tabular-nums">
+                <div className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
+                  <span className="text-xs font-semibold text-neutral-500 dark:text-slate-400 block">Unpaid Leave (LWP)</span>
+                  <div className="text-2xl font-extrabold font-outfit text-neutral-700 dark:text-slate-200 mt-1 tabular-nums">
                     {leaveBalance.unpaid_leave_taken} Days
                   </div>
-                  <span className="text-[10px] text-neutral-400 mt-0.5 block">Approved salary loss</span>
+                  <span className="text-[10px] text-neutral-400 dark:text-slate-500 mt-0.5 block">Approved salary loss</span>
                 </div>
               </div>
 
               {/* Leave Requests Table */}
-              <div className="bg-white rounded-xl border border-neutral-200 overflow-hidden shadow-sm">
-                <div className="p-4 border-b border-neutral-100 font-bold text-xs uppercase tracking-wider text-neutral-500">
+              <div className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 overflow-x-auto shadow-sm">
+                <div className="p-4 border-b border-neutral-100 dark:border-slate-800 font-bold text-xs uppercase tracking-wider text-neutral-500 dark:text-slate-400">
                   My Leave Applications History
                 </div>
                 <table className="w-full text-left text-xs">
-                  <thead className="bg-neutral-50 border-b border-neutral-200 text-neutral-500 uppercase font-semibold">
+                  <thead className="bg-neutral-50 dark:bg-[#1A2438] border-b border-neutral-200 dark:border-slate-800 text-neutral-500 dark:text-slate-400 uppercase font-semibold">
                     <tr>
                       <th className="px-5 py-3">Leave Type</th>
                       <th className="px-5 py-3">Dates</th>
@@ -1500,16 +1504,16 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                       <th className="px-5 py-3">Status</th>
                     </tr>
                   </thead>
-                  <tbody className="divide-y divide-neutral-100">
+                  <tbody className="divide-y divide-neutral-100 dark:divide-slate-800">
                     {leaveRequests.map((lr) => (
-                      <tr key={lr.id} className="hover:bg-neutral-50">
-                        <td className="px-5 py-3.5 font-semibold text-neutral-900">{lr.leave_type}</td>
-                        <td className="px-5 py-3.5 text-neutral-600">{lr.start_date} to {lr.end_date}</td>
-                        <td className="px-5 py-3.5 font-bold tabular-nums">{lr.days_count} Days</td>
-                        <td className="px-5 py-3.5 text-neutral-600">{lr.reason}</td>
+                      <tr key={lr.id} className="hover:bg-neutral-50 dark:hover:bg-slate-800/50">
+                        <td className="px-5 py-3.5 font-semibold text-neutral-900 dark:text-slate-100">{lr.leave_type}</td>
+                        <td className="px-5 py-3.5 text-neutral-600 dark:text-slate-300">{lr.start_date} to {lr.end_date}</td>
+                        <td className="px-5 py-3.5 font-bold tabular-nums text-neutral-900 dark:text-slate-100">{lr.days_count} Days</td>
+                        <td className="px-5 py-3.5 text-neutral-600 dark:text-slate-300">{lr.reason}</td>
                         <td className="px-5 py-3.5">
                           <span className={`px-2.5 py-1 rounded text-[11px] font-semibold ${
-                            lr.status === 'Approved' ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'
+                            lr.status === 'Approved' ? 'bg-emerald-100 dark:bg-emerald-950/60 text-emerald-800 dark:text-emerald-300' : 'bg-amber-100 dark:bg-amber-950/60 text-amber-800 dark:text-amber-300'
                           }`}>
                             {lr.status}
                           </span>
@@ -1525,18 +1529,18 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           {/* TAB 9: MY SHIFT */}
           {activeTab === 'shift' && (
             <div className="space-y-6 max-w-3xl">
-              <h2 className="text-2xl font-bold font-outfit text-[#20252B]">Work Shifts & Timings</h2>
+              <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">Work Shifts & Timings</h2>
               <div className="space-y-4">
                 {shifts.map((s) => (
-                  <div key={s.id} className="bg-white p-6 rounded-xl border border-neutral-200 space-y-2">
+                  <div key={s.id} className="bg-white dark:bg-[#131B2B] p-6 rounded-xl border border-neutral-200 dark:border-slate-800 space-y-2 shadow-sm">
                     <div className="flex justify-between items-center">
-                      <span className="font-outfit font-bold text-lg text-neutral-900">{s.name}</span>
-                      <span className="text-xs font-semibold text-[#236B48] bg-[#FFF9EB] px-2.5 py-0.5 rounded border border-[#E9A923]/30">
+                      <span className="font-outfit font-bold text-lg text-neutral-900 dark:text-slate-50">{s.name}</span>
+                      <span className="text-xs font-semibold text-[#236B48] dark:text-emerald-400 bg-[#FFF9EB] dark:bg-[#E9A923]/15 px-2.5 py-0.5 rounded border border-[#E9A923]/30">
                         {s.location_type}
                       </span>
                     </div>
-                    <div className="text-xs text-neutral-600">
-                      Hours: <strong className="text-neutral-900">{s.start_time} - {s.end_time}</strong> · Break: {s.break_minutes} mins · Weekly Off: {s.weekly_off_days.join(', ')}
+                    <div className="text-xs text-neutral-600 dark:text-slate-400">
+                      Hours: <strong className="text-neutral-900 dark:text-slate-100">{s.start_time} - {s.end_time}</strong> · Break: {s.break_minutes} mins · Weekly Off: {s.weekly_off_days.join(', ')}
                     </div>
                   </div>
                 ))}
@@ -1546,46 +1550,46 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
           {/* TAB 10: MY WORK EXPERIENCE */}
           {activeTab === 'experience' && (
-            <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 shadow-sm space-y-6 max-w-4xl">
-              <h2 className="text-2xl font-bold font-outfit text-[#20252B]">
+            <div className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6 max-w-4xl">
+              <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
                 Experience, Service Duration & Promotions
               </h2>
               
-              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5 bg-[#FFF9EB] rounded-xl border border-[#E9A923]/30 text-xs">
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 p-5 bg-[#FFF9EB] dark:bg-[#E9A923]/10 rounded-xl border border-[#E9A923]/30 text-xs">
                 <div>
-                  <span className="text-neutral-500 block">Flash Solar Service Duration</span>
-                  <strong className="text-base text-[#20252B] font-outfit">{calculateTenure()}</strong>
+                  <span className="text-neutral-500 dark:text-slate-400 block">Flash Solar Service Duration</span>
+                  <strong className="text-base text-[#20252B] dark:text-slate-50 font-outfit">{calculateTenure()}</strong>
                 </div>
                 <div>
-                  <span className="text-neutral-500 block">Past Experience Prior to Flash</span>
-                  <strong className="text-base text-[#20252B] font-outfit">{employee.past_experience_years} Years</strong>
+                  <span className="text-neutral-500 dark:text-slate-400 block">Past Experience Prior to Flash</span>
+                  <strong className="text-base text-[#20252B] dark:text-slate-50 font-outfit">{employee.past_experience_years} Years</strong>
                 </div>
                 <div>
-                  <span className="text-neutral-500 block">Total Career Experience</span>
-                  <strong className="text-base text-[#236B48] font-outfit">
+                  <span className="text-neutral-500 dark:text-slate-400 block">Total Career Experience</span>
+                  <strong className="text-base text-[#236B48] dark:text-emerald-400 font-outfit">
                     {(employee.past_experience_years + 2.5).toFixed(1)} Years
                   </strong>
                 </div>
               </div>
 
               {/* Service History Timeline */}
-              <div className="space-y-4 pt-4 border-t border-neutral-100">
-                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400">
+              <div className="space-y-4 pt-4 border-t border-neutral-100 dark:border-slate-800">
+                <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500">
                   Career Milestones at Flash Solar
                 </h4>
                 <div className="space-y-3">
                   {employee.history?.map((h) => (
-                    <div key={h.id} className="p-3 bg-neutral-50 rounded-lg border border-neutral-200 flex items-start justify-between text-xs">
+                    <div key={h.id} className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-neutral-200 dark:border-slate-800 flex items-start justify-between text-xs">
                       <div>
-                        <div className="font-bold text-neutral-900 flex items-center gap-2">
+                        <div className="font-bold text-neutral-900 dark:text-slate-100 flex items-center gap-2">
                           <span>{h.type}</span>
-                          <span className="text-neutral-400 font-normal">· {h.date}</span>
+                          <span className="text-neutral-400 dark:text-slate-500 font-normal">· {h.date}</span>
                         </div>
-                        <p className="text-neutral-600 mt-1">{h.description}</p>
+                        <p className="text-neutral-600 dark:text-slate-300 mt-1">{h.description}</p>
                       </div>
-                      <span className="text-[11px] text-neutral-400">Approved: {h.approved_by}</span>
+                      <span className="text-[11px] text-neutral-400 dark:text-slate-500">Approved: {h.approved_by}</span>
                     </div>
-                  )) || <div className="text-neutral-400 text-xs">No service events logged.</div>}
+                  )) || <div className="text-neutral-400 dark:text-slate-500 text-xs">No service events logged.</div>}
                 </div>
               </div>
             </div>
@@ -1594,17 +1598,17 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           {/* TAB 11: MY DOCUMENTS */}
           {activeTab === 'documents' && (
             <div className="space-y-6 max-w-3xl">
-              <h2 className="text-2xl font-bold font-outfit text-[#20252B]">Official Employee Documents</h2>
+              <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">Official Employee Documents</h2>
               <div className="space-y-3">
                 {employee.documents?.map((doc) => (
-                  <div key={doc.id} className="p-4 bg-white rounded-xl border border-neutral-200 flex items-center justify-between text-xs">
+                  <div key={doc.id} className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 flex items-center justify-between text-xs shadow-sm">
                     <div>
-                      <span className="font-bold text-neutral-900 block">{doc.name}</span>
-                      <span className="text-neutral-400 text-[11px]">Category: {doc.category} · Uploaded: {doc.upload_date}</span>
+                      <span className="font-bold text-neutral-900 dark:text-slate-100 block">{doc.name}</span>
+                      <span className="text-neutral-400 dark:text-slate-500 text-[11px]">Category: {doc.category} · Uploaded: {doc.upload_date}</span>
                     </div>
                     <button
                       onClick={() => showToast(`Simulated secure download of ${doc.name} from Supabase Encrypted Storage.`)}
-                      className="px-3 py-1.5 text-xs font-semibold text-[#20252B] bg-[#FFF9EB] border border-[#E9A923] rounded hover:bg-[#E9A923]"
+                      className="px-3 py-1.5 text-xs font-semibold text-[#20252B] dark:text-[#F6C65B] bg-[#FFF9EB] dark:bg-[#E9A923]/15 border border-[#E9A923] rounded hover:bg-[#E9A923] dark:hover:text-[#20252B] transition-colors cursor-pointer"
                     >
                       Download File
                     </button>
@@ -1617,16 +1621,16 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           {/* TAB 12: COMPANY ANNOUNCEMENTS */}
           {activeTab === 'announcements' && (
             <div className="space-y-6 max-w-4xl">
-              <h2 className="text-2xl font-bold font-outfit text-[#20252B]">Company Operational Circulars</h2>
+              <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">Company Operational Circulars</h2>
               <div className="space-y-4">
                 {announcements.map((ann) => (
-                  <div key={ann.id} className="p-5 bg-white rounded-xl border border-neutral-200 space-y-2">
+                  <div key={ann.id} className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 space-y-2 shadow-sm">
                     <div className="flex justify-between items-center">
-                      <span className="font-outfit font-bold text-base text-neutral-900">{ann.title}</span>
-                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-neutral-100">{ann.priority}</span>
+                      <span className="font-outfit font-bold text-base text-neutral-900 dark:text-slate-50">{ann.title}</span>
+                      <span className="text-[10px] uppercase font-bold px-2 py-0.5 rounded bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300">{ann.priority}</span>
                     </div>
-                    <p className="text-xs text-neutral-600 leading-relaxed">{ann.content}</p>
-                    <div className="text-[11px] text-neutral-400 pt-2 border-t border-neutral-100">
+                    <p className="text-xs text-neutral-600 dark:text-slate-300 leading-relaxed">{ann.content}</p>
+                    <div className="text-[11px] text-neutral-400 dark:text-slate-500 pt-2 border-t border-neutral-100 dark:border-slate-800">
                       Author: {ann.author_name} · {new Date(ann.created_at).toLocaleDateString()}
                     </div>
                   </div>
@@ -1637,15 +1641,15 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
           {/* TAB 13: HELP & SUPPORT */}
           {activeTab === 'support' && (
-            <div className="bg-white rounded-xl border border-neutral-200 p-6 sm:p-8 space-y-4 max-w-2xl">
-              <h2 className="text-2xl font-bold font-outfit text-[#20252B]">HR & Technical Support Desk</h2>
-              <p className="text-xs text-neutral-600">
+            <div className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 p-6 sm:p-8 space-y-4 max-w-2xl shadow-sm">
+              <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">HR & Technical Support Desk</h2>
+              <p className="text-xs text-neutral-600 dark:text-slate-400">
                 For queries regarding payroll deductions, EPF UAN linking, ESIC cards, or site deployment allowances, contact the administrative desk:
               </p>
-              <div className="p-4 bg-neutral-50 rounded-lg space-y-2 text-xs">
-                <div><strong>HR Administration:</strong> <a href="mailto:hr@flashsolar.in" className="text-neutral-900 underline">hr@flashsolar.in</a></div>
-                <div><strong>Payroll & Accounts:</strong> <a href="mailto:accounts@flashsolar.in" className="text-neutral-900 underline">accounts@flashsolar.in</a></div>
-                <div><strong>Helpline:</strong> +91 129 458 9200 (Ext. 104)</div>
+              <div className="p-4 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-transparent dark:border-slate-800 space-y-2 text-xs text-neutral-700 dark:text-slate-300">
+                <div><strong className="text-neutral-900 dark:text-slate-100">HR Administration:</strong> <a href="mailto:hr@flashsolar.in" className="text-neutral-900 dark:text-[#38BDF8] underline">hr@flashsolar.in</a></div>
+                <div><strong className="text-neutral-900 dark:text-slate-100">Payroll & Accounts:</strong> <a href="mailto:accounts@flashsolar.in" className="text-neutral-900 dark:text-[#38BDF8] underline">accounts@flashsolar.in</a></div>
+                <div><strong className="text-neutral-900 dark:text-slate-100">Helpline:</strong> +91 129 458 9200 (Ext. 104)</div>
               </div>
             </div>
           )}
@@ -1655,48 +1659,48 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
       {/* Payslip Print / View Modal */}
       {selectedPayslip && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-2xl w-full p-8 space-y-6 shadow-2xl border border-neutral-200">
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setSelectedPayslip(null)}>
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-2xl w-full p-8 space-y-6 shadow-2xl border border-neutral-200 dark:border-slate-800" onClick={(e) => e.stopPropagation()}>
             
             {/* Payslip Header */}
-            <div className="flex justify-between items-start pb-4 border-b border-neutral-200">
+            <div className="flex justify-between items-start pb-4 border-b border-neutral-200 dark:border-slate-800">
               <div>
                 <span className="text-xs font-bold text-[#E9A923] uppercase tracking-wider block">Flash Solar Technology Projects Private Limited (OPC)</span>
-                <h3 className="font-outfit font-extrabold text-2xl text-[#20252B] mt-0.5">Salary Pay Advice</h3>
-                <span className="text-xs text-neutral-500 font-mono">Period: {selectedPayslip.month_year}</span>
+                <h3 className="font-outfit font-extrabold text-2xl text-[#20252B] dark:text-slate-50 mt-0.5">Salary Pay Advice</h3>
+                <span className="text-xs text-neutral-500 dark:text-slate-400 font-mono">Period: {selectedPayslip.month_year}</span>
               </div>
-              <button onClick={() => setSelectedPayslip(null)} className="p-1 text-neutral-400 hover:text-black">
+              <button onClick={() => setSelectedPayslip(null)} className="p-1 text-neutral-400 dark:text-slate-400 hover:text-black dark:hover:text-white cursor-pointer">
                 <X className="w-5 h-5" />
               </button>
             </div>
 
             {/* Employee Bio in Slip */}
-            <div className="grid grid-cols-2 gap-4 text-xs p-3 bg-neutral-50 rounded-lg border border-neutral-200">
+            <div className="grid grid-cols-2 gap-4 text-xs p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-neutral-200 dark:border-slate-800 text-neutral-700 dark:text-slate-300">
               <div>
-                <div>Employee Name: <strong className="text-neutral-900">{selectedPayslip.employee_name}</strong></div>
-                <div>Employee ID: <strong className="font-mono text-neutral-900">{selectedPayslip.employee_id}</strong></div>
-                <div>Designation: <strong className="text-neutral-900">{selectedPayslip.designation}</strong></div>
+                <div>Employee Name: <strong className="text-neutral-900 dark:text-slate-100">{selectedPayslip.employee_name}</strong></div>
+                <div>Employee ID: <strong className="font-mono text-neutral-900 dark:text-slate-100">{selectedPayslip.employee_id}</strong></div>
+                <div>Designation: <strong className="text-neutral-900 dark:text-slate-100">{selectedPayslip.designation}</strong></div>
               </div>
               <div>
-                <div>Bank Account: <strong className="font-mono text-neutral-900">{selectedPayslip.bank_account || '••••••••7291'}</strong></div>
-                <div>Payable Days: <strong className="text-neutral-900">{selectedPayslip.payable_days} Days</strong></div>
-                <div>PAN Number: <strong className="font-mono text-neutral-900">{selectedPayslip.pan_number || 'ABCPV9182K'}</strong></div>
+                <div>Bank Account: <strong className="font-mono text-neutral-900 dark:text-slate-100">{selectedPayslip.bank_account || '••••••••7291'}</strong></div>
+                <div>Payable Days: <strong className="text-neutral-900 dark:text-slate-100">{selectedPayslip.payable_days} Days</strong></div>
+                <div>PAN Number: <strong className="font-mono text-neutral-900 dark:text-slate-100">{selectedPayslip.pan_number || 'ABCPV9182K'}</strong></div>
               </div>
             </div>
 
             {/* Earnings & Deductions 2-Column Grid */}
-            <div className="grid grid-cols-2 gap-6 text-xs">
+            <div className="grid grid-cols-2 gap-6 text-xs text-neutral-700 dark:text-slate-300">
               
               {/* Left: Earnings */}
               <div className="space-y-2">
-                <span className="font-bold text-neutral-900 uppercase tracking-wider text-[11px] block pb-1 border-b">Earnings</span>
-                <div className="flex justify-between"><span>Basic Salary:</span><span className="font-mono">₹{selectedPayslip.basic_salary.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span>HRA:</span><span className="font-mono">₹{selectedPayslip.hra.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span>Conveyance:</span><span className="font-mono">₹{selectedPayslip.travel_allowance.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span>Special Allowance:</span><span className="font-mono">₹{selectedPayslip.special_allowance.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span>Other Allowances:</span><span className="font-mono">₹{selectedPayslip.other_allowances.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span>Overtime Pay:</span><span className="font-mono">₹{selectedPayslip.overtime_payment.toLocaleString()}</span></div>
-                <div className="pt-2 border-t flex justify-between font-bold">
+                <span className="font-bold text-neutral-900 dark:text-slate-100 uppercase tracking-wider text-[11px] block pb-1 border-b border-neutral-200 dark:border-slate-800">Earnings</span>
+                <div className="flex justify-between"><span>Basic Salary:</span><span className="font-mono text-neutral-900 dark:text-slate-100">₹{selectedPayslip.basic_salary.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span>HRA:</span><span className="font-mono text-neutral-900 dark:text-slate-100">₹{selectedPayslip.hra.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span>Conveyance:</span><span className="font-mono text-neutral-900 dark:text-slate-100">₹{selectedPayslip.travel_allowance.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span>Special Allowance:</span><span className="font-mono text-neutral-900 dark:text-slate-100">₹{selectedPayslip.special_allowance.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span>Other Allowances:</span><span className="font-mono text-neutral-900 dark:text-slate-100">₹{selectedPayslip.other_allowances.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span>Overtime Pay:</span><span className="font-mono text-neutral-900 dark:text-slate-100">₹{selectedPayslip.overtime_payment.toLocaleString()}</span></div>
+                <div className="pt-2 border-t border-neutral-200 dark:border-slate-800 flex justify-between font-bold text-neutral-900 dark:text-slate-50">
                   <span>Gross Earnings:</span>
                   <span className="font-mono">₹{selectedPayslip.gross_earnings.toLocaleString()}</span>
                 </div>
@@ -1704,24 +1708,24 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
               {/* Right: Deductions */}
               <div className="space-y-2">
-                <span className="font-bold text-neutral-900 uppercase tracking-wider text-[11px] block pb-1 border-b">Deductions</span>
-                <div className="flex justify-between"><span>EPF Contribution:</span><span className="font-mono text-red-600">₹{selectedPayslip.pf_deduction.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span>ESI Contribution:</span><span className="font-mono text-red-600">₹{selectedPayslip.esi_deduction.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span>Salary Advance Recovery:</span><span className="font-mono text-red-600">₹{selectedPayslip.advance_recovery.toLocaleString()}</span></div>
-                <div className="flex justify-between"><span>Loan Recovery:</span><span className="font-mono text-red-600">₹{selectedPayslip.loan_recovery.toLocaleString()}</span></div>
-                <div className="pt-2 border-t flex justify-between font-bold">
+                <span className="font-bold text-neutral-900 dark:text-slate-100 uppercase tracking-wider text-[11px] block pb-1 border-b border-neutral-200 dark:border-slate-800">Deductions</span>
+                <div className="flex justify-between"><span>EPF Contribution:</span><span className="font-mono text-red-600 dark:text-red-400">₹{selectedPayslip.pf_deduction.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span>ESI Contribution:</span><span className="font-mono text-red-600 dark:text-red-400">₹{selectedPayslip.esi_deduction.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span>Salary Advance Recovery:</span><span className="font-mono text-red-600 dark:text-red-400">₹{selectedPayslip.advance_recovery.toLocaleString()}</span></div>
+                <div className="flex justify-between"><span>Loan Recovery:</span><span className="font-mono text-red-600 dark:text-red-400">₹{selectedPayslip.loan_recovery.toLocaleString()}</span></div>
+                <div className="pt-2 border-t border-neutral-200 dark:border-slate-800 flex justify-between font-bold text-neutral-900 dark:text-slate-50">
                   <span>Total Deductions:</span>
-                  <span className="font-mono text-red-600">₹{selectedPayslip.total_deductions.toLocaleString()}</span>
+                  <span className="font-mono text-red-600 dark:text-red-400">₹{selectedPayslip.total_deductions.toLocaleString()}</span>
                 </div>
               </div>
 
             </div>
 
             {/* Net Salary Total */}
-            <div className="p-4 bg-[#FFF9EB] rounded-xl border border-[#E9A923]/40 flex justify-between items-center">
+            <div className="p-4 bg-[#FFF9EB] dark:bg-[#E9A923]/10 rounded-xl border border-[#E9A923]/40 flex justify-between items-center">
               <div>
-                <span className="text-[11px] font-semibold uppercase text-neutral-500">Net Take-Home Pay</span>
-                <div className="font-outfit font-extrabold text-2xl text-[#236B48] mt-0.5">
+                <span className="text-[11px] font-semibold uppercase text-neutral-500 dark:text-slate-400">Net Take-Home Pay</span>
+                <div className="font-outfit font-extrabold text-2xl text-[#236B48] dark:text-emerald-400 mt-0.5">
                   ₹{selectedPayslip.net_salary.toLocaleString()}
                 </div>
               </div>
@@ -1747,11 +1751,11 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
       {/* Apply for Leave Modal */}
       {showLeaveModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
-              <h3 className="font-outfit font-bold text-lg text-neutral-900">Apply for Leave</h3>
-              <button onClick={() => setShowLeaveModal(false)}><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowLeaveModal(false)}>
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-md w-full p-6 space-y-4 border border-neutral-200 dark:border-slate-800 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-slate-800">
+              <h3 className="font-outfit font-bold text-lg text-neutral-900 dark:text-slate-50">Apply for Leave</h3>
+              <button onClick={() => setShowLeaveModal(false)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -1776,8 +1780,8 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               showToast('Leave request submitted to HR manager for approval.');
             }} className="space-y-3 text-xs">
               <div>
-                <label className="block text-neutral-700 font-medium mb-1">Leave Type</label>
-                <select name="type" className="w-full px-3 py-2 border rounded bg-white">
+                <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Leave Type</label>
+                <select name="type" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100">
                   <option value="Casual Leave">Casual Leave (CL)</option>
                   <option value="Sick Leave">Sick Leave (SL)</option>
                   <option value="Earned Leave">Earned Leave (EL)</option>
@@ -1786,25 +1790,25 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-neutral-700 font-medium mb-1">Start Date</label>
-                  <input name="start" type="date" required className="w-full px-3 py-2 border rounded" />
+                  <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Start Date</label>
+                  <input name="start" type="date" required className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100" />
                 </div>
                 <div>
-                  <label className="block text-neutral-700 font-medium mb-1">End Date</label>
-                  <input name="end" type="date" required className="w-full px-3 py-2 border rounded" />
+                  <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">End Date</label>
+                  <input name="end" type="date" required className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100" />
                 </div>
               </div>
               <div>
-                <label className="block text-neutral-700 font-medium mb-1">Number of Days</label>
-                <input name="days" type="number" min="1" defaultValue="1" required className="w-full px-3 py-2 border rounded" />
+                <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Number of Days</label>
+                <input name="days" type="number" min="1" defaultValue="1" required className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100" />
               </div>
               <div>
-                <label className="block text-neutral-700 font-medium mb-1">Reason for Leave</label>
-                <textarea name="reason" rows={3} required placeholder="State reason..." className="w-full px-3 py-2 border rounded" />
+                <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Reason for Leave</label>
+                <textarea name="reason" rows={3} required placeholder="State reason..." className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500" />
               </div>
               <div className="pt-2 flex justify-end gap-2">
-                <button type="button" onClick={() => setShowLeaveModal(false)} className="px-4 py-2 border rounded">Cancel</button>
-                <button type="submit" className="px-5 py-2 bg-[#E9A923] font-bold rounded">Submit Application</button>
+                <button type="button" onClick={() => setShowLeaveModal(false)} className="px-4 py-2 border border-neutral-300 dark:border-slate-700 text-neutral-700 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800 rounded cursor-pointer">Cancel</button>
+                <button type="submit" className="px-5 py-2 bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] font-bold rounded cursor-pointer">Submit Application</button>
               </div>
             </form>
           </div>
@@ -1813,11 +1817,11 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
       {/* Request Salary Advance Modal */}
       {showAdvanceModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
-              <h3 className="font-outfit font-bold text-lg text-neutral-900">Request Salary Advance</h3>
-              <button onClick={() => setShowAdvanceModal(false)}><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowAdvanceModal(false)}>
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-md w-full p-6 space-y-4 border border-neutral-200 dark:border-slate-800 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-slate-800">
+              <h3 className="font-outfit font-bold text-lg text-neutral-900 dark:text-slate-50">Request Salary Advance</h3>
+              <button onClick={() => setShowAdvanceModal(false)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -1839,20 +1843,20 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               showToast('Advance request submitted to Accounts Manager for approval.');
             }} className="space-y-3 text-xs">
               <div>
-                <label className="block text-neutral-700 font-medium mb-1">Advance Amount Requested (₹)</label>
-                <input name="amount" type="number" step="500" required placeholder="e.g. 10000" className="w-full px-3 py-2 border rounded" />
+                <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Advance Amount Requested (₹)</label>
+                <input name="amount" type="number" step="500" required placeholder="e.g. 10000" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500" />
               </div>
               <div>
-                <label className="block text-neutral-700 font-medium mb-1">Proposed Monthly Payroll Recovery (₹)</label>
-                <input name="recovery" type="number" step="500" required placeholder="e.g. 2500" className="w-full px-3 py-2 border rounded" />
+                <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Proposed Monthly Payroll Recovery (₹)</label>
+                <input name="recovery" type="number" step="500" required placeholder="e.g. 2500" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500" />
               </div>
               <div>
-                <label className="block text-neutral-700 font-medium mb-1">Reason for Advance</label>
-                <textarea name="reason" rows={3} required placeholder="Emergency expense description..." className="w-full px-3 py-2 border rounded" />
+                <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Reason for Advance</label>
+                <textarea name="reason" rows={3} required placeholder="Emergency expense description..." className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500" />
               </div>
               <div className="pt-2 flex justify-end gap-2">
-                <button type="button" onClick={() => setShowAdvanceModal(false)} className="px-4 py-2 border rounded">Cancel</button>
-                <button type="submit" className="px-5 py-2 bg-[#E9A923] font-bold rounded">Submit Advance Request</button>
+                <button type="button" onClick={() => setShowAdvanceModal(false)} className="px-4 py-2 border border-neutral-300 dark:border-slate-700 text-neutral-700 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800 rounded cursor-pointer">Cancel</button>
+                <button type="submit" className="px-5 py-2 bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] font-bold rounded cursor-pointer">Submit Advance Request</button>
               </div>
             </form>
           </div>
@@ -1861,11 +1865,11 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
       {/* Attendance Correction Modal */}
       {showAttendanceCorrectionModal && (
-        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 space-y-4">
-            <div className="flex justify-between items-center pb-3 border-b border-neutral-100">
-              <h3 className="font-outfit font-bold text-lg text-neutral-900">Request Attendance Correction</h3>
-              <button onClick={() => setShowAttendanceCorrectionModal(false)}><X className="w-5 h-5" /></button>
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onClick={() => setShowAttendanceCorrectionModal(false)}>
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl max-w-md w-full p-6 space-y-4 border border-neutral-200 dark:border-slate-800 shadow-2xl" onClick={(e) => e.stopPropagation()}>
+            <div className="flex justify-between items-center pb-3 border-b border-neutral-100 dark:border-slate-800">
+              <h3 className="font-outfit font-bold text-lg text-neutral-900 dark:text-slate-50">Request Attendance Correction</h3>
+              <button onClick={() => setShowAttendanceCorrectionModal(false)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white cursor-pointer"><X className="w-5 h-5" /></button>
             </div>
             <form onSubmit={(e) => {
               e.preventDefault();
@@ -1891,34 +1895,34 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
               showToast('Attendance correction submitted to manager for review.');
             }} className="space-y-3 text-xs">
               <div>
-                <label className="block text-neutral-700 font-medium mb-1">Date of Duty</label>
-                <input name="date" type="date" required className="w-full px-3 py-2 border rounded" />
+                <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Date of Duty</label>
+                <input name="date" type="date" required className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100" />
               </div>
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-neutral-700 font-medium mb-1">Actual Check In</label>
-                  <input name="checkIn" type="text" defaultValue="08:45 AM" required className="w-full px-3 py-2 border rounded" />
+                  <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Actual Check In</label>
+                  <input name="checkIn" type="text" defaultValue="08:45 AM" required className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100" />
                 </div>
                 <div>
-                  <label className="block text-neutral-700 font-medium mb-1">Actual Check Out</label>
-                  <input name="checkOut" type="text" defaultValue="05:30 PM" required className="w-full px-3 py-2 border rounded" />
+                  <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Actual Check Out</label>
+                  <input name="checkOut" type="text" defaultValue="05:30 PM" required className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100" />
                 </div>
               </div>
               <div>
-                <label className="block text-neutral-700 font-medium mb-1">Requested Status</label>
-                <select name="status" className="w-full px-3 py-2 border rounded bg-white">
+                <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Requested Status</label>
+                <select name="status" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100">
                   <option value="On Site Duty">On Site Duty</option>
                   <option value="Present">Present (Full Day)</option>
                   <option value="Half Day">Half Day</option>
                 </select>
               </div>
               <div>
-                <label className="block text-neutral-700 font-medium mb-1">Reason (e.g. Field Substation Testing)</label>
-                <textarea name="reason" rows={3} required placeholder="Reason for missing regular punch..." className="w-full px-3 py-2 border rounded" />
+                <label className="block text-neutral-700 dark:text-slate-300 font-medium mb-1">Reason (e.g. Field Substation Testing)</label>
+                <textarea name="reason" rows={3} required placeholder="Reason for missing regular punch..." className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500" />
               </div>
               <div className="pt-2 flex justify-end gap-2">
-                <button type="button" onClick={() => setShowAttendanceCorrectionModal(false)} className="px-4 py-2 border rounded">Cancel</button>
-                <button type="submit" className="px-5 py-2 bg-[#E9A923] font-bold rounded">Submit Correction</button>
+                <button type="button" onClick={() => setShowAttendanceCorrectionModal(false)} className="px-4 py-2 border border-neutral-300 dark:border-slate-700 text-neutral-700 dark:text-slate-300 hover:bg-neutral-50 dark:hover:bg-slate-800 rounded cursor-pointer">Cancel</button>
+                <button type="submit" className="px-5 py-2 bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] font-bold rounded cursor-pointer">Submit Correction</button>
               </div>
             </form>
           </div>
@@ -1927,10 +1931,10 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
 
       {/* Toast Notification Banner */}
       {toastMsg && (
-        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 bg-[#20252B] text-white rounded-xl shadow-2xl border border-[#E9A923] animate-in fade-in slide-in-from-bottom-2">
+        <div className="fixed bottom-6 right-6 z-50 flex items-center gap-3 px-4 py-3 bg-[#20252B] dark:bg-[#131B2B] text-white rounded-xl shadow-2xl border border-[#E9A923] animate-in fade-in slide-in-from-bottom-2">
           <CheckCircle2 className="w-4 h-4 text-[#E9A923] shrink-0" />
           <span className="text-xs font-medium">{toastMsg}</span>
-          <button onClick={() => setToastMsg(null)} className="ml-2 text-neutral-400 hover:text-white">
+          <button onClick={() => setToastMsg(null)} className="ml-2 text-neutral-400 hover:text-white cursor-pointer">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>

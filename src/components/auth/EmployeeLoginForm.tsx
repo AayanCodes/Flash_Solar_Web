@@ -182,13 +182,13 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div 
-        className="relative bg-white rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-neutral-200 animate-in fade-in zoom-in-95 duration-200"
+        className="relative bg-white dark:bg-[#131B2B] rounded-2xl max-w-md w-full overflow-hidden shadow-2xl border border-neutral-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="p-6 bg-[#20252B] text-white flex items-center justify-between">
+        <div className="p-6 bg-[#20252B] dark:bg-[#0B0F17] text-white flex items-center justify-between border-b border-transparent dark:border-slate-800">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#E9A923] text-[#20252B] flex items-center justify-center shadow-sm">
               {mode === 'login' ? <User className="w-5 h-5 stroke-[2.2]" /> : mode === 'track' ? <Search className="w-5 h-5 stroke-[2.2]" /> : <KeyRound className="w-5 h-5 stroke-[2.2]" />}
@@ -204,7 +204,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
           </div>
           <button
             onClick={onClose}
-            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-neutral-300 flex items-center justify-center transition-colors"
+            className="w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 text-neutral-300 flex items-center justify-center transition-colors cursor-pointer"
           >
             <X className="w-4 h-4" />
           </button>
@@ -212,12 +212,12 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
 
         {/* Tab Selector for Login vs Track */}
         {mode !== 'forgot' && (
-          <div className="flex border-b border-neutral-200 bg-neutral-50 p-1">
+          <div className="flex border-b border-neutral-200 dark:border-slate-800 bg-neutral-50 dark:bg-[#0F1623] p-1">
             <button
               type="button"
               onClick={() => { setMode('login'); setError(''); }}
               className={`flex-1 py-2.5 text-xs font-bold text-center rounded-lg transition-all cursor-pointer ${
-                mode === 'login' ? 'bg-white text-[#20252B] shadow-xs' : 'text-neutral-500 hover:text-neutral-900'
+                mode === 'login' ? 'bg-white dark:bg-[#1A2438] text-[#20252B] dark:text-slate-100 shadow-xs' : 'text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
               }`}
             >
               Employee Login
@@ -226,10 +226,10 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
               type="button"
               onClick={() => { setMode('track'); setTrackingError(''); }}
               className={`flex-1 py-2.5 text-xs font-bold text-center rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
-                mode === 'track' ? 'bg-[#E9A923] text-[#20252B] shadow-xs' : 'text-neutral-600 hover:text-neutral-900'
+                mode === 'track' ? 'bg-[#E9A923] text-[#20252B] shadow-xs' : 'text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-200'
               }`}
             >
-              <Search className="w-3.5 h-3.5 text-[#20252B]" />
+              <Search className={`w-3.5 h-3.5 ${mode === 'track' ? 'text-[#20252B]' : 'text-current'}`} />
               <span>Track Application Code</span>
             </button>
           </div>
@@ -240,20 +240,20 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
           {mode === 'track' ? (
             /* TRACK APPLICATION VIEW */
             <>
-              <p className="text-xs text-neutral-600 leading-relaxed">
-                Enter the <strong>Application Tracking Code</strong> (e.g. <code>APP-2026-101</code>) generated when you registered, or your registered Email Address to view your live review status, interview schedule, and HR approvals.
+              <p className="text-xs text-neutral-600 dark:text-slate-400 leading-relaxed">
+                Enter the <strong className="text-neutral-900 dark:text-slate-200">Application Tracking Code</strong> (e.g. <code className="px-1 py-0.5 rounded bg-neutral-100 dark:bg-slate-800 text-[#20252B] dark:text-slate-200">APP-2026-101</code>) generated when you registered, or your registered Email Address to view your live review status, interview schedule, and HR approvals.
               </p>
 
               {trackingError && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-600 mt-1.5 shrink-0" />
+                <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs rounded-xl flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-600 dark:bg-red-400 mt-1.5 shrink-0" />
                   <span className="leading-relaxed">{trackingError}</span>
                 </div>
               )}
 
               <form onSubmit={handleTrackSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                     Application Tracking Code / Email *
                   </label>
                   <input
@@ -263,7 +263,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                     value={trackingCode}
                     onChange={(e) => setTrackingCode(e.target.value)}
                     placeholder="e.g. APP-2026-101 or candidate@email.com"
-                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all font-mono placeholder:font-sans font-bold text-[#20252B]"
+                    className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] transition-all font-mono placeholder:font-sans placeholder:text-neutral-400 dark:placeholder:text-slate-500 font-bold text-[#20252B] dark:text-slate-100"
                   />
                 </div>
 
@@ -287,7 +287,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
               </form>
 
               {onOpenRegistration && (
-                <div className="pt-1 text-center text-xs text-neutral-600 border-t border-neutral-100">
+                <div className="pt-3 text-center text-xs text-neutral-600 dark:text-slate-400 border-t border-neutral-100 dark:border-slate-800">
                   Don't have an application code?{' '}
                   <button
                     type="button"
@@ -306,15 +306,15 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
             /* STANDARD LOGIN VIEW */
             <>
               {error && (
-                <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-600 mt-1.5 shrink-0" />
+                <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs rounded-xl flex items-start gap-2">
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-600 dark:bg-red-400 mt-1.5 shrink-0" />
                   <span className="leading-relaxed">{error}</span>
                 </div>
               )}
 
               <form onSubmit={handleLoginSubmit} className="space-y-4">
                 <div>
-                  <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                  <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                     Employee Email or ID
                   </label>
                   <div className="relative">
@@ -326,14 +326,14 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                       value={emailOrId}
                       onChange={(e) => setEmailOrId(e.target.value)}
                       placeholder="e.g. employee@flashsolar.in or FSTP-EMP-101"
-                      className="w-full pl-3.5 pr-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all font-mono placeholder:font-sans"
+                      className="w-full pl-3.5 pr-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 transition-all font-mono placeholder:font-sans"
                     />
                   </div>
                 </div>
 
                 <div>
                   <div className="flex items-center justify-between mb-1.5">
-                    <label className="text-xs font-semibold text-neutral-700">
+                    <label className="text-xs font-semibold text-neutral-700 dark:text-slate-300">
                       Account Password
                     </label>
                     <button
@@ -343,7 +343,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                         setResetIdentifier(emailOrId);
                         setError('');
                       }}
-                      className="text-[10px] text-[#236B48] font-bold hover:underline cursor-pointer"
+                      className="text-[10px] text-[#236B48] dark:text-emerald-400 font-bold hover:underline cursor-pointer"
                     >
                       Forgot Password?
                     </button>
@@ -356,12 +356,12 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                       value={password}
                       onChange={(e) => setPassword(e.target.value)}
                       placeholder="Enter your secure password"
-                      className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white transition-all"
+                      className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 transition-all"
                     />
                     <button
                       type="button"
                       onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 transition-colors p-0.5"
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-slate-400 hover:text-neutral-700 dark:hover:text-slate-200 transition-colors p-0.5"
                       aria-label={showPassword ? 'Hide password' : 'Show password'}
                     >
                       {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
@@ -388,7 +388,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
               </form>
 
               {onOpenRegistration && (
-                <div className="pt-1 text-center text-xs text-neutral-600">
+                <div className="pt-1 text-center text-xs text-neutral-600 dark:text-slate-400">
                   New employee joining the company?{' '}
                   <button
                     type="button"
@@ -408,14 +408,14 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
             <div className="space-y-4">
               {resetSuccessMsg ? (
                 <div className="text-center py-4 space-y-4">
-                  <div className="w-12 h-12 rounded-full bg-emerald-100 text-[#236B48] flex items-center justify-center mx-auto shadow-inner">
+                  <div className="w-12 h-12 rounded-full bg-emerald-100 dark:bg-emerald-950/70 text-[#236B48] dark:text-emerald-400 flex items-center justify-center mx-auto shadow-inner">
                     <CheckCircle2 className="w-6 h-6" />
                   </div>
                   <div className="space-y-1">
-                    <h4 className="font-outfit font-bold text-base text-[#20252B]">
+                    <h4 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50">
                       Password Reset Complete
                     </h4>
-                    <p className="text-xs text-neutral-600 leading-relaxed max-w-xs mx-auto">
+                    <p className="text-xs text-neutral-600 dark:text-slate-400 leading-relaxed max-w-xs mx-auto">
                       {resetSuccessMsg}
                     </p>
                   </div>
@@ -433,19 +433,19 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
               ) : forgotStep === 1 ? (
                 /* Step 1: Verify Identifier */
                 <form onSubmit={handleVerifyIdentity} className="space-y-4">
-                  <p className="text-xs text-neutral-600 leading-relaxed">
-                    Enter your official employee email address, Employee ID (e.g., <code>FSTP-EMP-101</code>), or Candidate Application Number to receive a security verification code.
+                  <p className="text-xs text-neutral-600 dark:text-slate-400 leading-relaxed">
+                    Enter your official employee email address, Employee ID (e.g., <code className="px-1 py-0.5 rounded bg-neutral-100 dark:bg-slate-800 text-[#20252B] dark:text-slate-200">FSTP-EMP-101</code>), or Candidate Application Number to receive a security verification code.
                   </p>
 
                   {resetError && (
-                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-red-600 mt-1.5 shrink-0" />
+                    <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs rounded-xl flex items-start gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-600 dark:bg-red-400 mt-1.5 shrink-0" />
                       <span className="leading-relaxed">{resetError}</span>
                     </div>
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                       Employee Email / Badge ID / App No. *
                     </label>
                     <input
@@ -455,7 +455,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                       value={resetIdentifier}
                       onChange={(e) => setResetIdentifier(e.target.value)}
                       placeholder="e.g. employee@flashsolar.in or FSTP-EMP-101"
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white font-mono placeholder:font-sans"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 font-mono placeholder:font-sans"
                     />
                   </div>
 
@@ -463,7 +463,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                     <button
                       type="button"
                       onClick={resetForgotState}
-                      className="px-3 py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                      className="px-3 py-2 text-xs font-semibold text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-100 cursor-pointer"
                     >
                       &larr; Back to Login
                     </button>
@@ -479,24 +479,24 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
               ) : (
                 /* Step 2: OTP & Set New Password */
                 <form onSubmit={handleResetPasswordSubmit} className="space-y-4">
-                  <div className="p-3 bg-emerald-50 border border-emerald-200 rounded-xl text-xs text-[#236B48] flex items-start gap-2">
+                  <div className="p-3 bg-emerald-50 dark:bg-emerald-950/50 border border-emerald-200 dark:border-emerald-800/60 rounded-xl text-xs text-[#236B48] dark:text-emerald-300 flex items-start gap-2">
                     <ShieldCheck className="w-4 h-4 shrink-0 mt-0.5" />
                     <span>Security verification code generated for <strong>{resetIdentifier}</strong>.</span>
                   </div>
 
                   {resetError && (
-                    <div className="p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-xl flex items-start gap-2">
-                      <span className="w-1.5 h-1.5 rounded-full bg-red-600 mt-1.5 shrink-0" />
+                    <div className="p-3 bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-900/60 text-red-700 dark:text-red-300 text-xs rounded-xl flex items-start gap-2">
+                      <span className="w-1.5 h-1.5 rounded-full bg-red-600 dark:bg-red-400 mt-1.5 shrink-0" />
                       <span className="leading-relaxed">{resetError}</span>
                     </div>
                   )}
 
                   <div>
                     <div className="flex items-center justify-between mb-1.5">
-                      <label className="text-xs font-semibold text-neutral-700">
+                      <label className="text-xs font-semibold text-neutral-700 dark:text-slate-300">
                         Security Verification OTP (6-Digit) *
                       </label>
-                      <span className="text-[10px] text-emerald-700 font-mono font-bold">
+                      <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-mono font-bold">
                         OTP: {generatedOtp}
                       </span>
                     </div>
@@ -507,12 +507,12 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                       value={otpCode}
                       onChange={(e) => setOtpCode(e.target.value)}
                       placeholder="6-digit security code"
-                      className="w-full px-3.5 py-2.5 text-xs font-mono font-bold tracking-widest text-center rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white"
+                      className="w-full px-3.5 py-2.5 text-xs font-mono font-bold tracking-widest text-center rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500"
                     />
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                       New Account Password *
                     </label>
                     <div className="relative">
@@ -523,12 +523,12 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                         value={newPassword}
                         onChange={(e) => setNewPassword(e.target.value)}
                         placeholder="Minimum 4 characters"
-                        className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white"
+                        className="w-full pl-3.5 pr-10 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500"
                       />
                       <button
                         type="button"
                         onClick={() => setShowNewPassword(!showNewPassword)}
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 hover:text-neutral-700 p-0.5"
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-400 dark:text-slate-400 hover:text-neutral-700 dark:hover:text-slate-200 p-0.5"
                       >
                         {showNewPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
                       </button>
@@ -536,7 +536,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-neutral-700 mb-1.5">
+                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1.5">
                       Confirm New Password *
                     </label>
                     <input
@@ -546,7 +546,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                       value={confirmPassword}
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="Re-enter new password"
-                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 focus:bg-white"
+                      className="w-full px-3.5 py-2.5 text-xs rounded-xl border border-neutral-300 dark:border-slate-700 focus:outline-none focus:border-[#E9A923] focus:ring-2 focus:ring-[#E9A923]/20 bg-neutral-50/50 dark:bg-[#1A2438] focus:bg-white dark:focus:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500"
                     />
                   </div>
 
@@ -554,7 +554,7 @@ export const EmployeeLoginForm: React.FC<EmployeeLoginFormProps> = ({
                     <button
                       type="button"
                       onClick={() => setForgotStep(1)}
-                      className="px-3 py-2 text-xs font-semibold text-neutral-600 hover:text-neutral-900 cursor-pointer"
+                      className="px-3 py-2 text-xs font-semibold text-neutral-600 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-slate-100 cursor-pointer"
                     >
                       &larr; Change Email/ID
                     </button>
