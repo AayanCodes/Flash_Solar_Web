@@ -20,7 +20,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
     : "/assets/images/hero_industrial_solar_rooftop_1794194810836.jpg";
 
   return (
-    <section className="relative overflow-hidden bg-neutral-950 pt-10 pb-16 lg:pt-16 lg:pb-24 border-b border-neutral-800 dark:border-slate-800 text-white min-h-[580px] flex items-center">
+    <section className="relative overflow-hidden bg-neutral-950 pt-28 pb-16 lg:pt-36 lg:pb-24 border-b border-neutral-800 dark:border-slate-800 text-white min-h-[640px] flex items-center">
       {/* Full-bleed Background Image with Lighter, High-Visibility Overlay */}
       <div className="absolute inset-0 z-0 overflow-hidden">
         <img
