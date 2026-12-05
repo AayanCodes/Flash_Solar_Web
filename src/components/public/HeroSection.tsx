@@ -93,48 +93,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
         </div>
 
-        {/* 4-Column Feature Strip */}
-        <div className="mt-12 pt-8 border-t border-white/15 grid grid-cols-2 md:grid-cols-4 gap-6 text-sm">
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-lg bg-neutral-900/80 backdrop-blur-md text-[#E9A923] shrink-0 border border-white/10">
-              <ShieldCheck className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="font-outfit font-bold text-white">Zero-Accident Safety</div>
-              <div className="text-xs text-neutral-300 mt-0.5">Strict double-lanyard lifeline protocols</div>
-            </div>
-          </div>
 
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-lg bg-neutral-900/80 backdrop-blur-md text-[#E9A923] shrink-0 border border-white/10">
-              <Award className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="font-outfit font-bold text-white">Tier-1 Components</div>
-              <div className="text-xs text-neutral-300 mt-0.5">Mono PERC & TOPCon high-yield solar modules</div>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-lg bg-neutral-900/80 backdrop-blur-md text-[#E9A923] shrink-0 border border-white/10">
-              <Zap className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="font-outfit font-bold text-white">Grid Synchronization</div>
-              <div className="text-xs text-neutral-300 mt-0.5">Turnkey CEIG & DISCOM approvals</div>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3">
-            <div className="p-2.5 rounded-lg bg-neutral-900/80 backdrop-blur-md text-emerald-400 shrink-0 border border-white/10">
-              <HardHat className="w-5 h-5" />
-            </div>
-            <div>
-              <div className="font-outfit font-bold text-white">Certified Site Crews</div>
-              <div className="text-xs text-neutral-300 mt-0.5">Expert electrical and structural engineers</div>
-            </div>
-          </div>
-        </div>
 
       </div>
     </section>

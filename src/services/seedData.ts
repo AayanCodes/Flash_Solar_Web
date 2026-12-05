@@ -141,7 +141,7 @@ export const initialDepartments: Department[] = [
     name: 'Human Resources & Administration',
     code: 'HR-ADMIN',
     description: 'Personnel management, attendance registers, shift planning, and corporate compliance.',
-    head_name: 'Meenakshi Sundaram',
+    head_name: 'Shamsher Ali',
     employee_count: 5,
     is_archived: false
   }
@@ -210,24 +210,6 @@ export const initialManagers: ManagerAccount[] = [
     can_manage_projects: true,
     can_manage_policies: true,
     created_at: '2026-01-01T09:00:00.000Z'
-  },
-  {
-    id: 'mgr-hr',
-    user_id: 'usr-mgr-hr',
-    manager_code: 'FSTP-MGR-004',
-    full_name: 'Meenakshi Sundaram',
-    email: 'hr@flashsolar.in',
-    designation: 'Senior Talent & HR Manager',
-    department: 'Human Resources & Administration',
-    role: 'hr_manager',
-    can_manage_employees: true,
-    can_manage_attendance: true,
-    can_manage_payroll: false,
-    can_manage_advances: false,
-    can_manage_leaves: true,
-    can_manage_projects: false,
-    can_manage_policies: true,
-    created_at: '2026-01-15T09:00:00.000Z'
   }
 ];
 
@@ -1303,7 +1285,7 @@ export const initialApplicationHistory: ApplicationStatusHistory[] = [
     application_id: 'app-1',
     old_status: 'Submitted',
     new_status: 'Shortlisted',
-    changed_by: 'Meenakshi Sundaram (HR Lead)',
+    changed_by: 'Shamsher Ali (Managing Director)',
     remarks: 'Profile reviewed. Relevant HT substation background.',
     timestamp: '2026-10-30T10:00:00.000Z'
   },
@@ -1312,7 +1294,7 @@ export const initialApplicationHistory: ApplicationStatusHistory[] = [
     application_id: 'app-1',
     old_status: 'Shortlisted',
     new_status: 'Interview Scheduled',
-    changed_by: 'Meenakshi Sundaram (HR Lead)',
+    changed_by: 'Shamsher Ali (Managing Director)',
     remarks: 'Technical interview scheduled with Chief Electrical Engineer Vikas Deshmukh.',
     timestamp: '2026-11-02T10:15:00.000Z'
   },
