@@ -1,0 +1,7 @@
+User-agent: *
+Allow: /
+Disallow: /employee-portal
+Disallow: /manager-erp
+Disallow: /api/
+
+Sitemap: https://flashsolar.in/sitemap.xml
