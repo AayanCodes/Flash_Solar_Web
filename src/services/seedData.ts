@@ -63,7 +63,7 @@ export const initialExecutives: ExecutiveLeader[] = [
     experience: '15+ years',
     phone: '+91 9548833701',
     email: 'alishamsher1975@gmail.com',
-    image_url: '/assets/team/shamsher_ali.jpg',
+    image_url: '/owner_image.png',
     role: 'super_admin'
   },
   {

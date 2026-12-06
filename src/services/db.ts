@@ -1484,7 +1484,8 @@ export const db = {
   },
 
   getExecutives(): ExecutiveLeader[] {
-    return loadStored<ExecutiveLeader[]>(STORAGE_KEYS.EXECUTIVES, initialExecutives);
+    const list = loadStored<ExecutiveLeader[]>(STORAGE_KEYS.EXECUTIVES, initialExecutives);
+    return list.map(e => e.id === 'exec-shamsher' ? { ...e, image_url: '/owner_image.png' } : e);
   },
 
   updateExecutives(execs: ExecutiveLeader[]): void {

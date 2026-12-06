@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Sun, Menu, X, Shield, User, UserPlus, ArrowRight, HardHat, Search } from 'lucide-react';
+import { Menu, X, User, UserPlus, ArrowRight, Search } from 'lucide-react';
 import { UserSession } from '../../services/db';
 import { ThemeToggle } from '../ui/ThemeToggle';
 
