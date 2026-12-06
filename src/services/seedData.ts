@@ -1368,15 +1368,15 @@ export const initialWebsiteMedia: WebsiteMediaItem[] = [
 
 export const initialWebsiteContent: WebsiteContent = {
   hero: {
-    kicker: 'Turnkey Industrial Solar EPC Partner',
-    kicker_locations: 'Haryana · Rajasthan · Uttarakhand',
-    headline: 'Powering Industries.',
-    headline_highlight: 'Building a Sustainable Future.',
-    subtitle: 'Delivering reliable industrial solar EPC solutions through engineering, innovation and execution.',
+    kicker: 'Turnkey Commercial & Industrial Solar EPC Partner',
+    kicker_locations: 'UP · Delhi · Uttarakhand · Haryana · Punjab · Rajasthan · MP',
+    headline: 'Powering Commercial & Industrial Enterprises.',
+    headline_highlight: 'Turnkey Solar EPC & Megawatt Solutions.',
+    subtitle: 'Delivering Commercial Rooftop Solar, Industrial EPC, Ground-Mounted Plants, Turnkey Solutions, Consultancy & O&M across India.',
     explore_btn_text: 'Explore Our Projects',
     join_btn_text: 'Join Our Team',
     hero_image: '/assets/images/hero_industrial_solar_rooftop_1794194810836.jpg',
-    badge_subtitle: 'High-Capacity Industrial Rooftop',
+    badge_subtitle: 'High-Capacity C&I Solar Solutions',
     badge_note: 'Non-penetrative clamp mounting with Tier-1 components',
     stat1_val: '16.5+ MWp',
     stat1_label: 'Delivered Capacity',
@@ -1386,12 +1386,12 @@ export const initialWebsiteContent: WebsiteContent = {
     stat3_label: 'Safety Compliance'
   },
   about: {
-    badge: 'Institutional EPC Capabilities',
+    badge: 'Institutional C&I EPC Capabilities',
     title: 'Flash Solar Technology Projects Private Limited (OPC)',
-    subtitle: 'Engineering excellence in industrial megawatt solar power plants since 2020.',
+    subtitle: 'Engineering excellence in commercial & industrial megawatt solar power plants across India.',
     paragraphs: [
-      'Flash Solar Technology Projects Private Limited (OPC) is an industrial solar engineering, procurement, and construction (EPC) company headquartered in Haryana. We specialize in high-yield captive rooftop and ground-mounted solar installations for heavy manufacturing, automotive hubs, and industrial estates across Northern India.',
-      'Our dedicated multidisciplinary engineering team handles the complete lifecycle—from geotechnical and 3D shadow simulations using PVsyst to DISCOM net-metering clearances, high-voltage CEIG substation synchronization, and preventive asset management.'
+      'Flash Solar Technology Projects Private Limited (OPC) is a premier Commercial & Industrial Solar EPC Company with registered operations in Najibabad, Bijnor, Uttar Pradesh. We specialize in high-yield captive commercial rooftop and ground-mounted solar power plants for heavy manufacturing, industrial parks, warehouses, and commercial establishments across Uttar Pradesh, Delhi, Uttarakhand, Haryana, Punjab, Rajasthan, Madhya Pradesh, and pan-India.',
+      'Our dedicated multidisciplinary engineering team handles the complete project lifecycle—from PVsyst bankable 3D shadow simulations and DISCOM net-metering approvals to high-voltage CEIG substation synchronization, turnkey consultancy, and preventive O&M asset management.'
     ],
     certifications: [
       'ISO 9001:2015 Quality Management Certified',
