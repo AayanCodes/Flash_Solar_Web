@@ -101,11 +101,8 @@ export const Navbar: React.FC<NavbarProps> = ({
       {/* Navigation Drawer Menu */}
       {mobileMenuOpen && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2">
-          <div className="bg-white dark:bg-white text-black backdrop-blur-2xl border border-neutral-300 rounded-2xl px-4 sm:px-8 pt-4 pb-6 space-y-4 shadow-2xl animate-in slide-in-from-top-2 duration-200">
-            <div className="flex flex-col space-y-1 text-sm font-semibold text-black">
-              <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-600 px-3.5 py-1">
-                Corporate Pages & Navigation
-              </div>
+          <div className="bg-neutral-900/75 dark:bg-black/85 text-white backdrop-blur-2xl border border-white/15 rounded-2xl px-4 sm:px-8 pt-4 pb-6 space-y-4 shadow-2xl animate-in slide-in-from-top-2 duration-200">
+            <div className="flex flex-col space-y-1 text-sm font-semibold text-white">
               {publicPages.map((page) => {
                 const isActive = activeView === 'home' && activePublicPage === page.key;
                 return (
@@ -114,8 +111,8 @@ export const Navbar: React.FC<NavbarProps> = ({
                     onClick={() => handlePageSelect(page.key)}
                     className={`text-left px-3.5 py-2.5 rounded-xl transition-colors flex items-center justify-between ${
                       isActive
-                        ? 'bg-[#20252B] text-[#E9A923] font-bold shadow-sm'
-                        : 'hover:bg-neutral-100 text-black font-semibold'
+                        ? 'bg-neutral-800 text-[#E9A923] font-bold shadow-sm'
+                        : 'hover:bg-white/10 text-neutral-200 font-semibold'
                     }`}
                   >
                     <span>{page.label}</span>

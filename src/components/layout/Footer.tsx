@@ -34,23 +34,8 @@ export const Footer: React.FC<FooterProps> = ({
                   FLASH SOLAR TECHNOLOGY PROJECT
                 </span>
                 <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block">
-                  (OPC) PRIVATE LIMITED · CIN: {companyInfo.cin || 'U35105UP2024OPC212070'}
+                  (OPC) PRIVATE LIMITED
                 </span>
-              </div>
-            </div>
-            
-            <p className="text-neutral-400 max-w-md leading-relaxed text-xs sm:text-sm">
-              Delivering reliable industrial solar EPC solutions through precision engineering, quality turnkey execution, and institutional safety standards across industrial hubs in India.
-            </p>
-
-            {/* Owner & Directors Quick Card */}
-            <div className="p-3 bg-neutral-900/80 rounded-xl border border-neutral-800 text-xs space-y-1">
-              <span className="text-[10px] text-[#E9A923] uppercase font-bold tracking-wider block">Leadership & Board</span>
-              <div className="text-white font-medium">
-                <strong>Shamsher Ali</strong> (Founder & Managing Director) · <strong>Aayan Malik</strong> (CTO)
-              </div>
-              <div className="text-[11px] text-neutral-400">
-                Reg: {companyInfo.roc || 'RoC Kanpur (Uttar Pradesh)'} · One Person Company (OPC)
               </div>
             </div>
 
@@ -198,13 +183,9 @@ export const Footer: React.FC<FooterProps> = ({
         {/* Bottom Bar */}
         <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
           <div>
-            © {new Date().getFullYear()} {companyInfo.company_name}. CIN: {companyInfo.cin || 'U35105UP2024OPC212070'}. All rights reserved.
+            © {new Date().getFullYear()} {companyInfo.company_name}. All rights reserved.
           </div>
           <div className="flex items-center gap-6">
-            <button onClick={onOpenTerms} className="hover:text-neutral-300 transition-colors">
-              Terms & Employment Regulations
-            </button>
-            <span aria-hidden="true">·</span>
             <span className="text-neutral-400 font-mono">OPC Reg. Solar EPC</span>
             <span aria-hidden="true">·</span>
             <button 

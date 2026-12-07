@@ -115,10 +115,10 @@
       (function () {
         try {
           var stored = localStorage.getItem('fstp_theme');
-          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-          if (stored === 'dark' || (!stored && prefersDark)) {
-            document.documentElement.classList.add('dark');
+          if (stored === 'dark') {
+            localStorage.setItem('fstp_theme', 'light');
           }
+          document.documentElement.classList.remove('dark');
         } catch (e) {}
       })();
     </script>

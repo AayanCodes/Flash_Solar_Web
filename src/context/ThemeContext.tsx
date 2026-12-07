@@ -17,12 +17,10 @@ function getInitialTheme(): Theme {
   if (typeof window === 'undefined') return 'light';
   try {
     const stored = window.localStorage.getItem(STORAGE_KEY);
-    if (stored === 'dark' || stored === 'light') {
-      return stored;
+    if (stored === 'light') {
+      return 'light';
     }
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
-      return 'dark';
-    }
+    window.localStorage.setItem(STORAGE_KEY, 'light');
   } catch {
     // Ignore storage access errors in restricted frames
   }
