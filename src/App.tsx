@@ -21,6 +21,7 @@ import { ManagerERP } from './components/manager/ManagerERP';
 export default function App() {
   const [currentSession, setCurrentSession] = useState<UserSession | null>(db.getSession());
   const [activeView, setActiveView] = useState<'home' | 'employee-portal' | 'manager-erp'>('home');
+  const [activePublicPage, setActivePublicPage] = useState<string>('home');
 
   // Modals
   const [employeeLoginOpen, setEmployeeLoginOpen] = useState(false);
@@ -47,6 +48,27 @@ export default function App() {
   }, []);
 
   useEffect(() => {
+    const handlePopState = () => {
+      if (employeeLoginOpen) { setEmployeeLoginOpen(false); return; }
+      if (employeeRegisterOpen) { setEmployeeRegisterOpen(false); return; }
+      if (managerLoginOpen) { setManagerLoginOpen(false); return; }
+      if (termsModalOpen) { setTermsModalOpen(false); return; }
+      if (activeView !== 'home') {
+        setActiveView('home');
+      }
+    };
+    window.addEventListener('popstate', handlePopState);
+    return () => window.removeEventListener('popstate', handlePopState);
+  }, [activeView, employeeLoginOpen, employeeRegisterOpen, managerLoginOpen, termsModalOpen]);
+
+  const navigateToView = (view: 'home' | 'employee-portal' | 'manager-erp') => {
+    if (view !== activeView) {
+      window.history.pushState({ view }, '', window.location.href);
+      setActiveView(view);
+    }
+  };
+
+  useEffect(() => {
     return db.subscribe(() => {
       setCurrentSession(db.getSession());
       setCompanyInfo(db.getCompanyInfo());
@@ -71,7 +93,7 @@ export default function App() {
   const handleLogout = () => {
     db.logout();
     setCurrentSession(null);
-    setActiveView('home');
+    navigateToView('home');
   };
 
   const mapsQuotaBanner = mapsQuotaExceeded ? (
@@ -99,7 +121,7 @@ export default function App() {
         <EmployeeDashboard
           session={currentSession}
           onLogout={handleLogout}
-          onNavigateHome={() => setActiveView('home')}
+          onNavigateHome={() => navigateToView('home')}
         />
       </>
     );
@@ -113,7 +135,7 @@ export default function App() {
         <ManagerERP
           session={currentSession}
           onLogout={handleLogout}
-          onNavigateHome={() => setActiveView('home')}
+          onNavigateHome={() => navigateToView('home')}
         />
       </>
     );
@@ -128,70 +150,188 @@ export default function App() {
       <Navbar
         currentSession={currentSession}
         onNavigate={(view) => {
-          if (view === 'home') setActiveView('home');
-          else if (view === 'employee-portal') setActiveView('employee-portal');
-          else if (view === 'manager-erp') setActiveView('manager-erp');
+          navigateToView(view as any);
         }}
         onOpenEmployeeAuth={handleOpenEmployeeAuth}
         onOpenEmployeeRegistration={() => setEmployeeRegisterOpen(true)}
         onOpenManagerAuth={handleOpenManagerAuth}
         onLogout={handleLogout}
         activeView={activeView}
+        activePublicPage={activePublicPage}
+        onSelectPublicPage={setActivePublicPage}
       />
 
-      {/* Main Corporate Homepage Sections */}
+      {/* Main Corporate Page Sections */}
       <main className="flex-1">
-        {/* Hero Section */}
-        <HeroSection
-          companyInfo={companyInfo}
-          heroContent={websiteContent?.hero}
-          onExploreProjects={() => {
-            const el = document.getElementById('projects');
-            el?.scrollIntoView({ behavior: 'smooth' });
-          }}
-          onJoinTeam={() => {
-            setEmployeeRegisterOpen(true);
-          }}
-        />
+        {activePublicPage === 'home' && (
+          <>
+            <HeroSection
+              companyInfo={companyInfo}
+              heroContent={websiteContent?.hero}
+              onExploreProjects={() => setActivePublicPage('projects')}
+              onJoinTeam={() => setEmployeeRegisterOpen(true)}
+            />
+            <AboutSection companyInfo={companyInfo} />
+            <ExecutiveLeadershipSection executives={executives} />
+            <ServicesSection
+              services={services}
+              onContactClick={() => setActivePublicPage('contact')}
+            />
+            <ProjectsSection projects={projects} />
+            <WhyChooseUsSection companyInfo={companyInfo} />
+            <ProcessSection />
+            <CareersSection
+              departments={departments}
+              onContactClick={() => setActivePublicPage('contact')}
+              onOpenRegistration={() => setEmployeeRegisterOpen(true)}
+            />
+            <ContactSection companyInfo={companyInfo} />
+          </>
+        )}
 
-        {/* About Section */}
-        <AboutSection companyInfo={companyInfo} />
+        {activePublicPage === 'about' && (
+          <div className="space-y-12">
+            <div className="bg-[#20252B] dark:bg-[#0B0F17] text-white pt-32 pb-14 border-b border-[#E9A923]/30">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E9A923] text-[#20252B] font-bold text-xs shadow-sm uppercase tracking-wider">
+                  Corporate Overview
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white tracking-tight">
+                  About Flash Solar Technology Projects
+                </h1>
+                <p className="text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
+                  Leading industrial solar EPC engineering, procurement, and execution partner across India.
+                </p>
+              </div>
+            </div>
+            <AboutSection companyInfo={companyInfo} />
+            <ExecutiveLeadershipSection executives={executives} />
+            <WhyChooseUsSection companyInfo={companyInfo} />
+          </div>
+        )}
 
-        {/* Key Executive Leadership Section (Matching Reference Design) */}
-        <ExecutiveLeadershipSection
-          executives={executives}
-        />
+        {activePublicPage === 'services' && (
+          <div className="space-y-12">
+            <div className="bg-[#20252B] dark:bg-[#0B0F17] text-white pt-32 pb-14 border-b border-[#E9A923]/30">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E9A923] text-[#20252B] font-bold text-xs shadow-sm uppercase tracking-wider">
+                  Core Capabilities
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white tracking-tight">
+                  Our Industrial Solar Services
+                </h1>
+                <p className="text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
+                  End-to-end turnkey solar EPC services engineered for heavy industries, manufacturing plants, and corporate campuses.
+                </p>
+              </div>
+            </div>
+            <ServicesSection
+              services={services}
+              onContactClick={() => setActivePublicPage('contact')}
+            />
+            <ProcessSection />
+          </div>
+        )}
 
-        {/* 6 Services Section */}
-        <ServicesSection
-          services={services}
-          onContactClick={() => {
-            const el = document.getElementById('contact');
-            el?.scrollIntoView({ behavior: 'smooth' });
-          }}
-        />
+        {activePublicPage === 'projects' && (
+          <div className="space-y-12">
+            <div className="bg-[#20252B] dark:bg-[#0B0F17] text-white pt-32 pb-14 border-b border-[#E9A923]/30">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E9A923] text-[#20252B] font-bold text-xs shadow-sm uppercase tracking-wider">
+                  Track Record
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white tracking-tight">
+                  Flagship Solar Projects
+                </h1>
+                <p className="text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
+                  Explore our commissioned industrial rooftop and ground-mounted solar power plants totaling 16.5+ MWp.
+                </p>
+              </div>
+            </div>
+            <ProjectsSection projects={projects} />
+          </div>
+        )}
 
-        {/* 7 Flagship Projects Section */}
-        <ProjectsSection projects={projects} />
+        {activePublicPage === 'clients' && (
+          <div className="space-y-12">
+            <div className="bg-[#20252B] dark:bg-[#0B0F17] text-white pt-32 pb-14 border-b border-[#E9A923]/30">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E9A923] text-[#20252B] font-bold text-xs shadow-sm uppercase tracking-wider">
+                  Trusted Partnerships
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white tracking-tight">
+                  Our Valued Industrial Clients
+                </h1>
+                <p className="text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
+                  Trusted by tier-1 automotive giants, tire manufacturers, heavy engineering corporations, and multinational enterprises.
+                </p>
+              </div>
+            </div>
+            <WhyChooseUsSection companyInfo={companyInfo} />
+            <ProjectsSection projects={projects} />
+          </div>
+        )}
 
-        {/* Why Choose Us Section */}
-        <WhyChooseUsSection companyInfo={companyInfo} />
+        {activePublicPage === 'gallery' && (
+          <div className="space-y-12">
+            <div className="bg-[#20252B] dark:bg-[#0B0F17] text-white pt-32 pb-14 border-b border-[#E9A923]/30">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E9A923] text-[#20252B] font-bold text-xs shadow-sm uppercase tracking-wider">
+                  Media & Portfolio
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white tracking-tight">
+                  Project Gallery & Site Photos
+                </h1>
+                <p className="text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
+                  Visual highlights of our structural engineering, PV modules, inverter stations, and civil execution teams.
+                </p>
+              </div>
+            </div>
+            <ProjectsSection projects={projects} />
+          </div>
+        )}
 
-        {/* Our Work Process Section */}
-        <ProcessSection />
+        {activePublicPage === 'careers' && (
+          <div className="space-y-12">
+            <div className="bg-[#20252B] dark:bg-[#0B0F17] text-white pt-32 pb-14 border-b border-[#E9A923]/30">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E9A923] text-[#20252B] font-bold text-xs shadow-sm uppercase tracking-wider">
+                  Join Our Engineering Team
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white tracking-tight">
+                  Careers & Talent Divisions
+                </h1>
+                <p className="text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
+                  Build your career with Flash Solar. Explore open positions across electrical engineering, PVsyst modeling, and site execution.
+                </p>
+              </div>
+            </div>
+            <CareersSection
+              departments={departments}
+              onContactClick={() => setActivePublicPage('contact')}
+              onOpenRegistration={() => setEmployeeRegisterOpen(true)}
+            />
+          </div>
+        )}
 
-        {/* Technical Divisions & Engineering Workforce Section */}
-        <CareersSection
-          departments={departments}
-          onContactClick={() => {
-            const el = document.getElementById('contact');
-            el?.scrollIntoView({ behavior: 'smooth' });
-          }}
-          onOpenRegistration={() => setEmployeeRegisterOpen(true)}
-        />
-
-        {/* Contact & Technical Proposal Section (Matching Blueprint Card Design) */}
-        <ContactSection companyInfo={companyInfo} />
+        {activePublicPage === 'contact' && (
+          <div>
+            <div className="bg-[#20252B] dark:bg-[#0B0F17] text-white pt-32 pb-14 border-b border-[#E9A923]/30">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
+                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E9A923] text-[#20252B] font-bold text-xs shadow-sm uppercase tracking-wider">
+                  Direct Contact Desk
+                </span>
+                <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white tracking-tight">
+                  Get in Touch With Us
+                </h1>
+                <p className="text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
+                  Reach out to our corporate headquarters in Najibabad, Bijnor or connect directly with Managing Director Shamsher Ali.
+                </p>
+              </div>
+            </div>
+            <ContactSection companyInfo={companyInfo} />
+          </div>
+        )}
       </main>
 
       {/* Footer */}
@@ -222,7 +362,7 @@ export default function App() {
         initialMode={employeeAuthMode}
         initialTrackingCode={initialTrackingCode}
         onLoginSuccess={() => {
-          setActiveView('employee-portal');
+          navigateToView('employee-portal');
         }}
         onOpenRegistration={() => {
           setEmployeeLoginOpen(false);
@@ -235,7 +375,7 @@ export default function App() {
         isOpen={managerLoginOpen}
         onClose={() => setManagerLoginOpen(false)}
         onLoginSuccess={() => {
-          setActiveView('manager-erp');
+          navigateToView('manager-erp');
         }}
       />
 

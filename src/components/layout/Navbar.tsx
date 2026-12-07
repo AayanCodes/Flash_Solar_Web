@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import { Menu, X, User, UserPlus, ArrowRight, Search } from 'lucide-react';
 import { UserSession } from '../../services/db';
-import { ThemeToggle } from '../ui/ThemeToggle';
 
 interface NavbarProps {
   currentSession: UserSession | null;
@@ -11,6 +10,8 @@ interface NavbarProps {
   onOpenManagerAuth: () => void;
   onLogout: () => void;
   activeView: string;
+  activePublicPage?: string;
+  onSelectPublicPage?: (page: string) => void;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({
@@ -20,7 +21,9 @@ export const Navbar: React.FC<NavbarProps> = ({
   onOpenEmployeeRegistration,
   onOpenManagerAuth,
   onLogout,
-  activeView
+  activeView,
+  activePublicPage = 'home',
+  onSelectPublicPage
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
@@ -29,27 +32,44 @@ export const Navbar: React.FC<NavbarProps> = ({
     setMobileMenuOpen(false);
   };
 
+  const handlePageSelect = (pageKey: string) => {
+    if (onSelectPublicPage) onSelectPublicPage(pageKey);
+    onNavigate('home');
+    setMobileMenuOpen(false);
+  };
+
+  const publicPages = [
+    { key: 'home', label: 'Home (Overview)' },
+    { key: 'about', label: 'About Us' },
+    { key: 'services', label: 'Services' },
+    { key: 'projects', label: 'Projects' },
+    { key: 'clients', label: 'Our Clients' },
+    { key: 'gallery', label: 'Gallery' },
+    { key: 'careers', label: 'Careers' },
+    { key: 'contact', label: 'Contact Us' }
+  ];
+
   return (
     <header className="absolute top-0 left-0 right-0 z-40 bg-transparent transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-        <div className="flex items-center justify-between h-16 gap-4 bg-white/10 dark:bg-black/40 backdrop-blur-md border border-white/20 dark:border-white/10 rounded-2xl px-4 sm:px-6 shadow-xl">
+      <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 pt-4">
+        <div className="flex items-center justify-between h-16 gap-2 sm:gap-4 bg-white/10 dark:bg-black/40 backdrop-blur-md border border-white/20 dark:border-white/10 rounded-2xl px-2.5 sm:px-6 shadow-xl overflow-hidden">
           
           {/* Brand Wordmark (Clean single-element zone) */}
           <button
-            onClick={() => handleNavClick('home')}
-            className="flex items-center gap-2.5 text-left focus:outline-none group shrink-0 py-1"
+            onClick={() => handlePageSelect('home')}
+            className="flex items-center gap-2 text-left focus:outline-none group shrink min-w-0 py-1"
           >
-            <div className="h-10 w-10 rounded-xl bg-white/20 dark:bg-white/10 border border-white/30 shadow-xs flex items-center justify-center p-1 shrink-0 group-hover:scale-105 transition-transform overflow-hidden backdrop-blur-sm">
+            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-white/20 dark:bg-white/10 border border-white/30 shadow-xs flex items-center justify-center p-1 shrink-0 group-hover:scale-105 transition-transform overflow-hidden backdrop-blur-sm">
               <img src="/logo_emblem.png" alt="Flash Solar Logo Emblem" className="w-full h-full object-contain" />
             </div>
-            <div className="flex flex-col justify-center">
-              <span className="font-outfit font-extrabold text-[13px] sm:text-sm tracking-wide text-white drop-shadow-sm leading-none uppercase">
+            <div className="flex flex-col justify-center min-w-0">
+              <span style={{ color: '#77b7f6' }} className="font-outfit font-extrabold text-[11px] sm:text-sm tracking-wide drop-shadow-sm leading-none uppercase truncate">
                 SHAMSHER ALI
               </span>
-              <span className="font-sans font-black text-[9px] sm:text-[10px] tracking-tight text-white/90 uppercase leading-tight mt-0.5 drop-shadow-xs">
+              <span className="font-sans font-black text-[8px] sm:text-[10px] tracking-tight text-white/90 uppercase leading-tight mt-0.5 drop-shadow-xs truncate">
                 FLASH SOLAR TECHNOLOGY PROJECT
               </span>
-              <span className="font-sans font-bold text-[8px] sm:text-[9px] tracking-tight text-white/75 uppercase leading-none">
+              <span className="font-sans font-bold text-[7px] sm:text-[9px] tracking-tight text-white/75 uppercase leading-none truncate">
                 (OPC) PRIVATE LIMITED
               </span>
             </div>
@@ -64,80 +84,45 @@ export const Navbar: React.FC<NavbarProps> = ({
           </div>
 
           {/* Desktop & Mobile Menu Toggle Button */}
-          <div className="flex items-center gap-2">
-            <ThemeToggle />
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-              className="flex items-center gap-2 px-3.5 py-2 text-xs font-semibold text-white bg-white/15 dark:bg-black/30 hover:bg-white/25 border border-white/30 rounded-xl transition-all focus:outline-none cursor-pointer backdrop-blur-md shadow-sm"
+              style={{ backgroundColor: '#4fe0ba' }}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-semibold rounded-xl transition-all focus:outline-none cursor-pointer backdrop-blur-md shadow-sm"
               aria-label="Toggle navigation menu"
             >
-              {mobileMenuOpen ? <X className="w-4 h-4 text-[#E9A923]" /> : <Menu className="w-4 h-4 text-[#E9A923]" />}
-              <span>Menu</span>
+              {mobileMenuOpen ? <X style={{ color: '#0a0b0a' }} className="w-4 h-4" /> : <Menu style={{ color: '#0a0b0a' }} className="w-4 h-4" />}
+              <span style={{ color: '#020805' }}>Menu</span>
             </button>
           </div>
         </div>
       </div>
 
-      {/* Navigation Drawer Menu (Transparent Glassmorphic Panel) */}
+      {/* Navigation Drawer Menu */}
       {mobileMenuOpen && (
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2">
-          <div className="bg-white/15 dark:bg-black/75 backdrop-blur-2xl border border-white/25 dark:border-white/15 rounded-2xl px-4 sm:px-8 pt-4 pb-6 space-y-4 shadow-2xl animate-in slide-in-from-top-2 duration-200">
-            <div className="flex flex-col space-y-1 text-sm font-medium text-white">
-              <button
-                onClick={() => handleNavClick('home')}
-                className="text-left px-3.5 py-2.5 rounded-xl hover:bg-white/15 dark:hover:bg-white/10 transition-colors flex items-center justify-between"
-              >
-                <span>Home</span>
-                <ArrowRight className="w-4 h-4 text-white/60" />
-              </button>
-              <a
-                href="#about"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl hover:bg-white/15 dark:hover:bg-white/10 transition-colors flex items-center justify-between"
-              >
-                <span>About Us</span>
-                <ArrowRight className="w-4 h-4 text-white/60" />
-              </a>
-              <a
-                href="#leadership"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl font-semibold text-[#E9A923] hover:bg-white/15 dark:hover:bg-white/10 transition-colors flex items-center justify-between"
-              >
-                <span>Leadership</span>
-                <ArrowRight className="w-4 h-4 text-[#E9A923]" />
-              </a>
-              <a
-                href="#services"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl hover:bg-white/15 dark:hover:bg-white/10 transition-colors flex items-center justify-between"
-              >
-                <span>Our Services</span>
-                <ArrowRight className="w-4 h-4 text-white/60" />
-              </a>
-              <a
-                href="#projects"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl hover:bg-white/15 dark:hover:bg-white/10 transition-colors flex items-center justify-between"
-              >
-                <span>Projects</span>
-                <ArrowRight className="w-4 h-4 text-white/60" />
-              </a>
-              <a
-                href="#careers"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl hover:bg-white/15 dark:hover:bg-white/10 transition-colors flex items-center justify-between"
-              >
-                <span>Careers</span>
-                <ArrowRight className="w-4 h-4 text-white/60" />
-              </a>
-              <a
-                href="#contact"
-                onClick={() => setMobileMenuOpen(false)}
-                className="px-3.5 py-2.5 rounded-xl hover:bg-white/15 dark:hover:bg-white/10 transition-colors flex items-center justify-between"
-              >
-                <span>Contact</span>
-                <ArrowRight className="w-4 h-4 text-white/60" />
-              </a>
+          <div className="bg-white dark:bg-white text-black backdrop-blur-2xl border border-neutral-300 rounded-2xl px-4 sm:px-8 pt-4 pb-6 space-y-4 shadow-2xl animate-in slide-in-from-top-2 duration-200">
+            <div className="flex flex-col space-y-1 text-sm font-semibold text-black">
+              <div className="text-[10px] font-bold uppercase tracking-wider text-neutral-600 px-3.5 py-1">
+                Corporate Pages & Navigation
+              </div>
+              {publicPages.map((page) => {
+                const isActive = activeView === 'home' && activePublicPage === page.key;
+                return (
+                  <button
+                    key={page.key}
+                    onClick={() => handlePageSelect(page.key)}
+                    className={`text-left px-3.5 py-2.5 rounded-xl transition-colors flex items-center justify-between ${
+                      isActive
+                        ? 'bg-[#20252B] text-[#E9A923] font-bold shadow-sm'
+                        : 'hover:bg-neutral-100 text-black font-semibold'
+                    }`}
+                  >
+                    <span>{page.label}</span>
+                    <ArrowRight className={`w-4 h-4 ${isActive ? 'text-[#E9A923]' : 'text-neutral-500'}`} />
+                  </button>
+                );
+              })}
             </div>
 
             <div className="pt-4 border-t border-white/20 space-y-2.5">

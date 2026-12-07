@@ -740,3 +740,31 @@ export interface WebsiteContent {
   last_published_at: string;
   is_draft_modified: boolean;
 }
+
+export interface WebsiteLead {
+  id: string;
+  companyName: string;
+  contactPerson: string;
+  phone: string;
+  email: string;
+  city: string;
+  rooftopAreaSqFt: string;
+  monthlyElectricityBill: string;
+  mountingType: string;
+  estimatedCapacityKWp: number;
+  estimatedAnnualSavingsINR: number;
+  status: 'New Inquiry' | 'Contacted' | 'Quotation Sent' | 'DPR Dispatched' | 'Converted';
+  submittedAt: string;
+  notes?: string;
+}
+
+export interface WebsiteVisitorLog {
+  id: string;
+  ipAddress: string;
+  browser: string;
+  device: string;
+  entryPoint: string;
+  actionType: 'Page Visit' | 'Quotation Request' | 'Contact Inquiries' | 'WhatsApp Click' | 'Email Inquiry' | 'Map Audit' | 'Terms Acceptance';
+  details: string;
+  timestamp: string;
+}

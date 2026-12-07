@@ -30,7 +30,9 @@ import {
   ApplicationStatusHistory,
   WebsiteContent,
   WebsiteMediaItem,
-  TermsAcceptanceRecord
+  TermsAcceptanceRecord,
+  WebsiteLead,
+  WebsiteVisitorLog
 } from '../types';
 
 export const initialCompanyInfo: CompanyInformation = {
@@ -1480,5 +1482,109 @@ export const initialTermsAcceptances: TermsAcceptanceRecord[] = [
     version_number: 2,
     accepted_at: '2026-03-10T09:00:00.000Z',
     role: 'employee'
+  }
+];
+
+export const initialWebsiteLeads: WebsiteLead[] = [
+  {
+    id: 'lead-1',
+    companyName: 'Cavendish Industries (JK Tyre Group)',
+    contactPerson: 'V. K. Singhal (VP Operations)',
+    phone: '+91 9837012345',
+    email: 'vk.singhal@jktyre.com',
+    city: 'Laksar, Haridwar',
+    rooftopAreaSqFt: '120000',
+    monthlyElectricityBill: '850000',
+    mountingType: 'Industrial Metal Sheet Rooftop',
+    estimatedCapacityKWp: 1200,
+    estimatedAnnualSavingsINR: 12750000,
+    status: 'DPR Dispatched',
+    submittedAt: '2026-12-05T10:30:00.000Z',
+    notes: 'Completed 6MW installation, now reviewing phase-2 expansion.'
+  },
+  {
+    id: 'lead-2',
+    companyName: 'Apex Precision Auto Components Ltd',
+    contactPerson: 'Sanjay Malhotra',
+    phone: '+91 9711223344',
+    email: 'sanjay.m@apexprecision.in',
+    city: 'Faridabad Industrial Area',
+    rooftopAreaSqFt: '45000',
+    monthlyElectricityBill: '320000',
+    mountingType: 'RCC Flat Concrete Rooftop',
+    estimatedCapacityKWp: 450,
+    estimatedAnnualSavingsINR: 4800000,
+    status: 'Quotation Sent',
+    submittedAt: '2026-12-06T14:15:00.000Z',
+    notes: 'Requested quotation for 450kWp rooftop solar plant with net-metering.'
+  },
+  {
+    id: 'lead-3',
+    companyName: 'Ganga Yamuna Cold Storages Pvt Ltd',
+    contactPerson: 'Manish Agarwal',
+    phone: '+91 9412345678',
+    email: 'manish@gangayamunacold.com',
+    city: 'Najibabad, Bijnor',
+    rooftopAreaSqFt: '28000',
+    monthlyElectricityBill: '210000',
+    mountingType: 'Industrial Metal Sheet Rooftop',
+    estimatedCapacityKWp: 280,
+    estimatedAnnualSavingsINR: 2950000,
+    status: 'New Inquiry',
+    submittedAt: '2026-12-06T18:45:00.000Z',
+    notes: 'High daytime refrigeration load. Excellent candidate for solar captive consumption.'
+  }
+];
+
+export const initialWebsiteVisitorLogs: WebsiteVisitorLog[] = [
+  {
+    id: 'log-v1',
+    ipAddress: '157.34.120.45',
+    browser: 'Chrome 131.0',
+    device: 'Windows Desktop (1920x1080)',
+    entryPoint: 'Google Search (Industrial Solar EPC UP)',
+    actionType: 'Quotation Request',
+    details: 'Submitted Free Quote form for Cavendish Industries (1200 kWp sizing estimate).',
+    timestamp: '2026-12-05T10:28:15.000Z'
+  },
+  {
+    id: 'log-v2',
+    ipAddress: '49.36.210.12',
+    browser: 'Safari Mobile 18.2',
+    device: 'iPhone 15 Pro Max',
+    entryPoint: 'Direct URL (flashsolar.in)',
+    actionType: 'WhatsApp Click',
+    details: 'Initiated direct WhatsApp chat with Managing Director Shamsher Ali (+919548833701).',
+    timestamp: '2026-12-06T11:20:00.000Z'
+  },
+  {
+    id: 'log-v3',
+    ipAddress: '103.21.124.8',
+    browser: 'Firefox 133.0',
+    device: 'Macintosh Desktop',
+    entryPoint: 'LinkedIn Campaign',
+    actionType: 'Email Inquiry',
+    details: 'Dispatched inquiry email to alishamsher1975@gmail.com regarding ground-mounted solar park.',
+    timestamp: '2026-12-06T13:05:40.000Z'
+  },
+  {
+    id: 'log-v4',
+    ipAddress: '122.161.40.19',
+    browser: 'Edge 131.0',
+    device: 'Windows Desktop',
+    entryPoint: 'Direct URL',
+    actionType: 'Map Audit',
+    details: 'Viewed Google Maps GPS coordinates & corporate headquarters in Najibabad, Bijnor.',
+    timestamp: '2026-12-06T15:40:12.000Z'
+  },
+  {
+    id: 'log-v5',
+    ipAddress: '223.230.15.88',
+    browser: 'Chrome Mobile',
+    device: 'Android Mobile Device',
+    entryPoint: 'Google Search',
+    actionType: 'Quotation Request',
+    details: 'Submitted Feasibility Quote request for Apex Precision Auto (450 kWp sizing estimate).',
+    timestamp: '2026-12-06T14:12:30.000Z'
   }
 ];

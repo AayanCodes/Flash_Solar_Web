@@ -21,16 +21,10 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
 
   return (
     <section className="relative overflow-hidden bg-neutral-950 pt-28 pb-16 lg:pt-36 lg:pb-24 border-b border-neutral-800 dark:border-slate-800 text-white min-h-[640px] flex items-center">
-      {/* Full-bleed Background Image with Lighter, High-Visibility Overlay */}
+      {/* Full-bleed Background Image container without img */}
       <div className="absolute inset-0 z-0 overflow-hidden">
-        <img
-          src={bgImg}
-          alt="Industrial rooftop solar EPC installation by Flash Solar Technology Projects"
-          referrerPolicy="no-referrer"
-          className="w-full h-full object-cover object-center scale-105 brightness-110 opacity-90 sm:opacity-95"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/80 via-neutral-950/50 to-neutral-900/20" />
-        <div className="absolute inset-0 bg-black/10" />
+        <div className="absolute inset-0 bg-gradient-to-r from-neutral-950/85 via-neutral-950/60 to-neutral-900/40" />
+        <div className="absolute inset-0 bg-black/20" />
       </div>
 
       <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 w-full">

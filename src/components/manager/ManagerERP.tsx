@@ -81,6 +81,7 @@ import {
 } from '../../types';
 import { EnrolmentModal } from './EnrolmentModal';
 import { WebsiteManager } from './WebsiteManager';
+import { WebsiteActivityManager } from './WebsiteActivityManager';
 import { EditEmployeeModal } from './EditEmployeeModal';
 import { DeleteEmployeeModal } from './DeleteEmployeeModal';
 import { AttendanceLocationModal } from './AttendanceLocationModal';
@@ -97,6 +98,7 @@ type MainModule =
   | 'overview'
   | 'employee_mgmt'
   | 'website_mgmt'
+  | 'website_activity'
   | 'recruitment_mgmt'
   | 'project_mgmt'
   | 'company_mgmt'
@@ -362,6 +364,22 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 <span>3. Website Management</span>
               </div>
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300">CMS</span>
+            </button>
+
+            {/* 3.5 Website Activity & Leads */}
+            <button
+              onClick={() => { setActiveModule('website_activity'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'website_activity'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <Users className="w-4 h-4 text-[#E9A923]" />
+                <span>3.5 Visitor & Leads</span>
+              </div>
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300">Live</span>
             </button>
 
             {/* 4. Recruitment & Enrolment */}
@@ -1642,6 +1660,15 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
             <WebsiteManager
               managerName={managerName}
               onPreviewLive={onNavigateHome}
+            />
+          )}
+
+          {/* ======================================================== */}
+          {/* 3.5 WEBSITE ACTIVITY & LEADS */}
+          {/* ======================================================== */}
+          {activeModule === 'website_activity' && (
+            <WebsiteActivityManager
+              onToast={showToast}
             />
           )}
 

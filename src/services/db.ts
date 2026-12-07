@@ -30,7 +30,9 @@ import {
   initialApplicationHistory,
   initialWebsiteContent,
   initialWebsiteMedia,
-  initialTermsAcceptances
+  initialTermsAcceptances,
+  initialWebsiteLeads,
+  initialWebsiteVisitorLogs
 } from './seedData';
 import {
   CompanyInformation,
@@ -68,7 +70,9 @@ import {
   TermsAcceptanceRecord,
   ApplicationStatus,
   EmploymentStatus,
-  GpsCaptureResult
+  GpsCaptureResult,
+  WebsiteLead,
+  WebsiteVisitorLog
 } from '../types';
 import { classifyLocationVerification } from './geolocation';
 
@@ -88,6 +92,8 @@ const STORAGE_KEYS = {
   WEBSITE_CONTENT: 'fstp_v2_website_content',
   WEBSITE_DRAFT: 'fstp_v2_website_draft',
   WEBSITE_MEDIA: 'fstp_v2_website_media',
+  WEBSITE_LEADS: 'fstp_v2_website_leads',
+  WEBSITE_VISITORS: 'fstp_v2_website_visitors',
   SALARY_STRUCTURES: 'fstp_v2_salary_structures',
   ATTENDANCE: 'fstp_v2_attendance',
   CORRECTION_REQUESTS: 'fstp_v2_corrections',
@@ -1914,5 +1920,50 @@ export const db = {
 
   getTermsAcceptances(): TermsAcceptanceRecord[] {
     return loadStored<TermsAcceptanceRecord[]>(STORAGE_KEYS.TERMS_ACCEPTANCES, initialTermsAcceptances);
+  },
+
+  getWebsiteLeads(): WebsiteLead[] {
+    return loadStored<WebsiteLead[]>(STORAGE_KEYS.WEBSITE_LEADS, initialWebsiteLeads);
+  },
+
+  addWebsiteLead(leadData: Omit<WebsiteLead, 'id' | 'submittedAt'>): WebsiteLead {
+    const leads = this.getWebsiteLeads();
+    const newLead: WebsiteLead = {
+      ...leadData,
+      id: `lead-${Date.now()}`,
+      submittedAt: new Date().toISOString()
+    };
+    leads.unshift(newLead);
+    saveStored(STORAGE_KEYS.WEBSITE_LEADS, leads);
+    this.logAction('Website Visitor', leadData.email, 'QUOTATION_REQUESTED', 'WebsiteLead', newLead.id, `New quotation & feasibility request received from ${leadData.companyName} (${leadData.city}) for ~${leadData.estimatedCapacityKWp} kWp.`);
+    notifyListeners();
+    return newLead;
+  },
+
+  updateWebsiteLeadStatus(id: string, status: WebsiteLead['status']): boolean {
+    const leads = this.getWebsiteLeads();
+    const lead = leads.find(l => l.id === id);
+    if (!lead) return false;
+    lead.status = status;
+    saveStored(STORAGE_KEYS.WEBSITE_LEADS, leads);
+    notifyListeners();
+    return true;
+  },
+
+  getWebsiteVisitorLogs(): WebsiteVisitorLog[] {
+    return loadStored<WebsiteVisitorLog[]>(STORAGE_KEYS.WEBSITE_VISITORS, initialWebsiteVisitorLogs);
+  },
+
+  logVisitorActivity(activity: Omit<WebsiteVisitorLog, 'id' | 'timestamp'>): void {
+    const logs = this.getWebsiteVisitorLogs();
+    const newLog: WebsiteVisitorLog = {
+      ...activity,
+      id: `vlog-${Date.now()}`,
+      timestamp: new Date().toISOString()
+    };
+    logs.unshift(newLog);
+    if (logs.length > 200) logs.pop();
+    saveStored(STORAGE_KEYS.WEBSITE_VISITORS, logs);
+    notifyListeners();
   }
 };

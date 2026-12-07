@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { X, Sun, CheckCircle2, ArrowRight, Zap, Building2, Phone, Mail, MapPin } from 'lucide-react';
+import { db } from '../../services/db';
 
 interface FreeQuoteModalProps {
   isOpen: boolean;
@@ -34,9 +35,31 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose 
     e.preventDefault();
     setLoading(true);
     setTimeout(() => {
+      db.addWebsiteLead({
+        companyName: formData.companyName,
+        contactPerson: formData.contactPerson,
+        phone: formData.phone,
+        email: formData.email,
+        city: formData.city || 'India',
+        rooftopAreaSqFt: formData.rooftopAreaSqFt,
+        monthlyElectricityBill: formData.monthlyElectricityBill,
+        mountingType: formData.mountingType,
+        estimatedCapacityKWp,
+        estimatedAnnualSavingsINR,
+        status: 'New Inquiry',
+        notes: `Submitted feasibility quote request from web modal. Estimated Sizing: ${estimatedCapacityKWp} kWp.`
+      });
+      db.logVisitorActivity({
+        ipAddress: '192.168.1.50',
+        browser: typeof navigator !== 'undefined' && navigator.userAgent.includes('Firefox') ? 'Firefox' : 'Chrome 131',
+        device: typeof navigator !== 'undefined' && /Mobi|Android/i.test(navigator.userAgent) ? 'Mobile Device' : 'Desktop Browser',
+        entryPoint: typeof window !== 'undefined' ? window.location.href : 'flashsolar.in',
+        actionType: 'Quotation Request',
+        details: `Quote requested by ${formData.companyName} (${formData.contactPerson}) for ${estimatedCapacityKWp} kWp solar plant.`
+      });
       setLoading(false);
       setSubmitted(true);
-    }, 600);
+    }, 500);
   };
 
   return (
