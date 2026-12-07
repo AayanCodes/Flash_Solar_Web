@@ -80,11 +80,13 @@ export function getFirebaseStatus() {
 
 export async function testFirebaseConnection() {
   try {
-    await getDocFromServer(doc(db, 'test', 'connection'));
+    await Promise.race([
+      getDocFromServer(doc(db, 'test', 'connection')),
+      new Promise((_, reject) => setTimeout(() => reject(new Error('Connection timeout')), 3000))
+    ]);
     console.log("Firebase Firestore connection verified successfully.");
   } catch (error) {
-    if (error instanceof Error && error.message.includes('the client is offline')) {
-      console.warn("Firebase client is offline or network unreachable.");
-    }
+    console.warn("Firebase client operating in offline mode or network unreachable.");
   }
 }
+
