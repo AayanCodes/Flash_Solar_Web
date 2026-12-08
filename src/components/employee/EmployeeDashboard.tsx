@@ -50,6 +50,8 @@ import {
   Announcement 
 } from '../../types';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { ExportButtons } from '../ui/ExportImportToolbar';
+import { exportPayslipToPDF, type ExportAuthContext } from '../../services/exportImport';
 
 interface EmployeeDashboardProps {
   session: UserSession;
@@ -116,6 +118,14 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
   const showToast = (msg: string) => {
     setToastMsg(msg);
     setTimeout(() => setToastMsg(null), 3500);
+  };
+
+  const employeeExportAuth: ExportAuthContext = {
+    actorName: employee.full_name,
+    actorEmail: employee.email,
+    role: 'Employee',
+    allowed: true,
+    scopedEmployeeId: employee.employee_id
   };
 
   // GPS-Enforced Punch In / Punch Out State
@@ -910,10 +920,38 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                   </p>
                 </div>
 
-                <div className="flex items-center gap-3">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <ExportButtons
+                    report={{
+                      filename: `My_Attendance_${employee.employee_id}`,
+                      title: `Personal Attendance & Duty Log — ${employee.full_name}`,
+                      subtitle: `Employee ID: ${employee.employee_id} · Site: ${employee.work_location}`,
+                      sheetName: 'My Attendance',
+                      summaryMetrics: [
+                        { label: 'Records', value: String(attendanceList.length) },
+                        {
+                          label: 'Total Hours',
+                          value: `${Math.round(attendanceList.reduce((s, a) => s + (Number(a.work_hours) || 0), 0) * 10) / 10} hrs`
+                        }
+                      ],
+                      headers: ['Date', 'Punch In', 'Punch Out', 'Work Hours', 'Status', 'GPS Verification', 'Site Location'],
+                      rows: attendanceList.map(a => [
+                        a.attendance_date || a.date,
+                        a.punch_in_time || a.check_in || '—',
+                        a.punch_out_time || a.check_out || '—',
+                        a.work_hours,
+                        a.attendance_status || a.status,
+                        a.location_verification_status || 'Unverified',
+                        a.site_location
+                      ]),
+                      auth: employeeExportAuth
+                    }}
+                    onToast={showToast}
+                    size="sm"
+                  />
                   <button
                     onClick={() => setShowAttendanceCorrectionModal(true)}
-                    className="w-full sm:w-auto px-4 py-2.5 text-xs font-semibold text-[#20252B] dark:text-[#F6C65B] bg-[#FFF9EB] dark:bg-[#E9A923]/15 hover:bg-[#E9A923] dark:hover:bg-[#E9A923] dark:hover:text-[#20252B] border border-[#E9A923]/50 rounded-lg transition-colors cursor-pointer"
+                    className="w-full sm:w-auto px-4 py-2 text-xs font-semibold text-[#20252B] dark:text-[#F6C65B] bg-[#FFF9EB] dark:bg-[#E9A923]/15 hover:bg-[#E9A923] dark:hover:bg-[#E9A923] dark:hover:text-[#20252B] border border-[#E9A923]/50 rounded-lg transition-colors cursor-pointer"
                   >
                     Request Attendance Correction
                   </button>
@@ -1303,6 +1341,28 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                     Official payslips generated from certified attendance, overtime, and statutory deductions.
                   </p>
                 </div>
+                <ExportButtons
+                  report={{
+                    filename: `My_Payslips_Summary_${employee.employee_id}`,
+                    title: `Salary Statements Summary — ${employee.full_name}`,
+                    subtitle: `Employee ID: ${employee.employee_id}`,
+                    sheetName: 'Payslip History',
+                    headers: ['Period', 'Payable Days', 'OT Hours', 'Gross Earnings (INR)', 'Total Deductions (INR)', 'Net Salary (INR)', 'Status'],
+                    rows: payslips.map(s => [
+                      s.period_name || s.month_year,
+                      s.payable_days,
+                      s.overtime_hours,
+                      s.gross_salary ?? s.gross_earnings,
+                      s.total_deductions,
+                      s.net_salary,
+                      s.status
+                    ]),
+                    auth: employeeExportAuth
+                  }}
+                  onToast={showToast}
+                  size="sm"
+                  disabled={payslips.length === 0}
+                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -1335,13 +1395,30 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                       </div>
                     </div>
 
-                    <button
-                      onClick={() => setSelectedPayslip(slip)}
-                      className="w-full inline-flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-all cursor-pointer"
-                    >
-                      <Printer className="w-3.5 h-3.5" />
-                      <span>View & Print Payslip</span>
-                    </button>
+                    <div className="grid grid-cols-2 gap-2">
+                      <button
+                        onClick={() => setSelectedPayslip(slip)}
+                        className="inline-flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold uppercase tracking-wider text-neutral-800 dark:text-slate-100 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 rounded-lg transition-all cursor-pointer"
+                      >
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>View Slip</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const res = exportPayslipToPDF(slip, employeeExportAuth);
+                          showToast(
+                            res.ok
+                              ? `Downloaded official PDF payslip (${res.filename}).`
+                              : res.error || 'Unable to download payslip PDF.'
+                          );
+                        }}
+                        className="inline-flex items-center justify-center gap-1.5 py-2.5 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-all cursor-pointer"
+                      >
+                        <Printer className="w-3.5 h-3.5" />
+                        <span>Download PDF</span>
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>
@@ -1730,18 +1807,19 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
                 </div>
               </div>
               <button
+                type="button"
                 onClick={() => {
-                  try {
-                    if (typeof window !== 'undefined' && typeof window.print === 'function') {
-                      window.print();
-                    }
-                  } catch (e) {
-                    console.warn('Printing is restricted in current iframe sandbox environment:', e);
-                  }
+                  const res = exportPayslipToPDF(selectedPayslip, employeeExportAuth);
+                  showToast(
+                    res.ok
+                      ? `Downloaded official PDF payslip (${res.filename}).`
+                      : res.error || 'Unable to generate PDF payslip.'
+                  );
                 }}
-                className="px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm cursor-pointer"
               >
-                Print / Save PDF
+                <FileText className="w-3.5 h-3.5" />
+                <span>Download Official PDF</span>
               </button>
             </div>
 

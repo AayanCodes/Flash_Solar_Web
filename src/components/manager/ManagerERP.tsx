@@ -88,6 +88,13 @@ import { DeleteEmployeeModal } from './DeleteEmployeeModal';
 import { AttendanceLocationModal } from './AttendanceLocationModal';
 import { formatCoordinates, buildGoogleMapsDirectionsUrl } from '../../services/geolocation';
 import { ThemeToggle } from '../ui/ThemeToggle';
+import { ExportButtons } from '../ui/ExportImportToolbar';
+import {
+  exportMultiSheetExcel,
+  exportPayslipToPDF,
+  type ExportAuthContext,
+  type ReportExportOptions
+} from '../../services/exportImport';
 
 interface ManagerERPProps {
   session: UserSession;
@@ -217,23 +224,343 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   const pendingAdvancesCount = advances.filter(a => a.status === 'Pending').length;
   const pendingLeavesCount = leaveRequests.filter(l => l.status === 'Pending').length;
   const pendingApplicationsCount = applications.filter(a => a.status === 'Submitted' || a.status === 'Under Review').length;
-  const newLeadsCount = db.getLeadRecords().filter(l => l.status === 'New').length;
+  const leadRecords = db.getLeadRecords();
+  const totalLeadsCount = leadRecords.length;
+  const newLeadsCount = leadRecords.filter(l => l.status === 'New').length;
+  const followUpLeadsCount = leadRecords.filter(l => l.status === 'Follow-Up').length;
+  const convertedLeadsCount = leadRecords.filter(l => l.status === 'Converted').length;
 
   // Selected period for payroll
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(payrollPeriods[0]?.id || 'pay-per-nov2026');
   const currentPeriod = payrollPeriods.find(p => p.id === selectedPeriodId) || payrollPeriods[0];
 
-  // Helper for Exporting CSV
-  const exportToCSV = (filename: string, headers: string[], rows: (string | number)[][]) => {
-    const csvContent = 'data:text/csv;charset=utf-8,' +
-      [headers.join(','), ...rows.map(e => e.map(x => `"${x}"`).join(','))].join('\n');
-    const encodedUri = encodeURI(csvContent);
-    const link = document.createElement('a');
-    link.setAttribute('href', encodedUri);
-    link.setAttribute('download', `${filename}_${new Date().toISOString().split('T')[0]}.csv`);
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  // Role-aware Export Authorization Context & Shared ERP Report Builders
+  const baseExportAuth: ExportAuthContext = {
+    actorName: managerName,
+    actorEmail: session.user.email,
+    role: managerRole,
+    allowed: true
+  };
+
+  const buildEmployeeDirectoryReport = (
+    list: EmployeeDetails[],
+    filterSummary?: string
+  ): ReportExportOptions => ({
+    filename: 'FlashSolar_Employee_Directory',
+    title: 'Master Employee Directory Register',
+    subtitle: 'Active & Historical Personnel Roster',
+    sheetName: 'Employees',
+    filterSummary: filterSummary || 'All Enrolled Employees',
+    summaryMetrics: [
+      { label: 'Total Staff', value: String(list.length) },
+      { label: 'Active', value: String(list.filter(e => e.employment_status === 'Active').length) },
+      { label: 'Departments', value: String(new Set(list.map(e => e.department_id)).size) }
+    ],
+    headers: [
+      'Employee ID',
+      'Full Name',
+      'Email',
+      'Phone',
+      'Department',
+      'Designation',
+      'Work Location',
+      'Joining Date',
+      'Gross Salary (INR)',
+      'Status'
+    ],
+    rows: list.map(e => [
+      e.employee_id,
+      e.full_name,
+      e.email,
+      e.phone,
+      e.department_id,
+      e.designation_id,
+      e.work_location,
+      e.joining_date,
+      e.current_gross_salary ?? 0,
+      e.employment_status
+    ]),
+    auth: {
+      ...baseExportAuth,
+      allowed: session.managerDetails ? session.managerDetails.can_manage_employees !== false : true
+    }
+  });
+
+  const buildAttendanceReport = (
+    list: AttendanceRecord[],
+    filterSummary?: string
+  ): ReportExportOptions => {
+    const formatTime = (iso?: string, fallback?: string) => {
+      if (iso) {
+        const ms = Date.parse(iso);
+        if (Number.isFinite(ms)) {
+          return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        }
+      }
+      return fallback || '—';
+    };
+    const totalHours = list.reduce((sum, a) => sum + (Number(a.work_hours) || 0), 0);
+    return {
+      filename: 'FlashSolar_Attendance_Register',
+      title: 'Monthly Attendance & GPS Verification Register',
+      subtitle: 'Punch-In / Punch-Out Timestamps, Work Hours & Site Coordinates',
+      sheetName: 'Attendance',
+      filterSummary: filterSummary || 'All Attendance Logs',
+      summaryMetrics: [
+        { label: 'Logs Exported', value: String(list.length) },
+        { label: 'Total Hours', value: `${Math.round(totalHours * 10) / 10} hrs` },
+        {
+          label: 'GPS Verified',
+          value: String(
+            list.filter(a => typeof a.punch_in_latitude === 'number' && typeof a.punch_in_longitude === 'number').length
+          )
+        }
+      ],
+      headers: [
+        'Date',
+        'Employee ID',
+        'Employee Name',
+        'Punch In',
+        'Punch Out',
+        'Work Hours',
+        'Status',
+        'In Lat',
+        'In Lng',
+        'In Acc (m)',
+        'Out Lat',
+        'Out Lng',
+        'Verification',
+        'Site Location'
+      ],
+      rows: list.map(a => [
+        a.attendance_date || a.date,
+        a.employee_id,
+        a.employee_name,
+        formatTime(a.punch_in_time, a.check_in),
+        formatTime(a.punch_out_time, a.check_out),
+        a.work_hours,
+        a.attendance_status || a.status,
+        a.punch_in_latitude ?? '',
+        a.punch_in_longitude ?? '',
+        a.punch_in_accuracy ?? '',
+        a.punch_out_latitude ?? '',
+        a.punch_out_longitude ?? '',
+        a.location_verification_status || 'Unverified',
+        a.site_location
+      ]),
+      auth: {
+        ...baseExportAuth,
+        allowed: session.managerDetails ? session.managerDetails.can_manage_attendance !== false : true
+      }
+    };
+  };
+
+  const buildPayrollReport = (list: PayslipRecord[]): ReportExportOptions => {
+    const totalGross = list.reduce((s, p) => s + (p.gross_salary ?? p.gross_earnings ?? 0), 0);
+    const totalNet = list.reduce((s, p) => s + (p.net_salary ?? 0), 0);
+    const totalPf = list.reduce((s, p) => s + (p.pf_deduction ?? 0), 0);
+    return {
+      filename: 'FlashSolar_Payroll_Register',
+      title: 'Monthly Salary & Payroll Disbursement Register',
+      subtitle: currentPeriod?.month_year || 'Consolidated Payroll Cycle',
+      sheetName: 'Payroll Register',
+      summaryMetrics: [
+        { label: 'Payslips', value: String(list.length) },
+        { label: 'Total Gross', value: `INR ${totalGross.toLocaleString('en-IN')}` },
+        { label: 'Total PF', value: `INR ${totalPf.toLocaleString('en-IN')}` },
+        { label: 'Total Net Pay', value: `INR ${totalNet.toLocaleString('en-IN')}` }
+      ],
+      headers: [
+        'Period',
+        'Employee ID',
+        'Employee Name',
+        'Payable Days',
+        'Gross Salary (INR)',
+        'PF Deduction (INR)',
+        'ESI Deduction (INR)',
+        'Advance Recovery (INR)',
+        'Net Salary (INR)',
+        'Status'
+      ],
+      rows: list.map(p => [
+        p.period_name ?? p.month_year,
+        p.employee_id,
+        p.employee_name,
+        p.payable_days,
+        p.gross_salary ?? p.gross_earnings,
+        p.pf_deduction,
+        p.esi_deduction,
+        p.advance_recovery,
+        p.net_salary,
+        p.status
+      ]),
+      auth: {
+        ...baseExportAuth,
+        allowed: session.managerDetails ? session.managerDetails.can_manage_payroll !== false : true
+      }
+    };
+  };
+
+  const buildAdvancesReport = (): ReportExportOptions => ({
+    filename: 'FlashSolar_Advances_Ledger',
+    title: 'Salary Advances & Employee Loan Ledger',
+    subtitle: 'Sanctioned Advances, Outstanding Balances & Repayment Status',
+    sheetName: 'Advances & Loans',
+    summaryMetrics: [
+      { label: 'Records', value: String(advances.length) },
+      {
+        label: 'Total Sanctioned',
+        value: `INR ${advances.reduce((s, a) => s + (a.amount || 0), 0).toLocaleString('en-IN')}`
+      },
+      {
+        label: 'Outstanding',
+        value: `INR ${advances.reduce((s, a) => s + (a.outstanding_balance || 0), 0).toLocaleString('en-IN')}`
+      }
+    ],
+    headers: ['Employee ID', 'Employee Name', 'Sanctioned Amount (INR)', 'Outstanding Balance (INR)', 'Reason', 'Status'],
+    rows: advances.map(a => [
+      a.employee_id,
+      a.employee_name,
+      a.amount,
+      a.outstanding_balance,
+      a.reason,
+      a.status
+    ]),
+    auth: {
+      ...baseExportAuth,
+      allowed: session.managerDetails ? session.managerDetails.can_manage_advances !== false : true
+    }
+  });
+
+  const buildLeavesReport = (): ReportExportOptions => ({
+    filename: 'FlashSolar_Leave_Register',
+    title: 'Employee Leave Applications & Approval Register',
+    subtitle: 'CL / SL / EL Requests & Approval Status',
+    sheetName: 'Leave Register',
+    summaryMetrics: [
+      { label: 'Total Requests', value: String(leaveRequests.length) },
+      { label: 'Approved', value: String(leaveRequests.filter(l => l.status === 'Approved').length) },
+      { label: 'Pending', value: String(leaveRequests.filter(l => l.status === 'Pending').length) }
+    ],
+    headers: ['Employee ID', 'Employee Name', 'Leave Type', 'Start Date', 'End Date', 'Days', 'Reason', 'Status'],
+    rows: leaveRequests.map(l => [
+      l.employee_id,
+      l.employee_name,
+      l.leave_type,
+      l.start_date,
+      l.end_date,
+      l.days_count,
+      l.reason,
+      l.status
+    ]),
+    auth: {
+      ...baseExportAuth,
+      allowed: session.managerDetails ? session.managerDetails.can_manage_leaves !== false : true
+    }
+  });
+
+  const buildRecruitmentReport = (): ReportExportOptions => ({
+    filename: 'FlashSolar_Recruitment_Pipeline',
+    title: 'Talent Recruitment & Candidate Applications Register',
+    subtitle: 'Applicant Pipeline Across All Hiring Stages',
+    sheetName: 'Recruitment',
+    summaryMetrics: [
+      { label: 'Applicants', value: String(applications.length) },
+      { label: 'Shortlisted/Approved', value: String(applications.filter(a => a.status === 'Shortlisted' || a.status === 'Approved').length) },
+      { label: 'Joined', value: String(applications.filter(a => a.status === 'Joined').length) }
+    ],
+    headers: ['Application #', 'Candidate Name', 'Position', 'Qualification', 'Exp (Yrs)', 'Expected Salary (INR)', 'Phone', 'Email', 'Status'],
+    rows: applications.map(a => [
+      a.application_number,
+      a.full_name,
+      a.preferred_position,
+      a.qualification,
+      a.years_of_experience,
+      a.expected_salary,
+      a.phone,
+      a.email,
+      a.status
+    ]),
+    auth: baseExportAuth
+  });
+
+  const buildProjectsReport = (): ReportExportOptions => ({
+    filename: 'FlashSolar_EPC_Projects',
+    title: 'Industrial Solar EPC Projects Portfolio',
+    subtitle: 'Flagship Client Installations, Capacities & Status',
+    sheetName: 'EPC Projects',
+    summaryMetrics: [
+      { label: 'Total Projects', value: String(projects.length) },
+      { label: 'Site Allocations', value: String(projectAssignments.length) }
+    ],
+    headers: ['Project Title', 'Client', 'Location', 'Capacity', 'Inverter Spec', 'Status'],
+    rows: projects.map(p => [
+      p.title,
+      p.client,
+      p.location,
+      p.capacity,
+      p.inverter_spec || 'Tier-1 String Inverter',
+      p.status
+    ]),
+    auth: {
+      ...baseExportAuth,
+      allowed: session.managerDetails ? session.managerDetails.can_manage_projects !== false : true
+    }
+  });
+
+  const buildSiteAllocationsReport = (): ReportExportOptions => ({
+    filename: 'FlashSolar_Site_Allocations',
+    title: 'Industrial Solar Site Staff Allocations',
+    subtitle: 'Engineers & Technicians Assigned Across Active Plants',
+    sheetName: 'Site Allocations',
+    headers: ['Project Site', 'Employee Name', 'Role on Site', 'Status'],
+    rows: projectAssignments.map(pa => [pa.project_title, pa.employee_name, pa.role_on_site, pa.status]),
+    auth: {
+      ...baseExportAuth,
+      allowed: session.managerDetails ? session.managerDetails.can_manage_projects !== false : true
+    }
+  });
+
+  const buildAuditLogReport = (): ReportExportOptions => ({
+    filename: 'FlashSolar_Security_Audit_Log',
+    title: 'ERP Security & Operations Audit Trail',
+    subtitle: 'Permanent Activity Log Across All Manager Modules',
+    sheetName: 'Audit Trail',
+    headers: ['Timestamp', 'Actor', 'Action', 'Entity', 'Details'],
+    rows: auditLogs.map(log => [
+      log.timestamp,
+      log.actor_name,
+      log.action,
+      log.entity_type,
+      log.details
+    ]),
+    auth: baseExportAuth
+  });
+
+  const handleExportMasterErpWorkbook = async () => {
+    const empReport = buildEmployeeDirectoryReport(employees);
+    const attReport = buildAttendanceReport(attendance);
+    const payReport = buildPayrollReport(payslips);
+    const advReport = buildAdvancesReport();
+    const leaveReport = buildLeavesReport();
+    const projReport = buildProjectsReport();
+    const res = await exportMultiSheetExcel({
+      filename: 'FlashSolar_Complete_ERP_Master_Workbook',
+      auth: baseExportAuth,
+      sheets: [
+        { sheetName: 'Employees', title: empReport.title, headers: empReport.headers, rows: empReport.rows },
+        { sheetName: 'Attendance', title: attReport.title, headers: attReport.headers, rows: attReport.rows },
+        { sheetName: 'Payroll', title: payReport.title, headers: payReport.headers, rows: payReport.rows },
+        { sheetName: 'Advances', title: advReport.title, headers: advReport.headers, rows: advReport.rows },
+        { sheetName: 'Leaves', title: leaveReport.title, headers: leaveReport.headers, rows: leaveReport.rows },
+        { sheetName: 'EPC Projects', title: projReport.title, headers: projReport.headers, rows: projReport.rows }
+      ]
+    });
+    if (res.ok) {
+      showToast(`Downloaded Complete Multi-Sheet ERP Workbook (${res.filename}).`);
+    } else {
+      showToast(res.error || 'Unable to generate Master ERP Workbook.');
+    }
   };
 
   // Subsections for Employee Management
@@ -308,9 +635,37 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               }`}
             >
               <div className="flex items-center gap-2.5">
-                <LayoutDashboard className="w-4 h-4 text-[#E9A923]" />
+                <LayoutDashboard className={`w-4 h-4 ${activeModule === 'overview' ? 'text-[#20252B]' : 'text-[#E9A923]'}`} />
                 <span>1. Dashboard</span>
               </div>
+            </button>
+
+            {/* HIGHLIGHTED FEATURED MODULE: Lead Management & Analytics */}
+            <button
+              onClick={() => { setActiveModule('visitor_analytics'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2.5 rounded-xl transition-all border ${
+                activeModule === 'visitor_analytics'
+                  ? 'bg-[#E9A923] border-[#F6C65B] text-[#20252B] font-extrabold shadow-md ring-2 ring-[#E9A923]/40'
+                  : 'bg-gradient-to-r from-[#E9A923]/20 via-[#E9A923]/12 to-transparent border-[#E9A923]/60 text-[#F6C65B] font-bold hover:from-[#E9A923]/30 hover:border-[#F6C65B] shadow-xs'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <div className={`w-6 h-6 rounded-lg flex items-center justify-center shrink-0 ${
+                  activeModule === 'visitor_analytics' ? 'bg-[#20252B] text-[#E9A923]' : 'bg-[#E9A923] text-[#20252B]'
+                }`}>
+                  <BarChart3 className="w-3.5 h-3.5" />
+                </div>
+                <span className="truncate">Lead Management &amp; Analytics</span>
+              </div>
+              <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
+                activeModule === 'visitor_analytics'
+                  ? 'bg-[#20252B] text-[#F6C65B]'
+                  : newLeadsCount > 0
+                    ? 'bg-[#E9A923] text-[#20252B]'
+                    : 'bg-white/15 text-[#F6C65B]'
+              }`}>
+                {newLeadsCount > 0 ? `${newLeadsCount} New` : totalLeadsCount}
+              </span>
             </button>
 
             {/* 2. EMPLOYEE MANAGEMENT (ONE MAIN SECTION - Expandable Subsections 4.1 to 4.15) */}
@@ -399,28 +754,6 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 <span>3. Website Management</span>
               </div>
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300">CMS</span>
-            </button>
-
-            {/* Visitor Analytics & Leads */}
-            <button
-              onClick={() => { setActiveModule('visitor_analytics'); setSidebarOpen(false); }}
-              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
-                activeModule === 'visitor_analytics'
-                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
-                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
-              }`}
-            >
-              <div className="flex items-center gap-2.5 truncate">
-                <BarChart3 className={`w-4 h-4 shrink-0 ${activeModule === 'visitor_analytics' ? 'text-[#20252B]' : 'text-[#E9A923]'}`} />
-                <span className="truncate">Visitor Analytics &amp; Leads</span>
-              </div>
-              {newLeadsCount > 0 && (
-                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
-                  activeModule === 'visitor_analytics' ? 'bg-[#20252B] text-white' : 'bg-amber-500 text-black'
-                }`}>
-                  {newLeadsCount}
-                </span>
-              )}
             </button>
 
             {/* 4. Recruitment & Enrolment */}
@@ -548,7 +881,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 {activeModule === 'employee_mgmt' && `Employee Management · ${employeeSubSections.find(s => s.key === employeeSubSection)?.label}`}
                 {activeModule === 'homepage_mgmt' && 'Homepage Management Control Center'}
                 {activeModule === 'website_mgmt' && 'Website Management & CMS Engine'}
-                {activeModule === 'visitor_analytics' && 'Visitor Analytics & Lead Management'}
+                {activeModule === 'visitor_analytics' && 'Lead Management & Analytics'}
                 {activeModule === 'recruitment_mgmt' && 'Talent Recruitment & Enrolment Pipeline'}
                 {activeModule === 'project_mgmt' && 'Turnkey Solar EPC Project Management'}
                 {activeModule === 'company_mgmt' && 'Company Governance & Statutory Policies'}
@@ -558,8 +891,29 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
             </div>
           </div>
 
-          <div className="flex items-center gap-3">
-            <div className="hidden sm:flex items-center gap-2 px-3 py-1.5 bg-[#FFF9EB] dark:bg-[#E9A923]/10 border border-[#E9A923]/40 rounded-lg text-xs font-semibold text-[#20252B] dark:text-[#F6C65B]">
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setActiveModule('visitor_analytics')}
+              className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer border ${
+                activeModule === 'visitor_analytics'
+                  ? 'bg-[#20252B] dark:bg-[#E9A923] text-[#F6C65B] dark:text-[#20252B] border-[#E9A923] shadow-xs'
+                  : 'bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] border-[#E9A923] shadow-sm'
+              }`}
+              title="Open Lead Management & Analytics"
+            >
+              <BarChart3 className="w-3.5 h-3.5 shrink-0" />
+              <span className="hidden sm:inline">Lead Management &amp; Analytics</span>
+              <span className="sm:hidden">Leads</span>
+              <span className={`px-1.5 py-0.5 rounded-full text-[10px] font-extrabold ${
+                activeModule === 'visitor_analytics'
+                  ? 'bg-[#E9A923] text-[#20252B] dark:bg-[#20252B] dark:text-[#F6C65B]'
+                  : 'bg-[#20252B] text-white'
+              }`}>
+                {newLeadsCount > 0 ? `${newLeadsCount} New` : totalLeadsCount}
+              </span>
+            </button>
+            <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-[#FFF9EB] dark:bg-[#E9A923]/10 border border-[#E9A923]/40 rounded-lg text-xs font-semibold text-[#20252B] dark:text-[#F6C65B]">
               <span className="w-2 h-2 rounded-full bg-[#236B48] dark:bg-emerald-400" />
               <span>Solar EPC Production Mode</span>
             </div>
@@ -575,6 +929,50 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           {/* ======================================================== */}
           {activeModule === 'overview' && (
             <div className="space-y-6">
+              {/* Highlighted Spotlight Card: Lead Management & Analytics */}
+              <div className="p-5 sm:p-6 rounded-2xl bg-gradient-to-r from-[#20252B] via-[#262E38] to-[#1A2438] text-white border-2 border-[#E9A923]/70 shadow-md flex flex-col lg:flex-row lg:items-center justify-between gap-5">
+                <div className="space-y-1.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="px-2 py-0.5 rounded-full bg-[#E9A923]/20 border border-[#E9A923]/50 text-[#F6C65B] text-[10px] font-extrabold uppercase tracking-wider">
+                      Featured CRM Module
+                    </span>
+                    {newLeadsCount > 0 && (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">
+                        {newLeadsCount} New Enquir{newLeadsCount === 1 ? 'y' : 'ies'} Waiting
+                      </span>
+                    )}
+                  </div>
+                  <h2 className="font-outfit font-extrabold text-lg sm:text-xl text-white">
+                    Lead Management &amp; Analytics
+                  </h2>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 shrink-0">
+                  <div className="grid grid-cols-3 gap-2 text-center">
+                    <div className="px-3 py-2 rounded-xl bg-white/5 border border-white/10">
+                      <div className="font-outfit font-extrabold text-lg text-white leading-none">{totalLeadsCount}</div>
+                      <div className="text-[10px] text-neutral-400 mt-1">Total</div>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl bg-[#E9A923]/15 border border-[#E9A923]/40">
+                      <div className="font-outfit font-extrabold text-lg text-[#F6C65B] leading-none">{followUpLeadsCount}</div>
+                      <div className="text-[10px] text-[#F6C65B]/80 mt-1">Follow-Up</div>
+                    </div>
+                    <div className="px-3 py-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30">
+                      <div className="font-outfit font-extrabold text-lg text-emerald-300 leading-none">{convertedLeadsCount}</div>
+                      <div className="text-[10px] text-emerald-200/80 mt-1">Converted</div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setActiveModule('visitor_analytics')}
+                    className="inline-flex items-center gap-2 px-5 py-3 rounded-xl bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] font-extrabold text-xs uppercase tracking-wider shadow-md transition-all cursor-pointer"
+                  >
+                    <span>Open Leads &amp; Analytics</span>
+                    <ArrowRight className="w-4 h-4" />
+                  </button>
+                </div>
+              </div>
+
               {/* Stat Cards */}
               <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
                 <div className="p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-sm">
@@ -838,13 +1236,25 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                         Active staff roster with verified IDs, assigned departments, designations, joining dates, and employment statuses.
                       </p>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex flex-wrap items-center gap-2.5">
                       <input
                         type="text"
                         placeholder="Search ID, Name, Dept..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
-                        className="px-3.5 py-2 text-xs rounded-lg border border-neutral-300 dark:border-slate-700 w-48 sm:w-64 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500"
+                        className="px-3.5 py-2 text-xs rounded-lg border border-neutral-300 dark:border-slate-700 w-48 sm:w-56 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500"
+                      />
+                      <ExportButtons
+                        report={buildEmployeeDirectoryReport(
+                          employees.filter(
+                            e =>
+                              e.full_name.toLowerCase().includes(searchTerm.toLowerCase()) ||
+                              e.employee_id.toLowerCase().includes(searchTerm.toLowerCase())
+                          ),
+                          searchTerm.trim() ? `Search: "${searchTerm.trim()}"` : 'All Enrolled Employees'
+                        )}
+                        onToast={showToast}
+                        size="sm"
                       />
                       <button
                         onClick={() => setShowAddEmployeeModal(true)}
@@ -1057,51 +1467,14 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                           Monitor employee punch-in/out times, total working hours, GPS coordinates, accuracy metrics, and interactive site map pins.
                         </p>
                       </div>
-                      <button
-                        onClick={() =>
-                          exportToCSV(
-                            'Attendance_Register',
-                            [
-                              'Date',
-                              'EmpID',
-                              'Name',
-                              'PunchIn',
-                              'PunchOut',
-                              'Hours',
-                              'SessionStatus',
-                              'PunchInLat',
-                              'PunchInLng',
-                              'PunchInAccuracyM',
-                              'PunchOutLat',
-                              'PunchOutLng',
-                              'PunchOutAccuracyM',
-                              'LocationVerification',
-                              'Site'
-                            ],
-                            filteredAttendance.map((a) => [
-                              a.attendance_date || a.date,
-                              a.employee_id,
-                              a.employee_name,
-                              formatAttTime(a.punch_in_time, a.check_in),
-                              formatAttTime(a.punch_out_time, a.check_out),
-                              a.work_hours,
-                              a.attendance_status || a.status,
-                              a.punch_in_latitude ?? '',
-                              a.punch_in_longitude ?? '',
-                              a.punch_in_accuracy ?? '',
-                              a.punch_out_latitude ?? '',
-                              a.punch_out_longitude ?? '',
-                              a.punch_out_accuracy ?? '',
-                              a.location_verification_status || 'Unverified',
-                              a.site_location
-                            ])
-                          )
-                        }
-                        className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-800 dark:text-slate-200 text-xs font-semibold hover:border-[#E9A923]"
-                      >
-                        <Download className="w-3.5 h-3.5" />
-                        <span>Export Attendance CSV</span>
-                      </button>
+                      <ExportButtons
+                        report={buildAttendanceReport(
+                          filteredAttendance,
+                          q ? `Search: "${attendanceSearch.trim()}"` : 'All Attendance Logs'
+                        )}
+                        onToast={showToast}
+                        size="sm"
+                      />
                     </div>
 
                     {/* Summary Strip */}
@@ -1360,13 +1733,11 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                         Attendance-based payable days, earnings breakdown, statutory PF/ESI deductions, advance recovery, and payslip generation.
                       </p>
                     </div>
-                    <button
-                      onClick={() => exportToCSV('Salary_Register', ['EmpID', 'Name', 'Gross', 'Net', 'PF', 'ESI', 'AdvanceRecovery'], payslips.map(p => [p.employee_id, p.employee_name, (p.gross_salary ?? p.gross_earnings), p.net_salary, p.pf_deduction, p.esi_deduction, p.advance_recovery]))}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-800 dark:text-slate-200 text-xs font-semibold hover:border-[#E9A923]"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                      <span>Export Salary Register</span>
-                    </button>
+                    <ExportButtons
+                      report={buildPayrollReport(payslips)}
+                      onToast={showToast}
+                      size="sm"
+                    />
                   </div>
 
                   <div className="space-y-3">
@@ -1379,8 +1750,8 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-4">
-                          <div className="text-right">
+                        <div className="flex flex-wrap items-center gap-2.5">
+                          <div className="text-right mr-1.5">
                             <span className="text-[10px] text-neutral-400 dark:text-slate-500 block uppercase">Net Payable</span>
                             <span className="font-bold text-sm text-[#236B48] dark:text-emerald-400">₹{ps.net_salary.toLocaleString()}</span>
                           </div>
@@ -1389,6 +1760,24 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                             className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 bg-neutral-50 dark:bg-[#131B2B] text-neutral-800 dark:text-slate-200 hover:border-[#E9A923] font-semibold"
                           >
                             View Payslip
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const res = exportPayslipToPDF(ps, {
+                                ...baseExportAuth,
+                                allowed: session.managerDetails ? session.managerDetails.can_manage_payroll !== false : true
+                              });
+                              showToast(
+                                res.ok
+                                  ? `Downloaded official PDF payslip (${res.filename}).`
+                                  : res.error || 'Unable to generate payslip PDF.'
+                              );
+                            }}
+                            className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-[#20252B] dark:bg-[#E9A923] text-white dark:text-[#20252B] hover:opacity-90 font-bold"
+                          >
+                            <FileText className="w-3.5 h-3.5" />
+                            <span>PDF</span>
                           </button>
                         </div>
                       </div>
@@ -1400,13 +1789,16 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               {/* Subsection 4.8: Advance & Loans */}
               {employeeSubSection === '4.8_advances' && (
                 <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
-                      4.8 Salary Advances & Employee Loan Ledger
-                    </h3>
-                    <p className="text-xs text-neutral-600 dark:text-slate-400">
-                      Recovered directly through payroll cycles with programmatic safeguards against double deduction.
-                    </p>
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
+                        4.8 Salary Advances & Employee Loan Ledger
+                      </h3>
+                      <p className="text-xs text-neutral-600 dark:text-slate-400">
+                        Recovered directly through payroll cycles with programmatic safeguards against double deduction.
+                      </p>
+                    </div>
+                    <ExportButtons report={buildAdvancesReport()} onToast={showToast} size="sm" />
                   </div>
 
                   <div className="space-y-3">
@@ -1431,13 +1823,16 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               {/* Subsection 4.9: Leave Management */}
               {employeeSubSection === '4.9_leaves' && (
                 <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
-                    <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
-                      4.9 Leave Applications, Balances & Approvals
-                    </h3>
-                    <p className="text-xs text-neutral-600 dark:text-slate-400">
-                      Casual Leave (CL), Sick Leave (SL), and Earned Leave (EL) balances and holiday schedules.
-                    </p>
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div>
+                      <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
+                        4.9 Leave Applications, Balances & Approvals
+                      </h3>
+                      <p className="text-xs text-neutral-600 dark:text-slate-400">
+                        Casual Leave (CL), Sick Leave (SL), and Earned Leave (EL) balances and holiday schedules.
+                      </p>
+                    </div>
+                    <ExportButtons report={buildLeavesReport()} onToast={showToast} size="sm" />
                   </div>
 
                   <div className="space-y-3">
@@ -1581,7 +1976,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               {/* Subsection 4.14: Employee Projects & Site Allocation */}
               {employeeSubSection === '4.14_projects_sites' && (
                 <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
-                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex justify-between items-center">
+                  <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div>
                       <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
                         4.14 Industrial Solar Project Site Allocations
@@ -1590,6 +1985,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                         Assignments of engineers and site technicians across the 7 flagship industrial solar plants.
                       </p>
                     </div>
+                    <ExportButtons report={buildSiteAllocationsReport()} onToast={showToast} size="sm" />
                   </div>
 
                   <div className="space-y-3">
@@ -1616,78 +2012,57 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                       4.15 Downloadable Employee Reports & Registers
                     </h3>
                     <p className="text-xs text-neutral-600 dark:text-slate-400">
-                      Export complete HR registers in CSV format compatible with Microsoft Excel and audit tools.
+                      Export complete HR registers as formatted Microsoft Excel (.xlsx) workbooks or branded multi-page PDF (.pdf) reports.
                     </p>
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
-                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2">
-                      <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Master Employee Directory</strong>
-                      <p className="text-neutral-500 dark:text-slate-400 text-[11px]">All personnel profiles, contact details, designations, and joining dates.</p>
-                      <button
-                        onClick={() => exportToCSV('Employee_Directory', ['ID', 'Name', 'Email', 'Phone', 'Dept', 'Designation', 'Status'], employees.map(e => [e.employee_id, e.full_name, e.email, e.phone, e.department_id, e.designation_id, e.employment_status]))}
-                        className="w-full mt-2 py-2 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] text-center"
-                      >
-                        Download Directory CSV
-                      </button>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                      <div>
+                        <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Master Employee Directory</strong>
+                        <p className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1">All personnel profiles, contact details, designations, and joining dates.</p>
+                      </div>
+                      <ExportButtons report={buildEmployeeDirectoryReport(employees)} onToast={showToast} size="xs" fullWidth />
                     </div>
 
-                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2">
-                      <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Monthly Attendance Register</strong>
-                      <p className="text-neutral-500 dark:text-slate-400 text-[11px]">Day-by-day attendance punches, work hours, overtime, and site duty logs.</p>
-                      <button
-                        onClick={() =>
-                          exportToCSV(
-                            'Attendance_Register',
-                            [
-                              'Date',
-                              'EmpID',
-                              'Name',
-                              'PunchIn',
-                              'PunchOut',
-                              'Hours',
-                              'Status',
-                              'PunchInLat',
-                              'PunchInLng',
-                              'PunchInAccuracyM',
-                              'PunchOutLat',
-                              'PunchOutLng',
-                              'PunchOutAccuracyM',
-                              'Verification'
-                            ],
-                            attendance.map(a => [
-                              a.attendance_date || a.date,
-                              a.employee_id,
-                              a.employee_name,
-                              a.punch_in_time || a.check_in,
-                              a.punch_out_time || a.check_out || '',
-                              a.work_hours,
-                              a.attendance_status || a.status,
-                              a.punch_in_latitude ?? '',
-                              a.punch_in_longitude ?? '',
-                              a.punch_in_accuracy ?? '',
-                              a.punch_out_latitude ?? '',
-                              a.punch_out_longitude ?? '',
-                              a.punch_out_accuracy ?? '',
-                              a.location_verification_status || 'Unverified'
-                            ])
-                          )
-                        }
-                        className="w-full mt-2 py-2 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] text-center"
-                      >
-                        Download Attendance CSV
-                      </button>
+                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                      <div>
+                        <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Monthly Attendance Register</strong>
+                        <p className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1">Day-by-day attendance punches, work hours, GPS coordinates, and site duty logs.</p>
+                      </div>
+                      <ExportButtons report={buildAttendanceReport(attendance)} onToast={showToast} size="xs" fullWidth />
                     </div>
 
-                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-2">
-                      <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Payroll & Salary Register</strong>
-                      <p className="text-neutral-500 dark:text-slate-400 text-[11px]">Gross earnings, PF/ESI deductions, advance repayments, and net pay.</p>
-                      <button
-                        onClick={() => exportToCSV('Payroll_Register', ['EmpID', 'Name', 'Gross', 'Net', 'PF', 'ESI', 'AdvanceRecovery'], payslips.map(p => [p.employee_id, p.employee_name, (p.gross_salary ?? p.gross_earnings), p.net_salary, p.pf_deduction, p.esi_deduction, p.advance_recovery]))}
-                        className="w-full mt-2 py-2 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] font-bold text-[#20252B] text-center"
-                      >
-                        Download Payroll CSV
-                      </button>
+                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                      <div>
+                        <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Payroll & Salary Register</strong>
+                        <p className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1">Gross earnings, PF/ESI deductions, advance repayments, and net pay.</p>
+                      </div>
+                      <ExportButtons report={buildPayrollReport(payslips)} onToast={showToast} size="xs" fullWidth />
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                      <div>
+                        <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Salary Advances & Loans</strong>
+                        <p className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1">Sanctioned advances, outstanding recovery balances, and active statuses.</p>
+                      </div>
+                      <ExportButtons report={buildAdvancesReport()} onToast={showToast} size="xs" fullWidth />
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                      <div>
+                        <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Leave Applications Register</strong>
+                        <p className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1">Casual, sick, and earned leave requests with dates and approval status.</p>
+                      </div>
+                      <ExportButtons report={buildLeavesReport()} onToast={showToast} size="xs" fullWidth />
+                    </div>
+
+                    <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                      <div>
+                        <strong className="font-bold text-neutral-900 dark:text-slate-100 block">Site Staff Allocations</strong>
+                        <p className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1">Engineers and technicians allocated across active industrial solar plants.</p>
+                      </div>
+                      <ExportButtons report={buildSiteAllocationsReport()} onToast={showToast} size="xs" fullWidth />
                     </div>
                   </div>
                 </div>
@@ -1742,6 +2117,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                     Manage applicant stages from submission to interview scheduling and final staff enrolment.
                   </p>
                 </div>
+                <ExportButtons report={buildRecruitmentReport()} onToast={showToast} size="sm" />
               </div>
 
               {/* Stage Metrics Strip */}
@@ -1816,6 +2192,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                     Flagship client installations, inverter architectures, capacities, and site allocations.
                   </p>
                 </div>
+                <ExportButtons report={buildProjectsReport()} onToast={showToast} size="sm" />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
@@ -1910,71 +2287,73 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           {/* ======================================================== */}
           {activeModule === 'reports_mgmt' && (
             <div className="bg-white dark:bg-[#131B2B] rounded-2xl p-6 sm:p-8 border border-neutral-200 dark:border-slate-800 shadow-sm space-y-6">
-              <div className="pb-4 border-b border-neutral-100 dark:border-slate-800">
-                <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
-                  Corporate Reports & Compliance Registers
-                </h3>
-                <p className="text-xs text-neutral-600 dark:text-slate-400">
-                  Generate and download verified reports across personnel, attendance, payroll, advances, and project sites.
-                </p>
+              <div className="pb-4 border-b border-neutral-100 dark:border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
+                    Corporate Reports & Compliance Registers
+                  </h3>
+                  <p className="text-xs text-neutral-600 dark:text-slate-400">
+                    Generate and download verified Microsoft Excel (.xlsx) and branded PDF (.pdf) reports across personnel, attendance, payroll, advances, projects, and audit trails.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void handleExportMasterErpWorkbook()}
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#236B48] hover:bg-[#1b5438] text-white text-xs font-bold shadow-2xs transition-colors shrink-0 cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  <span>Export All-in-One ERP Excel (.xlsx)</span>
+                </button>
               </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 text-xs">
-                <button
-                  onClick={() => exportToCSV('Master_Employees', ['ID', 'Name', 'Email', 'Phone', 'Dept', 'Status'], employees.map(e => [e.employee_id, e.full_name, e.email, e.phone, e.department_id, e.employment_status]))}
-                  className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 hover:border-[#E9A923] dark:hover:border-[#E9A923] text-left transition-all"
-                >
-                  <strong className="font-bold text-neutral-900 dark:text-slate-100 block">1. Employee Directory Register</strong>
-                  <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Full personnel roster with contact details</span>
-                </button>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 text-xs">
+                <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                  <div>
+                    <strong className="font-bold text-neutral-900 dark:text-slate-100 block">1. Employee Directory Register</strong>
+                    <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Full personnel roster with contact details, departments, and salaries</span>
+                  </div>
+                  <ExportButtons report={buildEmployeeDirectoryReport(employees)} onToast={showToast} size="xs" fullWidth />
+                </div>
 
-                <button
-                  onClick={() =>
-                    exportToCSV(
-                      'Attendance_Roll',
-                      [
-                        'Date',
-                        'EmpID',
-                        'Name',
-                        'PunchIn',
-                        'PunchOut',
-                        'Hours',
-                        'Status',
-                        'PunchInLat',
-                        'PunchInLng',
-                        'PunchOutLat',
-                        'PunchOutLng',
-                        'Verification'
-                      ],
-                      attendance.map(a => [
-                        a.attendance_date || a.date,
-                        a.employee_id,
-                        a.employee_name,
-                        a.punch_in_time || a.check_in,
-                        a.punch_out_time || a.check_out || '',
-                        a.work_hours,
-                        a.attendance_status || a.status,
-                        a.punch_in_latitude ?? '',
-                        a.punch_in_longitude ?? '',
-                        a.punch_out_latitude ?? '',
-                        a.punch_out_longitude ?? '',
-                        a.location_verification_status || 'Unverified'
-                      ])
-                    )
-                  }
-                  className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 hover:border-[#E9A923] dark:hover:border-[#E9A923] text-left transition-all"
-                >
-                  <strong className="font-bold text-neutral-900 dark:text-slate-100 block">2. Monthly Attendance Log</strong>
-                  <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Daily GPS punch-in, punch-out and hours</span>
-                </button>
+                <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                  <div>
+                    <strong className="font-bold text-neutral-900 dark:text-slate-100 block">2. Monthly Attendance Log</strong>
+                    <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Daily GPS punch-in, punch-out, work hours, and site verification</span>
+                  </div>
+                  <ExportButtons report={buildAttendanceReport(attendance)} onToast={showToast} size="xs" fullWidth />
+                </div>
 
-                <button
-                  onClick={() => exportToCSV('Payroll_Disbursement', ['EmpID', 'Name', 'Gross', 'Net'], payslips.map(p => [p.employee_id, p.employee_name, (p.gross_salary ?? p.gross_earnings), p.net_salary]))}
-                  className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 hover:border-[#E9A923] dark:hover:border-[#E9A923] text-left transition-all"
-                >
-                  <strong className="font-bold text-neutral-900 dark:text-slate-100 block">3. Salary Disbursement Sheet</strong>
-                  <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Gross earnings, statutory deductions, net</span>
-                </button>
+                <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                  <div>
+                    <strong className="font-bold text-neutral-900 dark:text-slate-100 block">3. Salary Disbursement Sheet</strong>
+                    <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Gross earnings, PF/ESI statutory deductions, and net payable</span>
+                  </div>
+                  <ExportButtons report={buildPayrollReport(payslips)} onToast={showToast} size="xs" fullWidth />
+                </div>
+
+                <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                  <div>
+                    <strong className="font-bold text-neutral-900 dark:text-slate-100 block">4. Advances &amp; Loan Ledger</strong>
+                    <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Sanctioned staff advances and outstanding recovery balances</span>
+                  </div>
+                  <ExportButtons report={buildAdvancesReport()} onToast={showToast} size="xs" fullWidth />
+                </div>
+
+                <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                  <div>
+                    <strong className="font-bold text-neutral-900 dark:text-slate-100 block">5. Recruitment &amp; Solar Projects</strong>
+                    <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Active EPC projects portfolio &amp; installed capacities</span>
+                  </div>
+                  <ExportButtons report={buildProjectsReport()} onToast={showToast} size="xs" fullWidth />
+                </div>
+
+                <div className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col justify-between gap-3">
+                  <div>
+                    <strong className="font-bold text-neutral-900 dark:text-slate-100 block">6. Security &amp; ERP Audit Trail</strong>
+                    <span className="text-neutral-500 dark:text-slate-400 text-[11px] mt-1 block">Timestamped record of administrative ERP operations</span>
+                  </div>
+                  <ExportButtons report={buildAuditLogReport()} onToast={showToast} size="xs" fullWidth />
+                </div>
               </div>
             </div>
           )}
@@ -2367,7 +2746,25 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 <span className="text-[#236B48] dark:text-emerald-400">₹{previewPayslip.net_salary.toLocaleString()}</span>
               </div>
             </div>
-            <div className="pt-2 flex justify-end">
+            <div className="pt-2 flex items-center justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  const res = exportPayslipToPDF(previewPayslip, {
+                    ...baseExportAuth,
+                    allowed: session.managerDetails ? session.managerDetails.can_manage_payroll !== false : true
+                  });
+                  showToast(
+                    res.ok
+                      ? `Downloaded official PDF payslip (${res.filename}).`
+                      : res.error || 'Unable to generate payslip PDF.'
+                  );
+                }}
+                className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] rounded-lg text-xs font-bold cursor-pointer"
+              >
+                <FileText className="w-3.5 h-3.5" />
+                <span>Download Official PDF</span>
+              </button>
               <button onClick={() => setPreviewPayslip(null)} className="px-4 py-1.5 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 text-neutral-800 dark:text-slate-200 rounded-lg text-xs font-semibold">Close</button>
             </div>
           </div>

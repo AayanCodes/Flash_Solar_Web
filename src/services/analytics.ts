@@ -1,10 +1,12 @@
-import { db } from './db';
+import { db, normalizeLeadSegment } from './db';
+import { auth } from '../firebase/config';
 import {
   AnalyticsEventType,
   DeviceCategory,
   EmailNotificationStatus,
   LeadEnquiryType,
   LeadRecord,
+  LeadSegment,
   PageViewRecord,
   VisitorSession
 } from '../types';
@@ -302,13 +304,16 @@ export const visitorAnalytics = {
 
 export interface EnquirySubmissionPayload {
   enquiryType: LeadEnquiryType;
+  customerSegment?: LeadSegment;
   customerName: string;
   email: string;
   phone: string;
+  city?: string;
   companyName?: string;
   projectLocation?: string;
   projectType?: string;
   requiredCapacity?: string;
+  sourcePage?: string;
   message?: string;
   website_url?: string;
   formLoadedAt?: number;
@@ -319,6 +324,7 @@ export interface EnquirySubmissionResult {
   error?: string;
   duplicate?: boolean;
   lead?: LeadRecord;
+  cloudSaved?: boolean;
   emailNotificationStatus?: EmailNotificationStatus;
   emailNotificationDetail?: string;
   notificationRecipient?: string;
@@ -334,15 +340,39 @@ function computeClientDedupHash(type: LeadEnquiryType, email: string, phone: str
   return `h${(hash >>> 0).toString(16).padStart(8, '0')}`;
 }
 
+function countMessageUrls(text: string): number {
+  const matches = text.match(/https?:\/\/|www\./gi);
+  return matches ? matches.length : 0;
+}
+
 export async function submitPublicEnquiry(payload: EnquirySubmissionPayload): Promise<EnquirySubmissionResult> {
-  const cleanName = payload.customerName.trim();
-  const cleanEmail = payload.email.trim().toLowerCase();
-  const cleanPhone = payload.phone.trim();
-  const cleanCompany = (payload.companyName || '').trim();
-  const cleanLocation = (payload.projectLocation || '').trim();
-  const cleanProjectType = (payload.projectType || '').trim();
-  const cleanCapacity = (payload.requiredCapacity || '').trim();
-  const cleanMessage = (payload.message || '').trim();
+  // 1. Bot honeypot & rapid-submit guard
+  if (payload.website_url && payload.website_url.trim().length > 0) {
+    return { ok: false, error: 'Invalid form submission detected.' };
+  }
+  if (typeof payload.formLoadedAt === 'number' && Number.isFinite(payload.formLoadedAt)) {
+    const elapsedMs = Date.now() - payload.formLoadedAt;
+    if (elapsedMs >= 0 && elapsedMs < 700) {
+      return { ok: false, error: 'Please take a moment to review your enquiry before submitting.' };
+    }
+  }
+
+  const cleanName = payload.customerName.trim().slice(0, 120);
+  const cleanEmail = payload.email.trim().toLowerCase().slice(0, 254);
+  const cleanPhone = payload.phone.trim().slice(0, 32);
+  const cleanCompany = (payload.companyName || '').trim().slice(0, 160);
+  const cleanLocation = (payload.projectLocation || '').trim().slice(0, 160);
+  const cleanCity = (payload.city || (cleanLocation ? cleanLocation.split(',')[0].trim() : '')).trim().slice(0, 120);
+  const cleanProjectType = (payload.projectType || '').trim().slice(0, 120);
+  const cleanCapacity = (payload.requiredCapacity || '').trim().slice(0, 80);
+  const cleanMessage = (payload.message || '').trim().slice(0, 2000);
+  const cleanSourcePage = (
+    payload.sourcePage ||
+    (payload.enquiryType === 'contact' ? '/contact' : '/')
+  )
+    .trim()
+    .slice(0, 160);
+  const customerSegment = normalizeLeadSegment(payload.customerSegment, cleanProjectType, cleanCompany);
 
   if (cleanName.length < 2) {
     return { ok: false, error: 'Please enter your full name (minimum 2 characters).' };
@@ -353,106 +383,42 @@ export async function submitPublicEnquiry(payload: EnquirySubmissionPayload): Pr
   if (cleanPhone.replace(/\D/g, '').length < 7) {
     return { ok: false, error: 'Please enter a valid contact phone or WhatsApp number.' };
   }
-
-  let leadId = generateId('lead');
-  let dedupHash = computeClientDedupHash(payload.enquiryType, cleanEmail, cleanPhone, cleanMessage);
-  let submittedAt = new Date().toISOString();
-  let emailNotificationStatus: EmailNotificationStatus = 'pending_smtp_config';
-  let emailNotificationDetail =
-    'Server email delivery pending valid SMTP configuration for projects@flashsolar.in.';
-  let notificationRecipient = 'projects@flashsolar.in';
-
-  try {
-    const response = await fetch('/api/enquiries/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        enquiryType: payload.enquiryType,
-        customerName: cleanName,
-        email: cleanEmail,
-        phone: cleanPhone,
-        companyName: cleanCompany,
-        projectLocation: cleanLocation,
-        projectType: cleanProjectType,
-        requiredCapacity: cleanCapacity,
-        message: cleanMessage,
-        website_url: payload.website_url || '',
-        formLoadedAt: payload.formLoadedAt
-      })
-    });
-
-    const data = await response.json().catch(() => null);
-
-    if (!response.ok) {
-      if (response.status === 409) {
-        return {
-          ok: false,
-          duplicate: true,
-          error:
-            (data && data.error) ||
-            'An identical enquiry was already received recently. Our engineering team has your details.'
-        };
-      }
-      if (response.status === 400 || response.status === 429) {
-        return {
-          ok: false,
-          error: (data && data.error) || 'Please check your enquiry details and try again shortly.'
-        };
-      }
-    } else if (data && data.ok) {
-      if (typeof data.leadId === 'string' && data.leadId.trim()) {
-        leadId = data.leadId.trim();
-      }
-      if (typeof data.dedupHash === 'string' && data.dedupHash.trim()) {
-        dedupHash = data.dedupHash.trim();
-      }
-      if (typeof data.submittedAt === 'string' && data.submittedAt.trim()) {
-        submittedAt = data.submittedAt.trim();
-      }
-      if (
-        data.emailNotificationStatus === 'sent' ||
-        data.emailNotificationStatus === 'pending_smtp_config' ||
-        data.emailNotificationStatus === 'failed'
-      ) {
-        emailNotificationStatus = data.emailNotificationStatus;
-      }
-      if (typeof data.emailNotificationDetail === 'string') {
-        emailNotificationDetail = data.emailNotificationDetail;
-      }
-      if (typeof data.notificationRecipient === 'string') {
-        notificationRecipient = data.notificationRecipient;
-      }
-    }
-  } catch {
-    emailNotificationStatus = 'pending_smtp_config';
-    emailNotificationDetail =
-      'Enquiry saved to database. Server SMTP endpoint unavailable in current runtime; email delivery remains pending.';
+  if (countMessageUrls(cleanMessage) > 3) {
+    return { ok: false, error: 'Please remove excessive links from your message before submitting.' };
   }
 
+  const leadId = generateId('FS_LEAD');
+  const dedupHash = computeClientDedupHash(payload.enquiryType, cleanEmail, cleanPhone, cleanMessage);
+  const submittedAt = new Date().toISOString();
   const visitorId = visitorAnalytics.getVisitorId();
+
+  // 2. SAVE LEAD FIRST (Firestore + local cache). Never send email if duplicate or rejected.
   const leadRecord: LeadRecord = {
     id: leadId,
     enquiry_type: payload.enquiryType,
+    customer_segment: customerSegment,
     customer_name: cleanName,
     email: cleanEmail,
     phone: cleanPhone,
+    city: cleanCity,
     company_name: cleanCompany,
-    project_location: cleanLocation,
+    project_location: cleanLocation || cleanCity,
     project_type: cleanProjectType,
     required_capacity: cleanCapacity,
+    source_page: cleanSourcePage,
     message: cleanMessage,
     status: 'New',
     notes: [],
     status_history: [],
     submitted_at: submittedAt,
     updated_at: submittedAt,
-    email_notification_status: emailNotificationStatus,
-    email_notification_detail: emailNotificationDetail,
+    email_notification_status: 'queued',
+    email_notification_detail: 'Lead saved. Dispatching notification via Resend...',
     dedup_hash: dedupHash,
     visitor_id: visitorId || undefined
   };
 
-  const saved = db.createLeadRecord(leadRecord);
+  const saved = await db.createLeadRecordAsync(leadRecord);
   if (saved.duplicate) {
     return {
       ok: false,
@@ -461,19 +427,143 @@ export async function submitPublicEnquiry(payload: EnquirySubmissionPayload): Pr
     };
   }
 
+  // 3. TRIGGER SINGLE RESEND NOTIFICATION ONLY AFTER LEAD IS SAVED
+  let emailNotificationStatus: EmailNotificationStatus = 'pending_resend_config';
+  let emailNotificationDetail =
+    'Lead saved securely. Email notification pending Resend API configuration (RESEND_API_KEY).';
+  let notificationRecipient = 'projects@flashsolar.in';
+
+  try {
+    const response = await fetch('/api/leads/notify', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        leadId: saved.record.id,
+        enquiryType: saved.record.enquiry_type,
+        customerSegment: saved.record.customer_segment,
+        customerName: saved.record.customer_name,
+        email: saved.record.email,
+        phone: saved.record.phone,
+        city: saved.record.city,
+        companyName: saved.record.company_name,
+        projectLocation: saved.record.project_location,
+        projectType: saved.record.project_type,
+        requiredCapacity: saved.record.required_capacity,
+        sourcePage: saved.record.source_page,
+        message: saved.record.message,
+        submittedAt: saved.record.submitted_at,
+        website_url: payload.website_url || '',
+        formLoadedAt: payload.formLoadedAt
+      })
+    });
+
+    const data = await response.json().catch(() => null);
+    if (response.ok && data) {
+      if (
+        data.emailNotificationStatus === 'sent' ||
+        data.emailNotificationStatus === 'pending_resend_config' ||
+        data.emailNotificationStatus === 'failed'
+      ) {
+        emailNotificationStatus = data.emailNotificationStatus;
+      }
+      if (typeof data.emailNotificationDetail === 'string' && data.emailNotificationDetail.trim()) {
+        emailNotificationDetail = data.emailNotificationDetail;
+      }
+      if (typeof data.notificationRecipient === 'string' && data.notificationRecipient.trim()) {
+        notificationRecipient = data.notificationRecipient;
+      }
+    } else if (data && typeof data.error === 'string') {
+      emailNotificationStatus = response.status === 409 ? 'sent' : 'failed';
+      emailNotificationDetail = data.error;
+    }
+  } catch {
+    emailNotificationStatus = 'pending_resend_config';
+    emailNotificationDetail =
+      'Lead saved securely. Notification endpoint unavailable in current runtime; Resend email pending.';
+  }
+
+  const updatedLead =
+    db.updateLeadEmailDelivery(saved.record.id, emailNotificationStatus, emailNotificationDetail) ||
+    saved.record;
+
   visitorAnalytics.trackEvent(
     payload.enquiryType === 'quote' ? 'quote_submitted' : 'contact_submitted',
-    payload.enquiryType === 'quote' ? '/quote-modal' : '/contact',
-    `${payload.enquiryType === 'quote' ? 'Quote' : 'Contact'} lead ${saved.record.id} (${cleanProjectType || 'General'})`
+    cleanSourcePage,
+    `${payload.enquiryType === 'quote' ? 'Quote' : 'Contact'} lead ${saved.record.id} (${customerSegment})`
   );
 
   return {
     ok: true,
-    lead: saved.record,
+    lead: updatedLead,
+    cloudSaved: saved.cloudSaved,
     emailNotificationStatus,
     emailNotificationDetail,
     notificationRecipient
   };
+}
+
+/**
+ * Resolve a server-verifiable Authorization header for admin API endpoints.
+ * Prefers Firebase Auth ID token when signed in, falling back to in-memory signed admin session token.
+ */
+export async function getAdminRequestHeaders(): Promise<Record<string, string>> {
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json'
+  };
+
+  try {
+    if (auth.currentUser) {
+      const idToken = await auth.currentUser.getIdToken();
+      if (idToken) {
+        headers.Authorization = `Bearer ${idToken}`;
+        return headers;
+      }
+    }
+  } catch {
+    // Fallback to in-memory server-signed token
+  }
+
+  const memToken = db.getAdminAuthToken();
+  if (memToken) {
+    headers.Authorization = `Bearer ${memToken}`;
+  }
+  return headers;
+}
+
+/**
+ * Exchange verified Firebase ID token or manager credentials for a server-signed admin Bearer token.
+ * Token is kept strictly in JS memory (never written to localStorage).
+ */
+export async function requestServerAdminSession(params: {
+  firebaseIdToken?: string;
+  email?: string;
+  passcode?: string;
+}): Promise<{ ok: boolean; email?: string; method?: string; error?: string }> {
+  try {
+    const res = await fetch('/api/admin/session', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(params)
+    });
+    const data = await res.json().catch(() => null);
+    if (!res.ok || !data?.ok || !data?.token) {
+      return {
+        ok: false,
+        error: data?.error || 'Server admin verification failed.'
+      };
+    }
+    db.setAdminAuthToken(data.token);
+    return {
+      ok: true,
+      email: data.email,
+      method: data.verifiedMethod || data.method
+    };
+  } catch {
+    return {
+      ok: false,
+      error: 'Admin verification server is currently unreachable.'
+    };
+  }
 }
 
 /**

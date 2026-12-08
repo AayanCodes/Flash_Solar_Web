@@ -1,15 +1,17 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { X, Sun, CheckCircle2, ArrowRight, AlertCircle, Clock } from 'lucide-react';
 import { submitPublicEnquiry, visitorAnalytics } from '../../services/analytics';
-import { EmailNotificationStatus } from '../../types';
+import { EmailNotificationStatus, LeadSegment } from '../../types';
 
 interface FreeQuoteModalProps {
   isOpen: boolean;
   onClose: () => void;
+  sourcePage?: string;
 }
 
-export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose }) => {
+export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose, sourcePage = '/' }) => {
   const [formData, setFormData] = useState({
+    customerSegment: 'Commercial' as LeadSegment,
     companyName: '',
     contactPerson: '',
     phone: '',
@@ -26,7 +28,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose 
   const [loading, setLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [registeredLeadId, setRegisteredLeadId] = useState<string>('');
-  const [emailStatus, setEmailStatus] = useState<EmailNotificationStatus>('pending_smtp_config');
+  const [emailStatus, setEmailStatus] = useState<EmailNotificationStatus>('pending_resend_config');
   const [emailDetail, setEmailDetail] = useState<string>('');
   const formStartTrackedRef = useRef(false);
 
@@ -71,13 +73,16 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose 
 
     const result = await submitPublicEnquiry({
       enquiryType: 'quote',
+      customerSegment: formData.customerSegment,
       customerName: formData.contactPerson,
       email: formData.email,
       phone: formData.phone,
+      city: formData.city,
       companyName: formData.companyName,
       projectLocation: formData.city,
       projectType: formData.mountingType,
       requiredCapacity: `~${estimatedCapacityKWp} kWp`,
+      sourcePage,
       message: summaryMessage,
       website_url: honeypot,
       formLoadedAt
@@ -91,7 +96,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose 
     }
 
     setRegisteredLeadId(result.lead?.id || '');
-    setEmailStatus(result.emailNotificationStatus || 'pending_smtp_config');
+    setEmailStatus(result.emailNotificationStatus || 'pending_resend_config');
     setEmailDetail(result.emailNotificationDetail || '');
     setSubmitted(true);
   };
@@ -102,6 +107,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose 
     setRegisteredLeadId('');
     setHoneypot('');
     setFormData({
+      customerSegment: 'Commercial',
       companyName: '',
       contactPerson: '',
       phone: '',
@@ -315,19 +321,34 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose 
                 </div>
               </div>
 
-              <div>
-                <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Installation / Shed Type</label>
-                <select
-                  value={formData.mountingType}
-                  onFocus={markFormStarted}
-                  onChange={(e) => setFormData({ ...formData, mountingType: e.target.value })}
-                  className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded-lg focus:border-[#E9A923] focus:outline-none bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
-                >
-                  <option value="Industrial Metal Sheet Rooftop">Industrial Metal Sheet Rooftop (Purlin Clamp)</option>
-                  <option value="RCC Flat Concrete Rooftop">RCC Flat Concrete Rooftop (Ballasted / Piled)</option>
-                  <option value="Ground-Mounted Solar Power Plant">Ground-Mounted Mega Solar Power Plant</option>
-                  <option value="Solar Carport / EV Charging Shed">Industrial Solar Carport Shed</option>
-                </select>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                  <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Property Segment *</label>
+                  <select
+                    value={formData.customerSegment}
+                    onFocus={markFormStarted}
+                    onChange={(e) => setFormData({ ...formData, customerSegment: e.target.value as LeadSegment })}
+                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded-lg focus:border-[#E9A923] focus:outline-none bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
+                  >
+                    <option value="Commercial">Commercial / Industrial</option>
+                    <option value="Residential">Residential / Home Solar</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Installation / Shed Type</label>
+                  <select
+                    value={formData.mountingType}
+                    onFocus={markFormStarted}
+                    onChange={(e) => setFormData({ ...formData, mountingType: e.target.value })}
+                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded-lg focus:border-[#E9A923] focus:outline-none bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
+                  >
+                    <option value="Industrial Metal Sheet Rooftop">Industrial Metal Sheet Rooftop (Purlin Clamp)</option>
+                    <option value="RCC Flat Concrete Rooftop">RCC Flat Concrete Rooftop (Ballasted / Piled)</option>
+                    <option value="Ground-Mounted Solar Power Plant">Ground-Mounted Mega Solar Power Plant</option>
+                    <option value="Solar Carport / EV Charging Shed">Industrial Solar Carport Shed</option>
+                    <option value="Residential Rooftop Solar">Residential Rooftop Solar System</option>
+                  </select>
+                </div>
               </div>
 
               <div>

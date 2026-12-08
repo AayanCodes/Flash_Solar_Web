@@ -935,17 +935,26 @@ export interface AnalyticsEventRecord {
 
 export type LeadEnquiryType = 'quote' | 'contact';
 
+export type LeadSegment = 'Residential' | 'Commercial';
+
 export type LeadStatus =
   | 'New'
+  | 'Follow-Up'
+  | 'Converted'
+  | 'Lost';
+
+export type LegacyLeadStatus =
+  | LeadStatus
   | 'Contacted'
   | 'In Discussion'
-  | 'Converted'
   | 'Closed';
 
 export type EmailNotificationStatus =
   | 'sent'
+  | 'pending_resend_config'
   | 'pending_smtp_config'
-  | 'failed';
+  | 'failed'
+  | 'queued';
 
 export interface LeadNote {
   id: string;
@@ -965,13 +974,16 @@ export interface LeadStatusHistoryEntry {
 export interface LeadRecord {
   id: string;
   enquiry_type: LeadEnquiryType;
+  customer_segment: LeadSegment;
   customer_name: string;
   email: string;
   phone: string;
+  city: string;
   company_name: string;
   project_location: string;
   project_type: string;
   required_capacity: string;
+  source_page: string;
   message: string;
   status: LeadStatus;
   notes: LeadNote[];
@@ -984,8 +996,20 @@ export interface LeadRecord {
   visitor_id?: string;
 }
 
+export interface FirestoreQuotaUsage {
+  date_key: string;
+  reads: number;
+  writes: number;
+  daily_read_limit: number;
+  daily_write_limit: number;
+  read_percent: number;
+  write_percent: number;
+  warning: boolean;
+}
+
 export interface AnalyticsRetentionConfig {
   retention_days: 30 | 90 | 180 | 365;
   last_purged_at?: string;
 }
+
 

@@ -37,7 +37,10 @@ service cloud.firestore {
             'alishamsher1975@gmail.com',
             'altaf8132@gmail.com',
             'hr@flashsolar.in',
-            'projects@flashsolar.in'
+            'projects@flashsolar.in',
+            'admin@flashsolar.in',
+            'manager@flashsolar.in',
+            'accounts@flashsolar.in'
           ]
           || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
         );
@@ -554,13 +557,16 @@ service cloud.firestore {
         && d.keys().hasAll([
           'id',
           'enquiry_type',
+          'customer_segment',
           'customer_name',
           'email',
           'phone',
+          'city',
           'company_name',
           'project_location',
           'project_type',
           'required_capacity',
+          'source_page',
           'message',
           'status',
           'notes',
@@ -574,13 +580,16 @@ service cloud.firestore {
         && d.keys().hasOnly([
           'id',
           'enquiry_type',
+          'customer_segment',
           'customer_name',
           'email',
           'phone',
+          'city',
           'company_name',
           'project_location',
           'project_type',
           'required_capacity',
+          'source_page',
           'message',
           'status',
           'notes',
@@ -594,23 +603,26 @@ service cloud.firestore {
         ])
         && d.id == leadId
         && d.enquiry_type in ['quote', 'contact']
+        && d.customer_segment in ['Residential', 'Commercial']
         && isBoundedString(d.customer_name, 2, 120)
         && isBoundedString(d.email, 3, 254)
         && d.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
         && isBoundedString(d.phone, 7, 32)
+        && isBoundedString(d.city, 0, 120)
         && isBoundedString(d.company_name, 0, 160)
         && isBoundedString(d.project_location, 0, 160)
         && isBoundedString(d.project_type, 0, 120)
         && isBoundedString(d.required_capacity, 0, 80)
+        && isBoundedString(d.source_page, 1, 160)
         && isBoundedString(d.message, 0, 2000)
-        && d.status in ['New', 'Contacted', 'In Discussion', 'Converted', 'Closed']
+        && d.status in ['New', 'Follow-Up', 'Converted', 'Lost', 'Contacted', 'In Discussion', 'Closed']
         && d.notes is list && d.notes.size() <= 100
         && (d.notes.size() == 0 || d.notes[0] is map)
         && d.status_history is list && d.status_history.size() <= 100
         && (d.status_history.size() == 0 || d.status_history[0] is map)
         && isBoundedString(d.submitted_at, 10, 64)
         && isBoundedString(d.updated_at, 10, 64)
-        && d.email_notification_status in ['sent', 'pending_smtp_config', 'failed']
+        && d.email_notification_status in ['sent', 'pending_resend_config', 'pending_smtp_config', 'failed', 'queued']
         && isBoundedString(d.email_notification_detail, 0, 400)
         && isBoundedString(d.dedup_hash, 6, 64)
         && (!('visitor_id' in d) || isBoundedString(d.visitor_id, 0, 128));

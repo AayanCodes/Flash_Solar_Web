@@ -13,20 +13,26 @@ import {
   AlertCircle,
   Clock
 } from 'lucide-react';
-import { CompanyInformation, EmailNotificationStatus } from '../../types';
+import { CompanyInformation, EmailNotificationStatus, LeadSegment } from '../../types';
 import { FreeQuoteModal } from './FreeQuoteModal';
 import { submitPublicEnquiry } from '../../services/analytics';
 
 interface ContactSectionProps {
   companyInfo: CompanyInformation;
   onRequestQuote?: () => void;
+  sourcePage?: string;
 }
 
-export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onRequestQuote }) => {
+export const ContactSection: React.FC<ContactSectionProps> = ({
+  companyInfo,
+  onRequestQuote,
+  sourcePage = '/contact'
+}) => {
   const [quoteModalOpen, setQuoteModalOpen] = useState(false);
 
   // Direct Contact Enquiry Form State
   const [contactForm, setContactForm] = useState({
+    customerSegment: 'Commercial' as LeadSegment,
     customerName: '',
     email: '',
     phone: '',
@@ -60,12 +66,15 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
 
     const result = await submitPublicEnquiry({
       enquiryType: 'contact',
+      customerSegment: contactForm.customerSegment,
       customerName: contactForm.customerName,
       email: contactForm.email,
       phone: contactForm.phone,
+      city: contactForm.projectLocation,
       companyName: contactForm.companyName,
       projectLocation: contactForm.projectLocation,
       projectType: contactForm.projectType,
+      sourcePage,
       message: contactForm.message,
       website_url: honeypot,
       formLoadedAt
@@ -80,10 +89,11 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
 
     setContactSuccess({
       leadId: result.lead?.id || '',
-      emailStatus: result.emailNotificationStatus || 'pending_smtp_config',
+      emailStatus: result.emailNotificationStatus || 'pending_resend_config',
       emailDetail: result.emailNotificationDetail || ''
     });
     setContactForm({
+      customerSegment: 'Commercial',
       customerName: '',
       email: '',
       phone: '',
@@ -445,19 +455,33 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
                   </div>
                 </div>
 
-                <div>
-                  <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1">Enquiry Category</label>
-                  <select
-                    value={contactForm.projectType}
-                    onChange={(e) => setContactForm({ ...contactForm, projectType: e.target.value })}
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:border-[#E9A923] focus:outline-none text-xs"
-                  >
-                    <option value="General Corporate Enquiry">General Corporate Enquiry</option>
-                    <option value="Industrial Rooftop EPC">Industrial Rooftop Solar EPC</option>
-                    <option value="Ground-Mounted Solar Plant">Ground-Mounted Solar Plant</option>
-                    <option value="O&M / Annual Maintenance">O&amp;M &amp; Plant Performance Support</option>
-                    <option value="Vendor / Supplier Partnership">Vendor / Material Supplier Partnership</option>
-                  </select>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1">Customer Segment</label>
+                    <select
+                      value={contactForm.customerSegment}
+                      onChange={(e) => setContactForm({ ...contactForm, customerSegment: e.target.value as LeadSegment })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:border-[#E9A923] focus:outline-none text-xs"
+                    >
+                      <option value="Commercial">Commercial / Industrial</option>
+                      <option value="Residential">Residential / Home Solar</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-neutral-700 dark:text-slate-300 mb-1">Enquiry Category</label>
+                    <select
+                      value={contactForm.projectType}
+                      onChange={(e) => setContactForm({ ...contactForm, projectType: e.target.value })}
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:border-[#E9A923] focus:outline-none text-xs"
+                    >
+                      <option value="General Corporate Enquiry">General Corporate Enquiry</option>
+                      <option value="Industrial Rooftop EPC">Industrial Rooftop Solar EPC</option>
+                      <option value="Ground-Mounted Solar Plant">Ground-Mounted Solar Plant</option>
+                      <option value="Residential Rooftop Solar">Residential Rooftop Solar</option>
+                      <option value="O&M / Annual Maintenance">O&amp;M &amp; Plant Performance Support</option>
+                      <option value="Vendor / Supplier Partnership">Vendor / Material Supplier Partnership</option>
+                    </select>
+                  </div>
                 </div>
 
                 <div>
@@ -497,6 +521,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({ companyInfo, onR
       <FreeQuoteModal
         isOpen={quoteModalOpen}
         onClose={() => setQuoteModalOpen(false)}
+        sourcePage={sourcePage}
       />
     </section>
   );

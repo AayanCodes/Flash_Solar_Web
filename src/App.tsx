@@ -364,7 +364,7 @@ export default function App() {
                 </p>
               </div>
             </div>
-            <ContactSection companyInfo={companyInfo} />
+            <ContactSection companyInfo={companyInfo} sourcePage="/contact" />
           </div>
         )}
       </main>
@@ -425,6 +425,7 @@ export default function App() {
       <FreeQuoteModal
         isOpen={quoteModalOpen}
         onClose={() => setQuoteModalOpen(false)}
+        sourcePage={activePublicPage === 'home' ? '/' : `/${activePublicPage}`}
       />
 
     </div>

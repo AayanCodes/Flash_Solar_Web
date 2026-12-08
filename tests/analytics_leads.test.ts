@@ -68,144 +68,193 @@ async function runTests() {
   const { db: firestoreDb } = await import('../src/firebase/config');
   await disableNetwork(firestoreDb);
 
-  const { db } = await import('../src/services/db');
+  const { db, normalizeLeadStatus } = await import('../src/services/db');
   const { escapeCsvCell, visitorAnalytics } = await import('../src/services/analytics');
-  const { getSmtpConfigStatus, sendBusinessLeadNotification } = await import('../server/emailAdapter');
+  const {
+    getResendConfigStatus,
+    getResendQuotaSnapshot,
+    sendBusinessLeadNotification
+  } = await import('../server/emailAdapter');
 
-  console.log('Running Flash Solar Visitor Analytics, Leads & Email Adapter Verification Suite...');
+  console.log('Running Flash Solar Lead Management, Analytics, Quota & Resend Verification Suite...');
 
-  // 1. Privacy & Access Control: Logged-out users and employees must NOT read visitor or lead records
+  // 1. Page visits & clicks must NEVER create leads or consume Firestore write quota
   db.logout();
   visitorAnalytics.trackPageView('home');
   visitorAnalytics.trackPageView('services');
+  visitorAnalytics.trackPageView('contact');
+  visitorAnalytics.trackEvent('quote_modal_open', '/', 'Opened quote modal');
 
-  assert.equal(db.getVisitorSessions().length, 0, 'Logged-out user must not read visitor sessions');
-  assert.equal(db.getPageViews().length, 0, 'Logged-out user must not read page views');
+  const firstMgr = db.getManagers()[0];
+  const initialQuota = db.getFirestoreQuotaUsage();
+  assert.equal(initialQuota.writes, 0, 'Page views and modal clicks must not consume Firestore writes');
+
+  // Logged-out users must NOT read leads
   assert.equal(db.getLeadRecords().length, 0, 'Logged-out user must not read lead records');
 
-  // Create quote and contact leads while public/unauthenticated
-  const quoteSave = db.createLeadRecord({
-    id: 'lead_test_quote_1',
+  // Verify no leads exist from page visits alone
+  const tmpMgrLogin = db.loginManager(firstMgr.email, firstMgr.password || 'admin123');
+  assert.equal(tmpMgrLogin.success, true);
+  assert.equal(db.getLeadRecords().length, 0, 'Page visits must never create leads');
+  db.logout();
+
+  // 2. Save-First Lead Creation (Quote + Contact, Commercial + Residential, City + Source Page)
+  const quoteSave = await db.createLeadRecordAsync({
+    id: 'FS_LEAD_test_quote_1',
     enquiry_type: 'quote',
+    customer_segment: 'Commercial',
     customer_name: 'Rajesh Sharma',
     email: 'rajesh@apexindustrial.in',
     phone: '+91 98765 43210',
+    city: 'Haridwar',
     company_name: 'Apex Industrial Works',
     project_location: 'Haridwar, UK',
     project_type: 'Industrial Metal Sheet Rooftop',
     required_capacity: '~250 kWp',
+    source_page: '/',
     message: 'Rooftop Area: 25000 sq ft',
     status: 'New',
     notes: [],
     status_history: [],
     submitted_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    email_notification_status: 'pending_smtp_config',
-    email_notification_detail: 'Pending SMTP config',
+    email_notification_status: 'queued',
+    email_notification_detail: 'Queued after save',
     dedup_hash: 'hash_quote_1'
   });
   assert.equal(quoteSave.created, true, 'Public quote lead creation should succeed');
+  assert.equal(quoteSave.record.city, 'Haridwar');
+  assert.equal(quoteSave.record.customer_segment, 'Commercial');
+  assert.equal(quoteSave.record.source_page, '/');
 
-  // Duplicate submission within 10 minutes must be suppressed
-  const dupQuote = db.createLeadRecord({
+  // Duplicate submission within 10 minutes must be blocked
+  const dupQuote = await db.createLeadRecordAsync({
     ...quoteSave.record,
-    id: 'lead_test_quote_dup'
+    id: 'FS_LEAD_test_quote_dup'
   });
   assert.equal(dupQuote.created, false);
   assert.equal(dupQuote.duplicate, true, 'Duplicate lead within 10 minutes must be blocked');
 
-  const contactSave = db.createLeadRecord({
-    id: 'lead_test_contact_1',
+  const contactSave = await db.createLeadRecordAsync({
+    id: 'FS_LEAD_test_contact_1',
     enquiry_type: 'contact',
+    customer_segment: 'Residential',
     customer_name: 'Meera Nair',
-    email: 'meera@solarpark.co.in',
+    email: 'meera@homeowners.in',
     phone: '+91 91234 56789',
-    company_name: 'SolarPark India',
+    city: 'Noida',
+    company_name: '',
     project_location: 'Noida, UP',
-    project_type: 'O&M / Annual Maintenance',
+    project_type: 'Residential Rooftop Solar',
     required_capacity: '',
-    message: 'Need annual O&M proposal for 2 MWp plant.',
+    source_page: '/contact',
+    message: 'Looking for 10 kW residential solar rooftop setup.',
     status: 'New',
     notes: [],
     status_history: [],
     submitted_at: new Date().toISOString(),
     updated_at: new Date().toISOString(),
-    email_notification_status: 'pending_smtp_config',
-    email_notification_detail: 'Pending SMTP config',
+    email_notification_status: 'pending_resend_config',
+    email_notification_detail: 'Pending RESEND_API_KEY',
     dedup_hash: 'hash_contact_1'
   });
   assert.equal(contactSave.created, true, 'Public contact enquiry creation should succeed');
+  assert.equal(contactSave.record.customer_segment, 'Residential');
+  assert.equal(contactSave.record.source_page, '/contact');
 
-  // Employee login must NOT access visitor or lead records
+  // 3. Access Control: Employees must NOT read or mutate lead records
   const firstEmp = db.getEmployees()[0];
   const empLogin = db.loginEmployee(firstEmp.employee_id, firstEmp.password || 'password123');
   assert.equal(empLogin.success, true);
   assert.equal(db.getLeadRecords().length, 0, 'Employee must not read lead records');
-  assert.equal(db.getVisitorSessions().length, 0, 'Employee must not read visitor sessions');
-  assert.equal(db.updateLeadStatus('lead_test_quote_1', 'Contacted', firstEmp.full_name), undefined);
+  assert.equal(db.updateLeadStatus('FS_LEAD_test_quote_1', 'Follow-Up', firstEmp.full_name), undefined);
 
-  // 2. Authorized Manager Login -> Can inspect anonymous sessions, page views, and manage leads
-  const firstMgr = db.getManagers()[0];
+  // 4. Manager Login -> Full Lead Lifecycle (New -> Follow-Up -> Converted / Lost + Notes + Audit)
   const mgrLogin = db.loginManager(firstMgr.email, firstMgr.password || 'admin123');
   assert.equal(mgrLogin.success, true, `Expected manager login to succeed, got: ${mgrLogin.error}`);
-
-  const sessions = db.getVisitorSessions();
-  assert.ok(sessions.length >= 1, 'Manager should see recorded anonymous visitor session');
-  assert.ok(sessions[0].visitor_id.startsWith('vis_'), 'Visitor must use anonymous ID');
-  assert.ok(sessions[0].pages_visited.includes('/'), 'Session must track visited home page');
-  assert.ok(sessions[0].pages_visited.includes('/services'), 'Session must track visited services page');
-
-  const views = db.getPageViews();
-  assert.ok(views.length >= 2, 'Manager should see recorded page views');
 
   const leads = db.getLeadRecords();
   assert.equal(leads.length, 2, 'Manager should see both quote and contact leads');
 
-  // Update status & verify status_history audit entry
-  const updatedLead = db.updateLeadStatus('lead_test_quote_1', 'In Discussion', 'HR Admin', 'hr@flashsolar.in');
-  assert.equal(updatedLead?.status, 'In Discussion');
-  assert.equal(updatedLead?.status_history.length, 1);
-  assert.equal(updatedLead?.status_history[0].old_status, 'New');
-  assert.equal(updatedLead?.status_history[0].new_status, 'In Discussion');
+  // Legacy status normalization check
+  assert.equal(normalizeLeadStatus('Contacted'), 'Follow-Up');
+  assert.equal(normalizeLeadStatus('In Discussion'), 'Follow-Up');
+  assert.equal(normalizeLeadStatus('Closed'), 'Lost');
 
-  // Add internal note
-  const notedLead = db.addLeadNote('lead_test_quote_1', 'Scheduled technical site survey for Friday.', 'HR Admin', 'hr@flashsolar.in');
+  const followUpLead = db.updateLeadStatus('FS_LEAD_test_quote_1', 'Follow-Up', firstMgr.full_name, firstMgr.email);
+  assert.equal(followUpLead?.status, 'Follow-Up');
+  assert.equal(followUpLead?.status_history.length, 1);
+  assert.equal(followUpLead?.status_history[0].old_status, 'New');
+  assert.equal(followUpLead?.status_history[0].new_status, 'Follow-Up');
+
+  const convertedLead = db.updateLeadStatus('FS_LEAD_test_quote_1', 'Converted', firstMgr.full_name, firstMgr.email);
+  assert.equal(convertedLead?.status, 'Converted');
+  assert.equal(convertedLead?.status_history.length, 2);
+
+  const lostLead = db.updateLeadStatus('FS_LEAD_test_contact_1', 'Lost', firstMgr.full_name, firstMgr.email);
+  assert.equal(lostLead?.status, 'Lost');
+
+  const notedLead = db.addLeadNote(
+    'FS_LEAD_test_quote_1',
+    'Completed structural roof survey; client signed EPC LOI.',
+    firstMgr.full_name,
+    firstMgr.email
+  );
   assert.equal(notedLead?.notes.length, 1);
-  assert.equal(notedLead?.notes[0].content, 'Scheduled technical site survey for Friday.');
+  assert.equal(notedLead?.notes[0].content, 'Completed structural roof survey; client signed EPC LOI.');
 
-  // 3. CSV Formula Injection Protection Check (CWE-1236)
+  // In-memory admin token must never be stored in localStorage
+  db.setAdminAuthToken('fstp.test_token.sig');
+  assert.equal(db.getAdminAuthToken(), 'fstp.test_token.sig');
+  for (const [, val] of localMem.entries()) {
+    assert.ok(!val.includes('fstp.test_token.sig'), 'Admin auth token must never be persisted to localStorage');
+  }
+
+  // 5. CSV Formula Injection Protection
   assert.equal(escapeCsvCell('=CMD("calc")'), `"'=CMD(""calc"")"`);
   assert.equal(escapeCsvCell('+SUM(A1:A2)'), `"'${'+SUM(A1:A2)'}"`);
   assert.equal(escapeCsvCell('-10+2'), `"'-10+2"`);
   assert.equal(escapeCsvCell('@evil'), `"'@evil"`);
-  assert.equal(escapeCsvCell('Normal Solar Lead'), '"Normal Solar Lead"');
+  assert.equal(escapeCsvCell('Haridwar Solar Lead'), '"Haridwar Solar Lead"');
 
-  // 4. Server Email Adapter Safety: Without SMTP env vars, must honestly report pending_smtp_config
-  const smtpStatus = getSmtpConfigStatus();
-  assert.equal(smtpStatus.toEmail, 'projects@flashsolar.in');
-  if (!smtpStatus.configured) {
-    assert.ok(smtpStatus.missingVars.length > 0, 'Unconfigured SMTP must report missing env vars');
+  // 6. Resend Email Adapter & Free-Tier Quota Verification
+  const resendStatus = getResendConfigStatus();
+  assert.equal(resendStatus.provider, 'resend');
+  assert.equal(resendStatus.toEmail, 'projects@flashsolar.in');
+  const resendQuota = getResendQuotaSnapshot();
+  assert.equal(resendQuota.dailyLimit, 100);
+  assert.equal(resendQuota.monthlyLimit, 3000);
+
+  if (!resendStatus.configured) {
+    assert.ok(resendStatus.missingVars.includes('RESEND_API_KEY'), 'Missing RESEND_API_KEY must be reported');
     const delivery = await sendBusinessLeadNotification({
-      leadId: 'lead_test_quote_1',
+      leadId: 'FS_LEAD_test_quote_1',
       enquiryType: 'quote',
+      customerSegment: 'Commercial',
       customerName: 'Rajesh Sharma',
       email: 'rajesh@apexindustrial.in',
       phone: '+91 98765 43210',
+      city: 'Haridwar',
       companyName: 'Apex Industrial Works',
       projectLocation: 'Haridwar, UK',
       projectType: 'Industrial Metal Sheet Rooftop',
       requiredCapacity: '~250 kWp',
+      sourcePage: '/',
       message: 'Test check',
       submittedAt: new Date().toISOString()
     });
-    assert.equal(delivery.status, 'pending_smtp_config', 'Must keep email delivery pending when SMTP creds are absent');
+    assert.equal(
+      delivery.status,
+      'pending_resend_config',
+      'Must report pending_resend_config when RESEND_API_KEY is absent'
+    );
   }
 
-  console.log('All Flash Solar Visitor Analytics, Leads & Email Adapter tests PASSED!');
+  console.log('All Flash Solar Lead Management, Analytics, Quota & Resend tests PASSED!');
   process.exit(0);
 }
 
 runTests().catch((err) => {
-  console.error('Analytics & Leads test suite failed:', err);
+  console.error('Lead Management & Analytics test suite failed:', err);
   process.exit(1);
 });

@@ -73,10 +73,12 @@ import {
   PageViewRecord,
   AnalyticsEventRecord,
   LeadRecord,
+  LeadSegment,
   LeadStatus,
   LeadNote,
   LeadStatusHistoryEntry,
   EmailNotificationStatus,
+  FirestoreQuotaUsage,
   AnalyticsRetentionConfig
 } from '../types';
 import { classifyLocationVerification } from './geolocation';
@@ -121,7 +123,8 @@ const STORAGE_KEYS = {
   PAGE_VIEWS: 'fstp_v3_page_views',
   ANALYTICS_EVENTS: 'fstp_v3_analytics_events',
   LEAD_RECORDS: 'fstp_v3_lead_records',
-  ANALYTICS_RETENTION: 'fstp_v3_analytics_retention'
+  ANALYTICS_RETENTION: 'fstp_v3_analytics_retention',
+  FIRESTORE_QUOTA: 'fstp_v3_firestore_quota'
 };
 
 function loadStored<T>(key: string, fallback: T): T {
@@ -204,8 +207,58 @@ function mergeAttendanceRecords(localList: AttendanceRecord[], remoteList: Atten
 
 let attendanceUnsubscribe: (() => void) | null = null;
 let subscribedScopeKey = '';
-let analyticsUnsubscribes: (() => void)[] = [];
-let analyticsScopeKey = '';
+// Keep server-verified admin Bearer token strictly in memory (never in localStorage)
+let inMemoryAdminToken: string | null = null;
+
+const FIRESTORE_DAILY_READ_LIMIT = 50000;
+const FIRESTORE_DAILY_WRITE_LIMIT = 20000;
+
+function getQuotaDateKey(): string {
+  return new Date().toISOString().slice(0, 10);
+}
+
+function readStoredQuota(): { date_key: string; reads: number; writes: number } {
+  const today = getQuotaDateKey();
+  const stored = loadStored<{ date_key: string; reads: number; writes: number }>(
+    STORAGE_KEYS.FIRESTORE_QUOTA,
+    { date_key: today, reads: 0, writes: 0 }
+  );
+  if (stored.date_key !== today) {
+    return { date_key: today, reads: 0, writes: 0 };
+  }
+  return stored;
+}
+
+function trackFirestoreQuotaDelta(readsDelta: number, writesDelta: number): void {
+  const current = readStoredQuota();
+  saveStored(STORAGE_KEYS.FIRESTORE_QUOTA, {
+    date_key: current.date_key,
+    reads: current.reads + Math.max(0, Math.round(readsDelta)),
+    writes: current.writes + Math.max(0, Math.round(writesDelta))
+  });
+}
+
+export function normalizeLeadStatus(raw: unknown): LeadStatus {
+  if (raw === 'New' || raw === 'Follow-Up' || raw === 'Converted' || raw === 'Lost') {
+    return raw;
+  }
+  if (raw === 'Contacted' || raw === 'In Discussion') {
+    return 'Follow-Up';
+  }
+  if (raw === 'Closed') {
+    return 'Lost';
+  }
+  return 'New';
+}
+
+export function normalizeLeadSegment(raw: unknown, projectType?: string, companyName?: string): LeadSegment {
+  if (raw === 'Residential' || raw === 'Commercial') return raw;
+  const hint = `${String(raw || '')} ${String(projectType || '')} ${String(companyName || '')}`.toLowerCase();
+  if (hint.includes('residential') || hint.includes('home') || hint.includes('villa') || hint.includes('domestic')) {
+    return 'Residential';
+  }
+  return 'Commercial';
+}
 
 function mergeByIdDesc<T extends { id: string }>(
   localList: T[],
@@ -297,28 +350,54 @@ function sanitizeAnalyticsEventPayload(evt: AnalyticsEventRecord): AnalyticsEven
   };
 }
 
-function sanitizeLeadRecordPayload(lead: LeadRecord): LeadRecord {
-  const allowedStatuses: LeadStatus[] = ['New', 'Contacted', 'In Discussion', 'Converted', 'Closed'];
-  const allowedEmailStatuses: EmailNotificationStatus[] = ['sent', 'pending_smtp_config', 'failed'];
+function sanitizeLeadRecordPayload(lead: Partial<LeadRecord> & Pick<LeadRecord, 'id' | 'customer_name' | 'email' | 'phone'>): LeadRecord {
+  const allowedEmailStatuses: EmailNotificationStatus[] = [
+    'sent',
+    'pending_resend_config',
+    'pending_smtp_config',
+    'failed',
+    'queued'
+  ];
+  const rawCity = clampString(lead.city || '', 120);
+  const rawLocation = clampString(lead.project_location || '', 160);
+  const resolvedCity = rawCity || (rawLocation ? rawLocation.split(',')[0].trim().slice(0, 120) : '');
+  const resolvedSegment = normalizeLeadSegment(
+    lead.customer_segment,
+    lead.project_type,
+    lead.company_name
+  );
+  const resolvedSourcePage = clampString(lead.source_page || '', 160) ||
+    (lead.enquiry_type === 'contact' ? '/contact' : '/');
+
   const payload: LeadRecord = {
-    id: sanitizeSafeId(lead.id, 'lead'),
+    id: sanitizeSafeId(lead.id, 'FS_LEAD'),
     enquiry_type: lead.enquiry_type === 'contact' ? 'contact' : 'quote',
+    customer_segment: resolvedSegment,
     customer_name: clampString(lead.customer_name, 120),
     email: clampString(lead.email, 254).toLowerCase(),
     phone: clampString(lead.phone, 32),
+    city: resolvedCity,
     company_name: clampString(lead.company_name || '', 160),
-    project_location: clampString(lead.project_location || '', 160),
+    project_location: rawLocation || resolvedCity,
     project_type: clampString(lead.project_type || '', 120),
     required_capacity: clampString(lead.required_capacity || '', 80),
+    source_page: resolvedSourcePage,
     message: clampString(lead.message || '', 2000),
-    status: allowedStatuses.includes(lead.status) ? lead.status : 'New',
+    status: normalizeLeadStatus(lead.status),
     notes: Array.isArray(lead.notes) ? lead.notes.slice(0, 100) : [],
-    status_history: Array.isArray(lead.status_history) ? lead.status_history.slice(0, 100) : [],
+    status_history: Array.isArray(lead.status_history)
+      ? lead.status_history.slice(0, 100).map((entry) => ({
+          ...entry,
+          old_status: normalizeLeadStatus(entry.old_status),
+          new_status: normalizeLeadStatus(entry.new_status)
+        }))
+      : [],
     submitted_at: clampString(lead.submitted_at || new Date().toISOString(), 64),
     updated_at: clampString(lead.updated_at || new Date().toISOString(), 64),
-    email_notification_status: allowedEmailStatuses.includes(lead.email_notification_status)
-      ? lead.email_notification_status
-      : 'pending_smtp_config',
+    email_notification_status:
+      lead.email_notification_status && allowedEmailStatuses.includes(lead.email_notification_status)
+        ? lead.email_notification_status
+        : 'queued',
     email_notification_detail: clampString(lead.email_notification_detail || '', 400),
     dedup_hash: clampString(lead.dedup_hash || 'dedup00', 64)
   };
@@ -326,57 +405,6 @@ function sanitizeLeadRecordPayload(lead: LeadRecord): LeadRecord {
     payload.visitor_id = sanitizeSafeId(lead.visitor_id, 'vis');
   }
   return payload;
-}
-
-function syncAnalyticsSubscriptions(session: UserSession | null) {
-  if (typeof window === 'undefined') return;
-  const isAuthorizedManager = Boolean(session && session.user.role !== 'employee');
-  const nextScope = isAuthorizedManager ? `mgr:${session!.user.id}` : 'none';
-
-  if (nextScope === analyticsScopeKey) return;
-
-  analyticsUnsubscribes.forEach(unsub => {
-    try { unsub(); } catch { /* noop */ }
-  });
-  analyticsUnsubscribes = [];
-  analyticsScopeKey = nextScope;
-
-  if (!isAuthorizedManager) return;
-
-  analyticsUnsubscribes.push(
-    firebaseService.subscribeCollection<VisitorSession>('visitorSessions', (items) => {
-      if (items && items.length > 0) {
-        const local = loadStored<VisitorSession[]>(STORAGE_KEYS.VISITOR_SESSIONS, []);
-        const merged = mergeByIdDesc(local, items, s => s.last_visit_at || s.first_visit_at || '');
-        saveStored(STORAGE_KEYS.VISITOR_SESSIONS, merged.slice(0, 500));
-        notifyListeners();
-      }
-    }),
-    firebaseService.subscribeCollection<PageViewRecord>('pageViews', (items) => {
-      if (items && items.length > 0) {
-        const local = loadStored<PageViewRecord[]>(STORAGE_KEYS.PAGE_VIEWS, []);
-        const merged = mergeByIdDesc(local, items, p => p.entered_at || '');
-        saveStored(STORAGE_KEYS.PAGE_VIEWS, merged.slice(0, 1000));
-        notifyListeners();
-      }
-    }),
-    firebaseService.subscribeCollection<AnalyticsEventRecord>('analyticsEvents', (items) => {
-      if (items && items.length > 0) {
-        const local = loadStored<AnalyticsEventRecord[]>(STORAGE_KEYS.ANALYTICS_EVENTS, []);
-        const merged = mergeByIdDesc(local, items, e => e.timestamp || '');
-        saveStored(STORAGE_KEYS.ANALYTICS_EVENTS, merged.slice(0, 1000));
-        notifyListeners();
-      }
-    }),
-    firebaseService.subscribeCollection<LeadRecord>('leadRecords', (items) => {
-      if (items && items.length > 0) {
-        const local = loadStored<LeadRecord[]>(STORAGE_KEYS.LEAD_RECORDS, []);
-        const merged = mergeByIdDesc(local, items, l => l.submitted_at || '');
-        saveStored(STORAGE_KEYS.LEAD_RECORDS, merged.slice(0, 500));
-        notifyListeners();
-      }
-    })
-  );
 }
 
 function syncAttendanceSubscription(session: UserSession | null) {
@@ -431,10 +459,9 @@ if (typeof window !== 'undefined') {
     }
   });
 
-  // Scope attendance and manager analytics listeners strictly to the authenticated session
+  // Scope attendance listener strictly to the authenticated session (leads use on-demand paginated fetches)
   const initialSession = loadStored<UserSession | null>(STORAGE_KEYS.SESSION, null);
   syncAttendanceSubscription(initialSession);
-  syncAnalyticsSubscriptions(initialSession);
 
   firebaseService.subscribeCollection<CompanyProject>('projects', (items) => {
     if (items && items.length > 0) {
@@ -514,11 +541,22 @@ export const db = {
   setSession(session: UserSession | null) {
     saveStored(STORAGE_KEYS.SESSION, session);
     syncAttendanceSubscription(session);
-    syncAnalyticsSubscriptions(session);
+    if (!session) {
+      inMemoryAdminToken = null;
+    }
     notifyListeners();
   },
 
+  setAdminAuthToken(token: string | null) {
+    inMemoryAdminToken = token && token.trim().length > 0 ? token.trim() : null;
+  },
+
+  getAdminAuthToken(): string | null {
+    return inMemoryAdminToken;
+  },
+
   logout() {
+    inMemoryAdminToken = null;
     this.setSession(null);
   },
 
@@ -2252,7 +2290,9 @@ export const db = {
     return loadStored<TermsAcceptanceRecord[]>(STORAGE_KEYS.TERMS_ACCEPTANCES, initialTermsAcceptances);
   },
 
-  // --- 18. VISITOR ANALYTICS & LEAD MANAGEMENT (REAL DATA ONLY) ---
+  // --- 18. LEAD MANAGEMENT, QUOTA-SAFE ANALYTICS & PAGINATED FIRESTORE SYNC ---
+  // Note: Visitor sessions, page views, and UI events stay browser-local so page loads/refreshes
+  // NEVER consume Firestore write quota or create leads.
   getVisitorSessions(): VisitorSession[] {
     const session = this.getSession();
     if (!session || session.user.role === 'employee') return [];
@@ -2280,30 +2320,12 @@ export const db = {
       });
       list[existingIdx] = merged;
       saveStored(STORAGE_KEYS.VISITOR_SESSIONS, list.slice(0, 500));
-      firebaseService
-        .updateDocument('visitorSessions', merged.id, {
-          last_visit_at: merged.last_visit_at,
-          pages_visited: merged.pages_visited,
-          page_count: merged.page_count,
-          duration_seconds: merged.duration_seconds,
-          approx_location: merged.approx_location,
-          city: merged.city,
-          country: merged.country,
-          consent_granted: merged.consent_granted
-        })
-        .catch(() => {
-          // If document did not exist yet in Firestore, create it cleanly
-          firebaseService.setDocument('visitorSessions', merged).catch(() => { /* offline fallback */ });
-        });
       notifyListeners();
       return merged;
     }
 
     list.unshift(clean);
     saveStored(STORAGE_KEYS.VISITOR_SESSIONS, list.slice(0, 500));
-    firebaseService
-      .setDocument('visitorSessions', clean)
-      .catch(() => { /* best-effort remote write */ });
     notifyListeners();
     return clean;
   },
@@ -2320,9 +2342,6 @@ export const db = {
     const list = loadStored<PageViewRecord[]>(STORAGE_KEYS.PAGE_VIEWS, []);
     list.unshift(clean);
     saveStored(STORAGE_KEYS.PAGE_VIEWS, list.slice(0, 1000));
-    firebaseService
-      .setDocument('pageViews', clean)
-      .catch(() => { /* best-effort remote write */ });
     notifyListeners();
     return clean;
   },
@@ -2335,9 +2354,6 @@ export const db = {
     if (idx >= 0) {
       list[idx] = { ...list[idx], engagement_seconds: boundedSeconds };
       saveStored(STORAGE_KEYS.PAGE_VIEWS, list);
-      firebaseService
-        .updateDocument('pageViews', safeId, { engagement_seconds: boundedSeconds })
-        .catch(() => { /* best-effort remote update */ });
       notifyListeners();
     }
   },
@@ -2354,29 +2370,89 @@ export const db = {
     const list = loadStored<AnalyticsEventRecord[]>(STORAGE_KEYS.ANALYTICS_EVENTS, []);
     list.unshift(clean);
     saveStored(STORAGE_KEYS.ANALYTICS_EVENTS, list.slice(0, 1000));
-    firebaseService
-      .setDocument('analyticsEvents', clean)
-      .catch(() => { /* best-effort remote write */ });
     notifyListeners();
     return clean;
+  },
+
+  getFirestoreQuotaUsage(): FirestoreQuotaUsage {
+    const stored = readStoredQuota();
+    const readPercent = Math.min(100, Math.round((stored.reads / FIRESTORE_DAILY_READ_LIMIT) * 1000) / 10);
+    const writePercent = Math.min(100, Math.round((stored.writes / FIRESTORE_DAILY_WRITE_LIMIT) * 1000) / 10);
+    return {
+      date_key: stored.date_key,
+      reads: stored.reads,
+      writes: stored.writes,
+      daily_read_limit: FIRESTORE_DAILY_READ_LIMIT,
+      daily_write_limit: FIRESTORE_DAILY_WRITE_LIMIT,
+      read_percent: readPercent,
+      write_percent: writePercent,
+      warning: readPercent >= 75 || writePercent >= 75
+    };
   },
 
   getLeadRecords(): LeadRecord[] {
     const session = this.getSession();
     if (!session || session.user.role === 'employee') return [];
     const list = loadStored<LeadRecord[]>(STORAGE_KEYS.LEAD_RECORDS, []);
-    return [...list].sort((a, b) => (b.submitted_at || '').localeCompare(a.submitted_at || ''));
+    return list
+      .map(item => sanitizeLeadRecordPayload(item))
+      .sort((a, b) => (b.submitted_at || '').localeCompare(a.submitted_at || ''));
   },
 
   getLeadRecordById(leadId: string): LeadRecord | undefined {
     return this.getLeadRecords().find(l => l.id === leadId);
   },
 
+  async fetchLeadsFromCloud(
+    pageSize: number = 25,
+    cursorDoc?: any
+  ): Promise<{
+    success: boolean;
+    fetchedCount: number;
+    hasMore: boolean;
+    lastDoc: any;
+    error?: string;
+  }> {
+    const session = this.getSession();
+    if (!session || session.user.role === 'employee') {
+      return { success: false, fetchedCount: 0, hasMore: false, lastDoc: null, error: 'Unauthorized' };
+    }
+    try {
+      const page = await firebaseService.fetchLeadsPage(pageSize, cursorDoc);
+      trackFirestoreQuotaDelta(page.readsCount, 0);
+      if (page.items.length > 0) {
+        const local = loadStored<LeadRecord[]>(STORAGE_KEYS.LEAD_RECORDS, []).map(item =>
+          sanitizeLeadRecordPayload(item)
+        );
+        const normalizedRemote = page.items.map(item => sanitizeLeadRecordPayload(item));
+        const merged = mergeByIdDesc(local, normalizedRemote, l => l.submitted_at || '');
+        saveStored(STORAGE_KEYS.LEAD_RECORDS, merged.slice(0, 1000));
+        notifyListeners();
+      }
+      return {
+        success: true,
+        fetchedCount: page.items.length,
+        hasMore: page.hasMore,
+        lastDoc: page.lastDoc
+      };
+    } catch (err) {
+      const message = err instanceof Error ? err.message : 'Unable to sync leads from Firestore.';
+      return {
+        success: false,
+        fetchedCount: 0,
+        hasMore: false,
+        lastDoc: null,
+        error: message
+      };
+    }
+  },
+
   createLeadRecord(leadData: LeadRecord): { created: boolean; duplicate?: boolean; record: LeadRecord } {
     const clean = sanitizeLeadRecordPayload({
       ...leadData,
       status: 'New',
-      notes: []
+      notes: [],
+      status_history: []
     });
     const list = loadStored<LeadRecord[]>(STORAGE_KEYS.LEAD_RECORDS, []);
     const tenMinAgo = Date.now() - 10 * 60 * 1000;
@@ -2386,13 +2462,16 @@ export const db = {
         Date.parse(item.submitted_at || '') >= tenMinAgo
     );
     if (recentDuplicate) {
-      return { created: false, duplicate: true, record: recentDuplicate };
+      return { created: false, duplicate: true, record: sanitizeLeadRecordPayload(recentDuplicate) };
     }
 
     list.unshift(clean);
-    saveStored(STORAGE_KEYS.LEAD_RECORDS, list.slice(0, 500));
+    saveStored(STORAGE_KEYS.LEAD_RECORDS, list.slice(0, 1000));
     firebaseService
-      .setDocument('leadRecords', clean)
+      .createDocument('leadRecords', clean)
+      .then(() => {
+        trackFirestoreQuotaDelta(0, 1);
+      })
       .catch((err) => {
         console.warn('Firestore leadRecords create sync warning:', err instanceof Error ? err.message : err);
       });
@@ -2403,10 +2482,106 @@ export const db = {
       clean.enquiry_type === 'quote' ? 'QUOTE_LEAD_SUBMITTED' : 'CONTACT_ENQUIRY_SUBMITTED',
       'LeadRecord',
       clean.id,
-      `${clean.enquiry_type === 'quote' ? 'Quote request' : 'Contact enquiry'} submitted by ${clean.customer_name}${clean.company_name ? ` (${clean.company_name})` : ''}. Email notification: ${clean.email_notification_status}.`
+      `${clean.enquiry_type === 'quote' ? 'Quote request' : 'Contact enquiry'} (${clean.customer_segment}) submitted by ${clean.customer_name}${clean.city ? ` from ${clean.city}` : ''}.`
     );
     notifyListeners();
     return { created: true, record: clean };
+  },
+
+  // Save-first async creation used by public Quote & Contact forms before triggering Resend email
+  async createLeadRecordAsync(leadData: LeadRecord): Promise<{
+    created: boolean;
+    duplicate?: boolean;
+    cloudSaved: boolean;
+    record: LeadRecord;
+    error?: string;
+  }> {
+    const clean = sanitizeLeadRecordPayload({
+      ...leadData,
+      status: 'New',
+      notes: [],
+      status_history: []
+    });
+    const list = loadStored<LeadRecord[]>(STORAGE_KEYS.LEAD_RECORDS, []);
+    const tenMinAgo = Date.now() - 10 * 60 * 1000;
+    const recentDuplicate = list.find(
+      item =>
+        item.dedup_hash === clean.dedup_hash &&
+        Date.parse(item.submitted_at || '') >= tenMinAgo
+    );
+    if (recentDuplicate) {
+      return {
+        created: false,
+        duplicate: true,
+        cloudSaved: false,
+        record: sanitizeLeadRecordPayload(recentDuplicate)
+      };
+    }
+
+    let cloudSaved = false;
+    try {
+      await Promise.race([
+        firebaseService.createDocument('leadRecords', clean),
+        new Promise<never>((_, reject) =>
+          setTimeout(() => reject(new Error('Firestore create timeout (offline or unreachable)')), 4000)
+        )
+      ]);
+      cloudSaved = true;
+      trackFirestoreQuotaDelta(0, 1);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      console.warn('Firestore leadRecords create fallback to local cache:', msg);
+    }
+
+    list.unshift(clean);
+    saveStored(STORAGE_KEYS.LEAD_RECORDS, list.slice(0, 1000));
+
+    this.logAction(
+      clean.customer_name || 'Website Visitor',
+      clean.email,
+      clean.enquiry_type === 'quote' ? 'QUOTE_LEAD_SUBMITTED' : 'CONTACT_ENQUIRY_SUBMITTED',
+      'LeadRecord',
+      clean.id,
+      `${clean.enquiry_type === 'quote' ? 'Quote request' : 'Contact enquiry'} (${clean.customer_segment}) saved${cloudSaved ? ' to Firestore' : ' locally'} for ${clean.customer_name}.`
+    );
+    notifyListeners();
+    return { created: true, cloudSaved, record: clean };
+  },
+
+  updateLeadEmailDelivery(
+    leadId: string,
+    status: EmailNotificationStatus,
+    detail: string
+  ): LeadRecord | undefined {
+    const list = loadStored<LeadRecord[]>(STORAGE_KEYS.LEAD_RECORDS, []);
+    const idx = list.findIndex(l => l.id === leadId);
+    if (idx < 0) return undefined;
+
+    const now = new Date().toISOString();
+    const updated = sanitizeLeadRecordPayload({
+      ...list[idx],
+      email_notification_status: status,
+      email_notification_detail: clampString(detail, 400),
+      updated_at: now
+    });
+    list[idx] = updated;
+    saveStored(STORAGE_KEYS.LEAD_RECORDS, list);
+
+    // Only attempt Firestore update if an authorized admin session is active
+    const session = this.getSession();
+    if (session && session.user.role !== 'employee') {
+      firebaseService
+        .updateDocument('leadRecords', leadId, {
+          email_notification_status: updated.email_notification_status,
+          email_notification_detail: updated.email_notification_detail,
+          updated_at: now
+        })
+        .then(() => trackFirestoreQuotaDelta(0, 1))
+        .catch(() => { /* admin Firestore auth may not be active */ });
+    }
+
+    notifyListeners();
+    return updated;
   },
 
   updateLeadStatus(
@@ -2422,21 +2597,22 @@ export const db = {
     const idx = list.findIndex(l => l.id === leadId);
     if (idx < 0) return undefined;
 
-    const prev = list[idx];
-    if (prev.status === newStatus) return prev;
+    const prev = sanitizeLeadRecordPayload(list[idx]);
+    const normalizedNext = normalizeLeadStatus(newStatus);
+    if (prev.status === normalizedNext) return prev;
 
     const now = new Date().toISOString();
     const historyEntry: LeadStatusHistoryEntry = {
       id: `lsh_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       old_status: prev.status,
-      new_status: newStatus,
+      new_status: normalizedNext,
       changed_by: clampString(managerName || session.user.full_name, 120),
       changed_at: now
     };
     const nextHistory = [historyEntry, ...(Array.isArray(prev.status_history) ? prev.status_history : [])].slice(0, 100);
     const updated: LeadRecord = {
       ...prev,
-      status: newStatus,
+      status: normalizedNext,
       status_history: nextHistory,
       updated_at: now
     };
@@ -2446,10 +2622,11 @@ export const db = {
 
     firebaseService
       .updateDocument('leadRecords', leadId, {
-        status: newStatus,
+        status: normalizedNext,
         status_history: nextHistory,
         updated_at: now
       })
+      .then(() => trackFirestoreQuotaDelta(0, 1))
       .catch((err) => {
         console.warn('Firestore lead status update sync skipped:', err instanceof Error ? err.message : err);
       });
@@ -2460,7 +2637,7 @@ export const db = {
       'LEAD_STATUS_UPDATED',
       'LeadRecord',
       leadId,
-      `Lead ${leadId} (${prev.customer_name}) status changed from ${prev.status} to ${newStatus}.`
+      `Lead ${leadId} (${prev.customer_name}) status changed from ${prev.status} to ${normalizedNext}.`
     );
     notifyListeners();
     return updated;
@@ -2482,7 +2659,7 @@ export const db = {
     const idx = list.findIndex(l => l.id === leadId);
     if (idx < 0) return undefined;
 
-    const prev = list[idx];
+    const prev = sanitizeLeadRecordPayload(list[idx]);
     const now = new Date().toISOString();
     const newNote: LeadNote = {
       id: `ln_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
@@ -2505,6 +2682,7 @@ export const db = {
         notes: nextNotes,
         updated_at: now
       })
+      .then(() => trackFirestoreQuotaDelta(0, 1))
       .catch((err) => {
         console.warn('Firestore lead note update sync skipped:', err instanceof Error ? err.message : err);
       });
@@ -2537,6 +2715,7 @@ export const db = {
     saveStored(STORAGE_KEYS.LEAD_RECORDS, filtered);
     firebaseService
       .deleteDocument('leadRecords', leadId)
+      .then(() => trackFirestoreQuotaDelta(0, 1))
       .catch((err) => {
         console.warn('Firestore lead delete sync skipped:', err instanceof Error ? err.message : err);
       });

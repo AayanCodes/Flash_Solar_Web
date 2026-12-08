@@ -4,17 +4,23 @@ import {
   setDoc,
   updateDoc,
   deleteDoc,
+  getDocs,
   onSnapshot,
   query,
   where,
+  orderBy,
+  startAfter,
+  documentId,
   limit,
   runTransaction,
   serverTimestamp,
-  Timestamp
+  Timestamp,
+  type QueryDocumentSnapshot,
+  type DocumentData
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { db, storage, handleFirestoreError, OperationType } from './config';
-import { AttendanceRecord } from '../types';
+import { AttendanceRecord, LeadRecord } from '../types';
 
 function serializeFirestoreValue(value: unknown): unknown {
   if (value instanceof Timestamp) {
@@ -164,6 +170,57 @@ export const firebaseService = {
       });
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, docPath);
+    }
+  },
+
+  // Create a brand new document strictly without merge (ideal for public create-only rules like leadRecords)
+  async createDocument<T extends { id: string }>(collectionName: string, docData: T): Promise<void> {
+    const docPath = `${collectionName}/${docData.id}`;
+    try {
+      const docRef = doc(db, collectionName, docData.id);
+      await setDoc(docRef, docData);
+    } catch (error) {
+      handleFirestoreError(error, OperationType.CREATE, docPath);
+    }
+  },
+
+  // On-demand paginated fetch for leadRecords (avoids continuous realtime listener reads)
+  async fetchLeadsPage(
+    pageSize: number = 25,
+    cursorDoc?: QueryDocumentSnapshot<DocumentData> | null
+  ): Promise<{
+    items: LeadRecord[];
+    lastDoc: QueryDocumentSnapshot<DocumentData> | null;
+    hasMore: boolean;
+    readsCount: number;
+  }> {
+    const boundedSize = Math.max(1, Math.min(100, Math.round(pageSize)));
+    const fetchLimit = boundedSize + 1;
+    const constraints = [
+      orderBy('submitted_at', 'desc'),
+      orderBy(documentId(), 'desc'),
+      ...(cursorDoc ? [startAfter(cursorDoc)] : []),
+      limit(fetchLimit)
+    ];
+
+    try {
+      const q = query(collection(db, 'leadRecords'), ...constraints);
+      const snap = await getDocs(q);
+      const docs = snap.docs;
+      const hasMore = docs.length > boundedSize;
+      const pageDocs = hasMore ? docs.slice(0, boundedSize) : docs;
+      const items = pageDocs.map((docSnap) =>
+        serializeDocData<LeadRecord>(docSnap.id, docSnap.data() as Record<string, unknown>)
+      );
+      return {
+        items,
+        lastDoc: pageDocs.length > 0 ? pageDocs[pageDocs.length - 1] : null,
+        hasMore,
+        readsCount: Math.max(1, docs.length)
+      };
+    } catch (error) {
+      handleFirestoreError(error, OperationType.LIST, 'leadRecords');
+      return { items: [], lastDoc: null, hasMore: false, readsCount: 0 };
     }
   },
 

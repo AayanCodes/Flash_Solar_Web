@@ -1,6 +1,9 @@
 import React, { useState } from 'react';
 import { X, Shield, ArrowRight, AlertTriangle, Eye, EyeOff, KeyRound, CheckCircle2, ShieldCheck, Lock } from 'lucide-react';
+import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
+import { auth } from '../../firebase/config';
 import { db } from '../../services/db';
+import { requestServerAdminSession } from '../../services/analytics';
 
 interface ManagerLoginFormProps {
   isOpen: boolean;
@@ -37,7 +40,7 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
 
   if (!isOpen) return null;
 
-  const handleLoginSubmit = (e: React.FormEvent) => {
+  const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
 
@@ -53,21 +56,93 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
     }
 
     setLoading(true);
-    setTimeout(() => {
-      const res = db.loginManager(trimmedEmail, password);
+    const res = db.loginManager(trimmedEmail, password);
+    if (res.success) {
+      // Obtain server-signed admin Bearer token in memory for privileged API endpoints
+      await requestServerAdminSession({ email: trimmedEmail, passcode: password });
       setLoading(false);
-      if (res.success) {
-        onLoginSuccess();
-        onClose();
-        // Reset form
-        setEmail('');
-        setPassword('');
-        setShowPassword(false);
-        setMode('login');
-      } else {
-        setError(res.error || 'Access denied: Unauthorized manager credentials.');
+      onLoginSuccess();
+      onClose();
+      setEmail('');
+      setPassword('');
+      setShowPassword(false);
+      setMode('login');
+    } else {
+      setLoading(false);
+      setError(res.error || 'Access denied: Unauthorized manager credentials.');
+    }
+  };
+
+  const handleGoogleAdminSignIn = async () => {
+    setError('');
+    setLoading(true);
+    try {
+      const provider = new GoogleAuthProvider();
+      provider.setCustomParameters({ prompt: 'select_account' });
+      const credential = await signInWithPopup(auth, provider);
+      const fbUser = credential.user;
+      const fbEmail = (fbUser.email || '').trim().toLowerCase();
+      const idToken = await fbUser.getIdToken();
+
+      const serverCheck = await requestServerAdminSession({ firebaseIdToken: idToken });
+      if (!serverCheck.ok) {
+        await signOut(auth).catch(() => {});
+        setLoading(false);
+        setError(serverCheck.error || `Google account "${fbEmail}" is not an authorized Flash Solar admin.`);
+        return;
       }
-    }, 450);
+
+      const managers = db.getManagers();
+      const matchedMgr = managers.find(m => m.email.toLowerCase() === fbEmail);
+      const nowIso = new Date().toISOString();
+      const managerProfile = matchedMgr || {
+        id: `mgr-fb-${fbUser.uid.slice(0, 12)}`,
+        user_id: fbUser.uid,
+        manager_code: 'FSTP-ADMIN',
+        full_name: fbUser.displayName || fbEmail.split('@')[0],
+        email: fbEmail,
+        designation: 'Authorized Cloud Administrator',
+        department: 'Executive Management',
+        role: 'super_admin' as const,
+        can_manage_employees: true,
+        can_manage_attendance: true,
+        can_manage_payroll: true,
+        can_manage_advances: true,
+        can_manage_leaves: true,
+        can_manage_projects: true,
+        can_manage_policies: true,
+        created_at: nowIso
+      };
+
+      db.setSession({
+        user: {
+          id: managerProfile.user_id,
+          email: managerProfile.email,
+          full_name: managerProfile.full_name,
+          role: managerProfile.role,
+          avatar_url: fbUser.photoURL || undefined,
+          created_at: managerProfile.created_at,
+          updated_at: nowIso
+        },
+        managerDetails: managerProfile
+      });
+      db.logAction(
+        managerProfile.full_name,
+        managerProfile.email,
+        'MANAGER_GOOGLE_AUTH_LOGIN',
+        'ManagerAccount',
+        managerProfile.id,
+        `Verified Firebase Google Admin sign-in for ${managerProfile.email}.`
+      );
+
+      setLoading(false);
+      onLoginSuccess();
+      onClose();
+    } catch (err) {
+      setLoading(false);
+      const msg = err instanceof Error ? err.message : 'Google sign-in was cancelled or failed.';
+      setError(msg.includes('popup-closed') ? 'Google sign-in popup was closed before completion.' : msg);
+    }
   };
 
   const handleVerifyManagerEmail = (e: React.FormEvent) => {
@@ -234,7 +309,7 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                   </div>
                 </div>
 
-                <div className="pt-2">
+                <div className="pt-2 space-y-3">
                   <button
                     type="submit"
                     disabled={loading}
@@ -248,6 +323,24 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
                         <ArrowRight className="w-3.5 h-3.5" />
                       </>
                     )}
+                  </button>
+
+                  <div className="relative flex items-center py-1">
+                    <div className="flex-grow border-t border-neutral-200 dark:border-slate-700" />
+                    <span className="shrink mx-3 text-[10px] font-semibold uppercase tracking-wider text-neutral-400 dark:text-slate-500">
+                      Or Firebase Cloud Admin
+                    </span>
+                    <div className="flex-grow border-t border-neutral-200 dark:border-slate-700" />
+                  </div>
+
+                  <button
+                    type="button"
+                    disabled={loading}
+                    onClick={handleGoogleAdminSignIn}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 px-4 text-xs font-bold text-neutral-700 dark:text-slate-200 bg-white dark:bg-[#1A2438] hover:bg-neutral-50 dark:hover:bg-slate-800 border border-neutral-300 dark:border-slate-700 rounded-xl transition-all disabled:opacity-60 cursor-pointer"
+                  >
+                    <ShieldCheck className="w-4 h-4 text-[#236B48] dark:text-emerald-400" />
+                    <span>Sign in with Google (Firestore Admin Sync)</span>
                   </button>
                 </div>
               </form>
