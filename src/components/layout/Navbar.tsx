@@ -39,7 +39,7 @@ export const Navbar: React.FC<NavbarProps> = ({
   };
 
   const publicPages = [
-    { key: 'home', label: 'Home (Overview)' },
+    { key: 'home', label: 'Home' },
     { key: 'about', label: 'About Us' },
     { key: 'services', label: 'Services' },
     { key: 'projects', label: 'Projects' },
@@ -100,8 +100,8 @@ export const Navbar: React.FC<NavbarProps> = ({
 
       {/* Navigation Drawer Menu */}
       {mobileMenuOpen && (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-2">
-          <div className="bg-neutral-900/75 dark:bg-black/85 text-white backdrop-blur-2xl border border-white/15 rounded-2xl px-4 sm:px-8 pt-4 pb-6 space-y-4 shadow-2xl animate-in slide-in-from-top-2 duration-200">
+        <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 mt-2 flex justify-end">
+          <div className="w-full max-w-[290px] sm:max-w-[320px] bg-neutral-900/75 dark:bg-black/85 text-white backdrop-blur-2xl border border-white/15 rounded-2xl px-4 sm:px-5 pt-4 pb-5 space-y-4 shadow-2xl animate-in slide-in-from-top-2 duration-200">
             <div className="flex flex-col space-y-1 text-sm font-semibold text-white">
               {publicPages.map((page) => {
                 const isActive = activeView === 'home' && activePublicPage === page.key;
@@ -115,7 +115,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                         : 'hover:bg-white/10 text-neutral-200 font-semibold'
                     }`}
                   >
-                    <span>{page.label}</span>
+                    <span className={page.key === 'services' ? "font-['Courier_New'] font-bold not-italic text-[14px]" : "font-['Courier_New']"}>{page.label}</span>
                     <ArrowRight className={`w-4 h-4 ${isActive ? 'text-[#E9A923]' : 'text-neutral-500'}`} />
                   </button>
                 );
@@ -153,7 +153,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     className="w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-semibold text-white bg-white/15 hover:bg-white/25 border border-white/30 rounded-xl shadow-2xs backdrop-blur-sm"
                   >
                     <Search className="w-4 h-4 text-[#E9A923]" />
-                    <span>Track Application</span>
+                    <span className="font-['Courier_New'] font-bold text-[14px]">Track Application</span>
                   </button>
                   <button
                     onClick={() => {
@@ -163,7 +163,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     className="w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-semibold text-emerald-200 bg-emerald-900/40 hover:bg-emerald-900/60 border border-emerald-500/40 rounded-xl shadow-2xs backdrop-blur-sm"
                   >
                     <UserPlus className="w-4 h-4 text-emerald-300" />
-                    <span>Employee Register</span>
+                    <span className="font-['Courier_New'] font-bold text-[14px]">Employee Register</span>
                   </button>
                   <button
                     onClick={() => {
@@ -173,7 +173,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                     className="w-full flex items-center justify-center gap-2 px-4 py-3 text-xs font-semibold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-xl shadow-sm"
                   >
                     <User className="w-4 h-4 text-[#20252B]" />
-                    <span>Employee Login</span>
+                    <span className="font-['Courier_New'] font-bold text-[14px]">Employee Login</span>
                   </button>
                 </>
               )}

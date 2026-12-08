@@ -52,7 +52,6 @@ export const EmployeeRegistrationModal: React.FC<EmployeeRegistrationModalProps>
   const [preferredPosition, setPreferredPosition] = useState(defaultPosition || 'Solar Installation Technician');
   const [expectedSalary, setExpectedSalary] = useState(35000);
   const [resumeFilename, setResumeFilename] = useState('Engineering_Resume.pdf');
-  const [termsAccepted, setTermsAccepted] = useState(false);
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -71,11 +70,6 @@ export const EmployeeRegistrationModal: React.FC<EmployeeRegistrationModalProps>
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
-
-    if (!termsAccepted) {
-      setError('You must read and accept the Statutory Employment Regulations & Site Safety Standards.');
-      return;
-    }
 
     setIsSubmitting(true);
     setTimeout(() => {
@@ -481,30 +475,6 @@ export const EmployeeRegistrationModal: React.FC<EmployeeRegistrationModalProps>
                   placeholder="Mention key mw/kwp projects, rooftop types handled, or software proficiency"
                   className="w-full px-3 py-2 text-xs rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 focus:outline-none focus:border-[#E9A923]"
                 />
-              </div>
-
-              {/* Statutory Terms & Conditions Acceptance */}
-              <div className="p-4 bg-[#FFF9EB] dark:bg-[#E9A923]/10 rounded-xl border border-[#E9A923]/40 space-y-2">
-                <div className="flex items-start gap-2.5">
-                  <input
-                    type="checkbox"
-                    id="termsAccept"
-                    required
-                    checked={termsAccepted}
-                    onChange={(e) => setTermsAccepted(e.target.checked)}
-                    className="mt-0.5 rounded text-[#E9A923] focus:ring-[#E9A923] dark:bg-[#1A2438] dark:border-slate-700"
-                  />
-                  <label htmlFor="termsAccept" className="text-xs text-neutral-800 dark:text-slate-200 leading-relaxed cursor-pointer">
-                    I hereby declare that all information submitted is true and verifiable. I have read and agree to comply with the{' '}
-                    <button
-                      type="button"
-                      onClick={onOpenTerms}
-                      className="text-[#20252B] dark:text-[#F6C65B] font-bold underline hover:text-[#236B48] dark:hover:text-[#E9A923] cursor-pointer"
-                    >
-                      Flash Solar Statutory Employment Regulations & Site Safety Standards (v2.0)
-                    </button>.
-                  </label>
-                </div>
               </div>
 
               <div className="pt-4 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-between">

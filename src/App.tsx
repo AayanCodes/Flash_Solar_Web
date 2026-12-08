@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
 import { db, UserSession } from './services/db';
+import { visitorAnalytics } from './services/analytics';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
-import { HeroSection } from './components/public/HeroSection';
+import { HomePage } from './components/public/HomePage';
+import { FreeQuoteModal } from './components/public/FreeQuoteModal';
 import { AboutSection } from './components/public/AboutSection';
 import { ExecutiveLeadershipSection } from './components/public/ExecutiveLeadershipSection';
 import { ServicesSection } from './components/public/ServicesSection';
@@ -22,6 +24,7 @@ export default function App() {
   const [currentSession, setCurrentSession] = useState<UserSession | null>(db.getSession());
   const [activeView, setActiveView] = useState<'home' | 'employee-portal' | 'manager-erp'>('home');
   const [activePublicPage, setActivePublicPage] = useState<string>('home');
+  const [managerDeepLink, setManagerDeepLink] = useState<{ module?: string; leadId?: string }>({});
 
   // Modals
   const [employeeLoginOpen, setEmployeeLoginOpen] = useState(false);
@@ -30,6 +33,7 @@ export default function App() {
   const [employeeRegisterOpen, setEmployeeRegisterOpen] = useState(false);
   const [managerLoginOpen, setManagerLoginOpen] = useState(false);
   const [termsModalOpen, setTermsModalOpen] = useState(false);
+  const [quoteModalOpen, setQuoteModalOpen] = useState(false);
 
   // Live database state
   const [companyInfo, setCompanyInfo] = useState(db.getCompanyInfo());
@@ -47,19 +51,64 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', handleQuota);
   }, []);
 
+  // Support deep links from lead notification emails: /?portal=manager&module=visitor_analytics&lead=<id>
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const portal = params.get('portal');
+    const moduleParam = params.get('module') || undefined;
+    const leadParam = params.get('lead') || undefined;
+    if (portal === 'manager') {
+      setManagerDeepLink({ module: moduleParam, leadId: leadParam });
+      const existingSession = db.getSession();
+      if (existingSession && existingSession.user.role !== 'employee') {
+        setActiveView('manager-erp');
+      } else {
+        setManagerLoginOpen(true);
+      }
+    }
+  }, []);
+
+  // Privacy-conscious anonymous visitor session & public page tracking
+  useEffect(() => {
+    if (activeView === 'home') {
+      visitorAnalytics.trackPageView(activePublicPage);
+    }
+  }, [activeView, activePublicPage]);
+
+  useEffect(() => {
+    const handleFlush = () => visitorAnalytics.flushCurrentPageEngagement();
+    const handleVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        visitorAnalytics.flushCurrentPageEngagement();
+      }
+    };
+    window.addEventListener('beforeunload', handleFlush);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('beforeunload', handleFlush);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
+  }, []);
+
   useEffect(() => {
     const handlePopState = () => {
       if (employeeLoginOpen) { setEmployeeLoginOpen(false); return; }
       if (employeeRegisterOpen) { setEmployeeRegisterOpen(false); return; }
       if (managerLoginOpen) { setManagerLoginOpen(false); return; }
       if (termsModalOpen) { setTermsModalOpen(false); return; }
+      if (quoteModalOpen) { setQuoteModalOpen(false); return; }
       if (activeView !== 'home') {
         setActiveView('home');
       }
     };
     window.addEventListener('popstate', handlePopState);
     return () => window.removeEventListener('popstate', handlePopState);
-  }, [activeView, employeeLoginOpen, employeeRegisterOpen, managerLoginOpen, termsModalOpen]);
+  }, [activeView, employeeLoginOpen, employeeRegisterOpen, managerLoginOpen, termsModalOpen, quoteModalOpen]);
+
+  const handleSelectPublicPage = (page: string) => {
+    setActivePublicPage(page);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
 
   const navigateToView = (view: 'home' | 'employee-portal' | 'manager-erp') => {
     if (view !== activeView) {
@@ -136,6 +185,8 @@ export default function App() {
           session={currentSession}
           onLogout={handleLogout}
           onNavigateHome={() => navigateToView('home')}
+          initialModule={managerDeepLink.module}
+          initialLeadId={managerDeepLink.leadId}
         />
       </>
     );
@@ -158,35 +209,19 @@ export default function App() {
         onLogout={handleLogout}
         activeView={activeView}
         activePublicPage={activePublicPage}
-        onSelectPublicPage={setActivePublicPage}
+        onSelectPublicPage={handleSelectPublicPage}
       />
 
       {/* Main Corporate Page Sections */}
       <main className="flex-1">
         {activePublicPage === 'home' && (
-          <>
-            <HeroSection
-              companyInfo={companyInfo}
-              heroContent={websiteContent?.hero}
-              onExploreProjects={() => setActivePublicPage('projects')}
-              onJoinTeam={() => setEmployeeRegisterOpen(true)}
-            />
-            <AboutSection companyInfo={companyInfo} />
-            <ExecutiveLeadershipSection executives={executives} />
-            <ServicesSection
-              services={services}
-              onContactClick={() => setActivePublicPage('contact')}
-            />
-            <ProjectsSection projects={projects} />
-            <WhyChooseUsSection companyInfo={companyInfo} />
-            <ProcessSection />
-            <CareersSection
-              departments={departments}
-              onContactClick={() => setActivePublicPage('contact')}
-              onOpenRegistration={() => setEmployeeRegisterOpen(true)}
-            />
-            <ContactSection companyInfo={companyInfo} />
-          </>
+          <HomePage
+            websiteContent={websiteContent}
+            services={services}
+            projects={projects}
+            onNavigate={handleSelectPublicPage}
+            onOpenQuoteModal={() => setQuoteModalOpen(true)}
+          />
         )}
 
         {activePublicPage === 'about' && (
@@ -384,6 +419,12 @@ export default function App() {
         terms={latestTerms}
         isOpen={termsModalOpen}
         onClose={() => setTermsModalOpen(false)}
+      />
+
+      {/* Request a Solar Quote Modal */}
+      <FreeQuoteModal
+        isOpen={quoteModalOpen}
+        onClose={() => setQuoteModalOpen(false)}
       />
 
     </div>

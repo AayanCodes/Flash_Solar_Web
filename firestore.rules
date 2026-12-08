@@ -36,7 +36,8 @@ service cloud.firestore {
             'aayanmalik3114@gmail.com',
             'alishamsher1975@gmail.com',
             'altaf8132@gmail.com',
-            'hr@flashsolar.in'
+            'hr@flashsolar.in',
+            'projects@flashsolar.in'
           ]
           || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
         );
@@ -420,6 +421,277 @@ service cloud.firestore {
       allow list: if isBoundedQuery(500);
       allow create, update: if isAdmin() && isValidId(docId);
       allow delete: if false;
+    }
+
+    // =========================================================================
+    // VISITOR ANALYTICS & LEAD MANAGEMENT VALIDATION BLUEPRINTS
+    // =========================================================================
+    function isValidVisitorSession(sessionId) {
+      let d = incoming();
+      return isValidId(sessionId)
+        && d.keys().hasAll([
+          'id',
+          'visitor_id',
+          'first_visit_at',
+          'last_visit_at',
+          'approx_location',
+          'city',
+          'country',
+          'device_category',
+          'browser',
+          'os',
+          'referrer',
+          'pages_visited',
+          'page_count',
+          'duration_seconds',
+          'is_returning',
+          'consent_granted'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'visitor_id',
+          'first_visit_at',
+          'last_visit_at',
+          'approx_location',
+          'city',
+          'country',
+          'device_category',
+          'browser',
+          'os',
+          'referrer',
+          'pages_visited',
+          'page_count',
+          'duration_seconds',
+          'is_returning',
+          'consent_granted'
+        ])
+        && d.id == sessionId
+        && isValidId(d.visitor_id)
+        && isBoundedString(d.first_visit_at, 10, 64)
+        && isBoundedString(d.last_visit_at, 10, 64)
+        && isBoundedString(d.approx_location, 0, 160)
+        && isBoundedString(d.city, 0, 80)
+        && isBoundedString(d.country, 0, 80)
+        && d.device_category in ['mobile', 'tablet', 'desktop']
+        && isBoundedString(d.browser, 1, 80)
+        && isBoundedString(d.os, 1, 80)
+        && isBoundedString(d.referrer, 0, 256)
+        && d.pages_visited is list
+        && d.pages_visited.size() <= 50
+        && (d.pages_visited.size() == 0 || d.pages_visited[0] is string)
+        && d.page_count is number && d.page_count >= 0 && d.page_count <= 500
+        && d.duration_seconds is number && d.duration_seconds >= 0 && d.duration_seconds <= 86400
+        && d.is_returning is bool
+        && d.consent_granted is bool;
+    }
+
+    function isValidPageView(viewId) {
+      let d = incoming();
+      return isValidId(viewId)
+        && d.keys().hasAll([
+          'id',
+          'session_id',
+          'visitor_id',
+          'page_url',
+          'page_title',
+          'entered_at',
+          'engagement_seconds',
+          'referrer'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'session_id',
+          'visitor_id',
+          'page_url',
+          'page_title',
+          'entered_at',
+          'engagement_seconds',
+          'referrer'
+        ])
+        && d.id == viewId
+        && isValidId(d.session_id)
+        && isValidId(d.visitor_id)
+        && isBoundedString(d.page_url, 1, 256)
+        && isBoundedString(d.page_title, 1, 160)
+        && isBoundedString(d.entered_at, 10, 64)
+        && d.engagement_seconds is number && d.engagement_seconds >= 0 && d.engagement_seconds <= 86400
+        && isBoundedString(d.referrer, 0, 256);
+    }
+
+    function isValidAnalyticsEvent(eventId) {
+      let d = incoming();
+      return isValidId(eventId)
+        && d.keys().hasAll([
+          'id',
+          'session_id',
+          'visitor_id',
+          'event_type',
+          'page_url',
+          'metadata_summary',
+          'timestamp'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'session_id',
+          'visitor_id',
+          'event_type',
+          'page_url',
+          'metadata_summary',
+          'timestamp'
+        ])
+        && d.id == eventId
+        && isValidId(d.session_id)
+        && isValidId(d.visitor_id)
+        && d.event_type in ['quote_modal_open', 'quote_form_start', 'quote_submitted', 'contact_submitted', 'page_view']
+        && isBoundedString(d.page_url, 1, 256)
+        && isBoundedString(d.metadata_summary, 0, 240)
+        && isBoundedString(d.timestamp, 10, 64);
+    }
+
+    function isValidLeadRecord(leadId) {
+      let d = incoming();
+      return isValidId(leadId)
+        && d.keys().hasAll([
+          'id',
+          'enquiry_type',
+          'customer_name',
+          'email',
+          'phone',
+          'company_name',
+          'project_location',
+          'project_type',
+          'required_capacity',
+          'message',
+          'status',
+          'notes',
+          'status_history',
+          'submitted_at',
+          'updated_at',
+          'email_notification_status',
+          'email_notification_detail',
+          'dedup_hash'
+        ])
+        && d.keys().hasOnly([
+          'id',
+          'enquiry_type',
+          'customer_name',
+          'email',
+          'phone',
+          'company_name',
+          'project_location',
+          'project_type',
+          'required_capacity',
+          'message',
+          'status',
+          'notes',
+          'status_history',
+          'submitted_at',
+          'updated_at',
+          'email_notification_status',
+          'email_notification_detail',
+          'dedup_hash',
+          'visitor_id'
+        ])
+        && d.id == leadId
+        && d.enquiry_type in ['quote', 'contact']
+        && isBoundedString(d.customer_name, 2, 120)
+        && isBoundedString(d.email, 3, 254)
+        && d.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+        && isBoundedString(d.phone, 7, 32)
+        && isBoundedString(d.company_name, 0, 160)
+        && isBoundedString(d.project_location, 0, 160)
+        && isBoundedString(d.project_type, 0, 120)
+        && isBoundedString(d.required_capacity, 0, 80)
+        && isBoundedString(d.message, 0, 2000)
+        && d.status in ['New', 'Contacted', 'In Discussion', 'Converted', 'Closed']
+        && d.notes is list && d.notes.size() <= 100
+        && (d.notes.size() == 0 || d.notes[0] is map)
+        && d.status_history is list && d.status_history.size() <= 100
+        && (d.status_history.size() == 0 || d.status_history[0] is map)
+        && isBoundedString(d.submitted_at, 10, 64)
+        && isBoundedString(d.updated_at, 10, 64)
+        && d.email_notification_status in ['sent', 'pending_smtp_config', 'failed']
+        && isBoundedString(d.email_notification_detail, 0, 400)
+        && isBoundedString(d.dedup_hash, 6, 64)
+        && (!('visitor_id' in d) || isBoundedString(d.visitor_id, 0, 128));
+    }
+
+    match /visitorSessions/{sessionId} {
+      allow get: if isAdmin() && isValidId(sessionId);
+      allow list: if isAdmin() && isBoundedQuery(500);
+      allow create: if isValidId(sessionId) && isValidVisitorSession(sessionId);
+      allow update: if isValidId(sessionId)
+        && isValidVisitorSession(sessionId)
+        && (
+          isAdmin()
+          || (
+            incoming().visitor_id == existing().visitor_id
+            && incoming().first_visit_at == existing().first_visit_at
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'last_visit_at',
+              'pages_visited',
+              'page_count',
+              'duration_seconds',
+              'approx_location',
+              'city',
+              'country',
+              'consent_granted'
+            ])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(sessionId);
+    }
+
+    match /pageViews/{viewId} {
+      allow get: if isAdmin() && isValidId(viewId);
+      allow list: if isAdmin() && isBoundedQuery(500);
+      allow create: if isValidId(viewId) && isValidPageView(viewId);
+      allow update: if isValidId(viewId)
+        && isValidPageView(viewId)
+        && (
+          isAdmin()
+          || (
+            incoming().session_id == existing().session_id
+            && incoming().visitor_id == existing().visitor_id
+            && incoming().entered_at == existing().entered_at
+            && incoming().diff(existing()).affectedKeys().hasOnly(['engagement_seconds'])
+          )
+        );
+      allow delete: if isAdmin() && isValidId(viewId);
+    }
+
+    match /analyticsEvents/{eventId} {
+      allow get: if isAdmin() && isValidId(eventId);
+      allow list: if isAdmin() && isBoundedQuery(500);
+      allow create: if isValidId(eventId) && isValidAnalyticsEvent(eventId);
+      allow update: if false;
+      allow delete: if isAdmin() && isValidId(eventId);
+    }
+
+    match /leadRecords/{leadId} {
+      // Strict PII Isolation: only authorized admins can read, update, or delete customer leads
+      allow get: if isAdmin() && isValidId(leadId);
+      allow list: if isAdmin() && isBoundedQuery(500);
+      allow create: if isValidId(leadId)
+        && isValidLeadRecord(leadId)
+        && incoming().status == 'New'
+        && incoming().notes.size() == 0
+        && incoming().status_history.size() == 0;
+      allow update: if isAdmin()
+        && isValidId(leadId)
+        && isValidLeadRecord(leadId)
+        && incoming().id == existing().id
+        && incoming().submitted_at == existing().submitted_at
+        && incoming().enquiry_type == existing().enquiry_type
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'status',
+          'notes',
+          'status_history',
+          'updated_at',
+          'email_notification_status',
+          'email_notification_detail'
+        ]);
+      allow delete: if isAdmin() && isValidId(leadId);
     }
   }
 }

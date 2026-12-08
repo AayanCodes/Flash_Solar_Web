@@ -102,6 +102,116 @@
         "image_url": { "type": "string", "maxLength": 512 }
       },
       "required": ["id", "title", "client", "capacity", "status"]
+    },
+    "VisitorSession": {
+      "title": "VisitorSession",
+      "description": "Privacy-conscious anonymous visitor session record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visitor_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "first_visit_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "last_visit_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "approx_location": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 80 },
+        "country": { "type": "string", "maxLength": 80 },
+        "device_category": { "type": "string", "enum": ["mobile", "tablet", "desktop"] },
+        "browser": { "type": "string", "maxLength": 80 },
+        "os": { "type": "string", "maxLength": 80 },
+        "referrer": { "type": "string", "maxLength": 256 },
+        "pages_visited": { "type": "array" },
+        "page_count": { "type": "number" },
+        "duration_seconds": { "type": "number" },
+        "is_returning": { "type": "boolean" },
+        "consent_granted": { "type": "boolean" }
+      },
+      "required": [
+        "id",
+        "visitor_id",
+        "first_visit_at",
+        "last_visit_at",
+        "approx_location",
+        "device_category",
+        "browser",
+        "os",
+        "referrer",
+        "pages_visited",
+        "page_count",
+        "duration_seconds",
+        "is_returning",
+        "consent_granted"
+      ]
+    },
+    "PageViewRecord": {
+      "title": "PageViewRecord",
+      "description": "Individual website page visit record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "session_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visitor_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "page_url": { "type": "string", "maxLength": 256 },
+        "page_title": { "type": "string", "maxLength": 160 },
+        "entered_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "engagement_seconds": { "type": "number" },
+        "referrer": { "type": "string", "maxLength": 256 }
+      },
+      "required": ["id", "session_id", "visitor_id", "page_url", "page_title", "entered_at", "engagement_seconds", "referrer"]
+    },
+    "AnalyticsEventRecord": {
+      "title": "AnalyticsEventRecord",
+      "description": "Privacy-safe website conversion and quote interaction event",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "session_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "visitor_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "event_type": { "type": "string", "enum": ["quote_modal_open", "quote_form_start", "quote_submitted", "contact_submitted", "page_view"] },
+        "page_url": { "type": "string", "maxLength": 256 },
+        "metadata_summary": { "type": "string", "maxLength": 240 },
+        "timestamp": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": ["id", "session_id", "visitor_id", "event_type", "page_url", "metadata_summary", "timestamp"]
+    },
+    "LeadRecord": {
+      "title": "LeadRecord",
+      "description": "Voluntarily submitted Quote Request or Contact Enquiry with manager status tracking",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "enquiry_type": { "type": "string", "enum": ["quote", "contact"] },
+        "customer_name": { "type": "string", "maxLength": 120 },
+        "email": { "type": "string", "format": "email", "maxLength": 254 },
+        "phone": { "type": "string", "maxLength": 32 },
+        "company_name": { "type": "string", "maxLength": 160 },
+        "project_location": { "type": "string", "maxLength": 160 },
+        "project_type": { "type": "string", "maxLength": 120 },
+        "required_capacity": { "type": "string", "maxLength": 80 },
+        "message": { "type": "string", "maxLength": 2000 },
+        "status": { "type": "string", "enum": ["New", "Contacted", "In Discussion", "Converted", "Closed"] },
+        "notes": { "type": "array" },
+        "status_history": { "type": "array" },
+        "submitted_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updated_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "email_notification_status": { "type": "string", "enum": ["sent", "pending_smtp_config", "failed"] },
+        "email_notification_detail": { "type": "string", "maxLength": 400 },
+        "dedup_hash": { "type": "string", "maxLength": 64 },
+        "visitor_id": { "type": "string", "maxLength": 128 }
+      },
+      "required": [
+        "id",
+        "enquiry_type",
+        "customer_name",
+        "email",
+        "phone",
+        "status",
+        "notes",
+        "status_history",
+        "submitted_at",
+        "updated_at",
+        "email_notification_status",
+        "dedup_hash"
+      ]
     }
   },
   "firestore": {
@@ -120,6 +230,22 @@
     "/projects/{projectId}": {
       "schema": { "$ref": "#/entities/CompanyProject" },
       "description": "Industrial solar projects"
+    },
+    "/visitorSessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/VisitorSession" },
+      "description": "Anonymous privacy-conscious website visitor sessions"
+    },
+    "/pageViews/{viewId}": {
+      "schema": { "$ref": "#/entities/PageViewRecord" },
+      "description": "Website page activity records"
+    },
+    "/analyticsEvents/{eventId}": {
+      "schema": { "$ref": "#/entities/AnalyticsEventRecord" },
+      "description": "Website quote interaction and submission events"
+    },
+    "/leadRecords/{leadId}": {
+      "schema": { "$ref": "#/entities/LeadRecord" },
+      "description": "Customer quote requests and contact enquiries (admin-only reads)"
     }
   }
 }

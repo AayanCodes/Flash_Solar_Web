@@ -81,7 +81,8 @@ import {
 } from '../../types';
 import { EnrolmentModal } from './EnrolmentModal';
 import { WebsiteManager } from './WebsiteManager';
-import { WebsiteActivityManager } from './WebsiteActivityManager';
+import { HomepageManager } from './HomepageManager';
+import { VisitorAnalyticsManager } from './VisitorAnalyticsManager';
 import { EditEmployeeModal } from './EditEmployeeModal';
 import { DeleteEmployeeModal } from './DeleteEmployeeModal';
 import { AttendanceLocationModal } from './AttendanceLocationModal';
@@ -92,13 +93,16 @@ interface ManagerERPProps {
   session: UserSession;
   onLogout: () => void;
   onNavigateHome: () => void;
+  initialModule?: string;
+  initialLeadId?: string;
 }
 
 type MainModule = 
   | 'overview'
   | 'employee_mgmt'
+  | 'homepage_mgmt'
   | 'website_mgmt'
-  | 'website_activity'
+  | 'visitor_analytics'
   | 'recruitment_mgmt'
   | 'project_mgmt'
   | 'company_mgmt'
@@ -125,9 +129,23 @@ type EmployeeSubTab =
 export const ManagerERP: React.FC<ManagerERPProps> = ({
   session,
   onLogout,
-  onNavigateHome
+  onNavigateHome,
+  initialModule,
+  initialLeadId
 }) => {
-  const [activeModule, setActiveModule] = useState<MainModule>('overview');
+  const validInitialModule: MainModule =
+    initialModule === 'visitor_analytics' ||
+    initialModule === 'homepage_mgmt' ||
+    initialModule === 'website_mgmt' ||
+    initialModule === 'recruitment_mgmt' ||
+    initialModule === 'project_mgmt' ||
+    initialModule === 'company_mgmt' ||
+    initialModule === 'reports_mgmt' ||
+    initialModule === 'settings_mgmt' ||
+    initialModule === 'employee_mgmt'
+      ? initialModule
+      : 'overview';
+  const [activeModule, setActiveModule] = useState<MainModule>(validInitialModule);
   const [employeeSubSection, setEmployeeSubSection] = useState<EmployeeSubTab>('4.3_all_employees');
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [employeeMgmtExpanded, setEmployeeMgmtExpanded] = useState(true);
@@ -199,6 +217,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   const pendingAdvancesCount = advances.filter(a => a.status === 'Pending').length;
   const pendingLeavesCount = leaveRequests.filter(l => l.status === 'Pending').length;
   const pendingApplicationsCount = applications.filter(a => a.status === 'Submitted' || a.status === 'Under Review').length;
+  const newLeadsCount = db.getLeadRecords().filter(l => l.status === 'New').length;
 
   // Selected period for payroll
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(payrollPeriods[0]?.id || 'pay-per-nov2026');
@@ -350,6 +369,22 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               )}
             </div>
 
+            {/* 2.5 Homepage Management Control Center */}
+            <button
+              onClick={() => { setActiveModule('homepage_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'homepage_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5">
+                <LayoutDashboard className="w-4 h-4 text-[#E9A923]" />
+                <span>Homepage Management</span>
+              </div>
+              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300">Home</span>
+            </button>
+
             {/* 3. Website Management */}
             <button
               onClick={() => { setActiveModule('website_mgmt'); setSidebarOpen(false); }}
@@ -366,20 +401,26 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300">CMS</span>
             </button>
 
-            {/* 3.5 Website Activity & Leads */}
+            {/* Visitor Analytics & Leads */}
             <button
-              onClick={() => { setActiveModule('website_activity'); setSidebarOpen(false); }}
+              onClick={() => { setActiveModule('visitor_analytics'); setSidebarOpen(false); }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
-                activeModule === 'website_activity'
+                activeModule === 'visitor_analytics'
                   ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
                   : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
               }`}
             >
-              <div className="flex items-center gap-2.5">
-                <Users className="w-4 h-4 text-[#E9A923]" />
-                <span>3.5 Visitor & Leads</span>
+              <div className="flex items-center gap-2.5 truncate">
+                <BarChart3 className={`w-4 h-4 shrink-0 ${activeModule === 'visitor_analytics' ? 'text-[#20252B]' : 'text-[#E9A923]'}`} />
+                <span className="truncate">Visitor Analytics &amp; Leads</span>
               </div>
-              <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300">Live</span>
+              {newLeadsCount > 0 && (
+                <span className={`text-[9px] font-bold px-1.5 py-0.5 rounded-full ${
+                  activeModule === 'visitor_analytics' ? 'bg-[#20252B] text-white' : 'bg-amber-500 text-black'
+                }`}>
+                  {newLeadsCount}
+                </span>
+              )}
             </button>
 
             {/* 4. Recruitment & Enrolment */}
@@ -505,7 +546,9 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               <h1 className="font-outfit font-extrabold text-xl text-[#20252B] dark:text-slate-50 leading-none">
                 {activeModule === 'overview' && 'Executive Operations Dashboard'}
                 {activeModule === 'employee_mgmt' && `Employee Management · ${employeeSubSections.find(s => s.key === employeeSubSection)?.label}`}
+                {activeModule === 'homepage_mgmt' && 'Homepage Management Control Center'}
                 {activeModule === 'website_mgmt' && 'Website Management & CMS Engine'}
+                {activeModule === 'visitor_analytics' && 'Visitor Analytics & Lead Management'}
                 {activeModule === 'recruitment_mgmt' && 'Talent Recruitment & Enrolment Pipeline'}
                 {activeModule === 'project_mgmt' && 'Turnkey Solar EPC Project Management'}
                 {activeModule === 'company_mgmt' && 'Company Governance & Statutory Policies'}
@@ -1654,6 +1697,16 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           )}
 
           {/* ======================================================== */}
+          {/* 2.5 HOMEPAGE MANAGEMENT CONTROL CENTER */}
+          {/* ======================================================== */}
+          {activeModule === 'homepage_mgmt' && (
+            <HomepageManager
+              managerName={managerName}
+              onPreviewLive={onNavigateHome}
+            />
+          )}
+
+          {/* ======================================================== */}
           {/* 3. WEBSITE MANAGEMENT (15 SUBSECTIONS) */}
           {/* ======================================================== */}
           {activeModule === 'website_mgmt' && (
@@ -1664,10 +1717,13 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           )}
 
           {/* ======================================================== */}
-          {/* 3.5 WEBSITE ACTIVITY & LEADS */}
+          {/* VISITOR ANALYTICS & LEAD MANAGEMENT                      */}
           {/* ======================================================== */}
-          {activeModule === 'website_activity' && (
-            <WebsiteActivityManager
+          {activeModule === 'visitor_analytics' && (
+            <VisitorAnalyticsManager
+              managerName={managerName}
+              managerEmail={session.user.email}
+              initialLeadId={initialLeadId}
               onToast={showToast}
             />
           )}

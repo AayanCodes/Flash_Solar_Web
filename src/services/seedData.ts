@@ -30,9 +30,7 @@ import {
   ApplicationStatusHistory,
   WebsiteContent,
   WebsiteMediaItem,
-  TermsAcceptanceRecord,
-  WebsiteLead,
-  WebsiteVisitorLog
+  TermsAcceptanceRecord
 } from '../types';
 
 export const initialCompanyInfo: CompanyInformation = {
@@ -1314,56 +1312,56 @@ export const initialApplicationHistory: ApplicationStatusHistory[] = [
 export const initialWebsiteMedia: WebsiteMediaItem[] = [
   {
     id: 'med-1',
-    name: 'Hero Industrial Rooftop Installation',
+    name: 'Industrial Manufacturing Rooftop Solar Array',
     category: 'Hero',
     url: '/assets/images/hero_industrial_solar_rooftop_1794194810836.jpg',
-    file_size: '482 KB',
+    file_size: '1.01 MB',
     dimensions: '1920x1080',
     uploaded_at: '2026-01-15'
   },
   {
     id: 'med-2',
-    name: 'Cavendish Industries 6MW Rooftop Project',
-    category: 'Projects',
-    url: 'https://images.unsplash.com/photo-1509391365360-2e959784a276?w=1000&auto=format&fit=crop&q=80',
-    file_size: '620 KB',
-    dimensions: '1600x900',
+    name: 'Utility-Scale Ground-Mounted Solar Power Plant',
+    category: 'Hero',
+    url: '/assets/images/project_solar_ground_plant_1794194811465.jpg',
+    file_size: '992 KB',
+    dimensions: '1920x1080',
     uploaded_at: '2026-02-10'
   },
   {
     id: 'med-3',
-    name: 'BHEL Haridwar 6MW Solar Field',
-    category: 'Projects',
-    url: 'https://images.unsplash.com/photo-1508873696983-2df5293cb39f?w=1000&auto=format&fit=crop&q=80',
-    file_size: '540 KB',
-    dimensions: '1600x900',
+    name: 'Commercial Logistics Facility Rooftop Solar',
+    category: 'Hero',
+    url: '/assets/images/hero_commercial_solar_logistics_1796735824472.jpg',
+    file_size: '936 KB',
+    dimensions: '1920x1080',
     uploaded_at: '2026-02-12'
   },
   {
     id: 'med-4',
-    name: 'Honda Cars Tapukara 1808kWp Solar Plant',
-    category: 'Projects',
-    url: 'https://images.unsplash.com/photo-1497440001374-f26997328c1b?w=1000&auto=format&fit=crop&q=80',
-    file_size: '710 KB',
-    dimensions: '1600x900',
+    name: 'Solar EPC Engineering & Site Inspection',
+    category: 'Team',
+    url: '/assets/images/solar_epc_engineering_inspection_1794194811709.jpg',
+    file_size: '915 KB',
+    dimensions: '1920x1080',
     uploaded_at: '2026-03-01'
   },
   {
     id: 'med-5',
-    name: 'Safety Certified Solar Technicians at Work',
-    category: 'Team',
-    url: 'https://images.unsplash.com/photo-1581092160607-ee22621dd758?w=1000&auto=format&fit=crop&q=80',
-    file_size: '430 KB',
-    dimensions: '1200x800',
+    name: 'High-Voltage Solar Substation & Grid Infrastructure',
+    category: 'General',
+    url: '/assets/images/hero_solar_substation_grid_1796735824919.jpg',
+    file_size: '995 KB',
+    dimensions: '1920x1080',
     uploaded_at: '2026-03-15'
   },
   {
     id: 'med-6',
-    name: 'HT Substation & Grid Metering Yard',
-    category: 'General',
-    url: 'https://images.unsplash.com/photo-1473341304170-971dccb5ac1e?w=1000&auto=format&fit=crop&q=80',
-    file_size: '590 KB',
-    dimensions: '1600x900',
+    name: 'Automotive Factory Shed Rooftop Solar Installation',
+    category: 'Projects',
+    url: '/assets/images/project_factory_rooftop_array_1794194811641.jpg',
+    file_size: '1.11 MB',
+    dimensions: '1920x1080',
     uploaded_at: '2026-03-20'
   }
 ];
@@ -1372,11 +1370,11 @@ export const initialWebsiteContent: WebsiteContent = {
   hero: {
     kicker: 'Turnkey Commercial & Industrial Solar EPC Partner',
     kicker_locations: 'UP · Delhi · Uttarakhand · Haryana · Punjab · Rajasthan · MP',
-    headline: 'Powering Commercial & Industrial Enterprises.',
+    headline: 'Powering Industries with Smarter Solar Solutions',
     headline_highlight: 'Turnkey Solar EPC & Megawatt Solutions.',
-    subtitle: 'Delivering Commercial Rooftop Solar, Industrial EPC, Ground-Mounted Plants, Turnkey Solutions, Consultancy & O&M across India.',
+    subtitle: 'Reliable Engineering. Sustainable Energy. Powerful Performance.',
     explore_btn_text: 'Explore Our Projects',
-    join_btn_text: 'Join Our Team',
+    join_btn_text: 'Get a Quote',
     hero_image: '/assets/images/hero_industrial_solar_rooftop_1794194810836.jpg',
     badge_subtitle: 'High-Capacity C&I Solar Solutions',
     badge_note: 'Non-penetrative clamp mounting with Tier-1 components',
@@ -1403,7 +1401,174 @@ export const initialWebsiteContent: WebsiteContent = {
     ],
     safety_title: 'Uncompromising Zero-Harm Site Discipline',
     safety_description: 'Over 1,250,000 safe man-hours executed with zero lost-time injury. Every technician is equipped with dual-lanyard fall arrest harnesses and certified lifeline anchorages.',
-    image_url: 'https://images.unsplash.com/photo-1509391365360-2e959784a276?w=1000&auto=format&fit=crop&q=80'
+    image_url: '/assets/images/solar_epc_engineering_inspection_1794194811709.jpg'
+  },
+  homepage: {
+    hero: {
+      heading: 'Powering Industries with Smarter Solar Solutions',
+      description: 'Reliable Engineering. Sustainable Energy. Powerful Performance.',
+      primary_btn_text: 'Explore Our Projects',
+      primary_btn_target: 'projects',
+      secondary_btn_text: 'Get a Quote',
+      secondary_btn_target: 'quote_modal',
+      interval_seconds: 5,
+      overlay_opacity: 58,
+      slides: [
+        {
+          id: 'slide-1',
+          image_url: '/assets/images/hero_industrial_solar_rooftop_1794194810836.jpg',
+          alt: 'Industrial manufacturing plant rooftop solar photovoltaic installation',
+          category: 'Industrial Rooftop Solar',
+          caption: 'Megawatt-scale captive industrial rooftop solar installations',
+          is_active: true,
+          order_index: 1
+        },
+        {
+          id: 'slide-2',
+          image_url: '/assets/images/project_solar_ground_plant_1794194811465.jpg',
+          alt: 'Utility-scale ground-mounted solar power plant with structural mounting',
+          category: 'Ground-Mounted Solar Plant',
+          caption: 'Engineered ground-mounted solar power plants for industrial captive use',
+          is_active: true,
+          order_index: 2
+        },
+        {
+          id: 'slide-3',
+          image_url: '/assets/images/hero_commercial_solar_logistics_1796735824472.jpg',
+          alt: 'Commercial logistics warehouse roof equipped with high-efficiency solar arrays',
+          category: 'Commercial Rooftop Array',
+          caption: 'Non-penetrative rooftop solar systems for commercial & logistics hubs',
+          is_active: true,
+          order_index: 3
+        },
+        {
+          id: 'slide-4',
+          image_url: '/assets/images/solar_epc_engineering_inspection_1794194811709.jpg',
+          alt: 'Flash Solar EPC engineers conducting technical inspection on industrial rooftop',
+          category: 'Solar Engineering & Execution',
+          caption: 'Disciplined on-site engineering, QA/QC audits, and safety execution',
+          is_active: true,
+          order_index: 4
+        },
+        {
+          id: 'slide-5',
+          image_url: '/assets/images/hero_solar_substation_grid_1796735824919.jpg',
+          alt: 'High-voltage 11kV and 33kV solar electrical switchyard and grid evacuation substation',
+          category: 'Electrical & Grid Infrastructure',
+          caption: '11kV / 33kV HT switchyards, CEIG compliance, and grid synchronization',
+          is_active: true,
+          order_index: 5
+        }
+      ]
+    },
+    overview: {
+      is_enabled: true,
+      kicker: 'Company Overview',
+      heading: 'Engineering-Led Solar EPC for Indian Industry',
+      description: 'Flash Solar Technology Projects Private Limited (OPC) delivers turnkey commercial and industrial solar power plants—combining structural precision, high-voltage electrical infrastructure, and disciplined site execution across major manufacturing corridors.',
+      image_url: '/assets/images/solar_epc_engineering_inspection_1794194811709.jpg',
+      image_alt: 'Flash Solar EPC engineering and site inspection team reviewing rooftop array',
+      button_text: 'Read More',
+      button_target: 'about'
+    },
+    services: {
+      is_enabled: true,
+      heading: 'Our Services',
+      subtitle: 'Integrated engineering, procurement, construction, and grid synchronization for industrial solar assets.',
+      selected_service_ids: ['srv-1', 'srv-2', 'srv-3', 'srv-5'],
+      description_overrides: {
+        'srv-1': 'Non-penetrative metal sheet and RCC factory rooftop arrays engineered for structural safety and long-term generation.',
+        'srv-2': 'Captive and utility-scale ground-mounted solar farms built on geotechnical foundations with SCADA monitoring.',
+        'srv-3': 'PVsyst yield simulations, 3D shadow profiling, and CEA-compliant electrical engineering drawings.',
+        'srv-5': '11kV and 33kV HT switchyards, step-up transformers, earthing grids, and bidirectional DISCOM metering.'
+      },
+      image_overrides: {
+        'srv-1': '/assets/images/project_factory_rooftop_array_1794194811641.jpg',
+        'srv-2': '/assets/images/project_solar_ground_plant_1794194811465.jpg',
+        'srv-3': '/assets/images/solar_epc_engineering_inspection_1794194811709.jpg',
+        'srv-5': '/assets/images/hero_solar_substation_grid_1796735824919.jpg'
+      },
+      view_all_text: 'View All Services',
+      view_all_target: 'services'
+    },
+    projects: {
+      is_enabled: true,
+      heading: 'Featured Projects',
+      subtitle: 'Selected commercial and industrial solar installations executed across manufacturing plants and industrial hubs.',
+      selected_project_ids: ['proj-1', 'proj-2', 'proj-3'],
+      max_count: 3,
+      view_all_text: 'View All Projects',
+      view_all_target: 'projects'
+    },
+    why_choose: {
+      is_enabled: true,
+      heading: 'Why Choose Flash Solar',
+      subtitle: 'Built on field-tested EPC engineering, transparent execution, and operational accountability.',
+      items: [
+        {
+          id: 'why-1',
+          title: 'Turnkey In-House EPC Execution',
+          description: 'Single-point accountability from structural assessment and PVsyst modeling to erection, testing, and grid synchronization.',
+          icon: 'Compass',
+          order_index: 1
+        },
+        {
+          id: 'why-2',
+          title: 'Industrial-Grade Safety Discipline',
+          description: 'Structured high-altitude rooftop lifeline protocols, LOTO electrical isolation, and daily site QA/QC checklists.',
+          icon: 'ShieldCheck',
+          order_index: 2
+        },
+        {
+          id: 'why-3',
+          title: 'High-Voltage Grid & CEIG Readiness',
+          description: 'Experienced electrical engineering teams managing 11kV/33kV evacuation bays, transformer yards, and DISCOM synchronization.',
+          icon: 'Zap',
+          order_index: 3
+        },
+        {
+          id: 'why-4',
+          title: 'Schedule & Yield Reliability',
+          description: 'Milestone-governed project delivery designed to minimize factory disruption and maintain consistent plant output.',
+          icon: 'Clock',
+          order_index: 4
+        }
+      ]
+    },
+    clients: {
+      is_enabled: true,
+      heading: 'Our Clients',
+      subtitle: 'Trusted by industrial manufacturers and engineering enterprises across Northern India.',
+      show_view_all: true,
+      view_all_text: 'View All Clients',
+      clients: [
+        { id: 'cli-1', name: 'Cavendish Industries (JK Tyre)', sector: 'Tyre Manufacturing', location: 'Laksar, Haridwar', is_active: true, order_index: 1 },
+        { id: 'cli-2', name: 'Bharat Heavy Electricals Ltd. (BHEL)', sector: 'Heavy Electricals & Power', location: 'Haridwar, Uttarakhand', is_active: true, order_index: 2 },
+        { id: 'cli-3', name: 'Honda Cars India Ltd.', sector: 'Automotive Manufacturing', location: 'Tapukara, Rajasthan', is_active: true, order_index: 3 },
+        { id: 'cli-4', name: 'Kai India Pvt. Ltd.', sector: 'Precision Manufacturing', location: 'Neemrana, Rajasthan', is_active: true, order_index: 4 },
+        { id: 'cli-5', name: 'YKK India Pvt. Ltd.', sector: 'Fastening Products', location: 'Bawal, Haryana', is_active: true, order_index: 5 },
+        { id: 'cli-6', name: 'DLJM Houseware Pvt. Ltd.', sector: 'Consumer Manufacturing', location: 'Khushkhera, Rajasthan', is_active: true, order_index: 6 },
+        { id: 'cli-7', name: 'Techno Spring Manufacturing', sector: 'Heavy Engineering', location: 'Faridabad, Haryana', is_active: true, order_index: 7 }
+      ]
+    },
+    final_cta: {
+      is_enabled: false,
+      heading: "Let's Build Your Solar Future",
+      description: 'Looking for reliable commercial or industrial solar solutions? Connect with our team.',
+      button_text: 'Get in Touch',
+      button_target: 'contact',
+      secondary_button_text: 'Request a Quote',
+      secondary_button_target: 'quote_modal'
+    },
+    section_order: [
+      { id: 'hsec-1', key: 'hero', label: 'Hero Slider', is_enabled: true, order_index: 1 },
+      { id: 'hsec-2', key: 'overview', label: 'Company Overview', is_enabled: true, order_index: 2 },
+      { id: 'hsec-3', key: 'services', label: 'Our Services', is_enabled: true, order_index: 3 },
+      { id: 'hsec-4', key: 'projects', label: 'Featured Projects', is_enabled: true, order_index: 4 },
+      { id: 'hsec-5', key: 'why_choose', label: 'Why Choose Flash Solar', is_enabled: true, order_index: 5 },
+      { id: 'hsec-6', key: 'clients', label: 'Our Clients', is_enabled: true, order_index: 6 },
+      { id: 'hsec-7', key: 'final_cta', label: 'Final Enquiry CTA', is_enabled: false, order_index: 7 }
+    ]
   },
   sections: [
     { id: 'sec-1', key: 'hero', name: 'Hero Banner Section', is_enabled: true, order_index: 1 },
@@ -1482,109 +1647,5 @@ export const initialTermsAcceptances: TermsAcceptanceRecord[] = [
     version_number: 2,
     accepted_at: '2026-03-10T09:00:00.000Z',
     role: 'employee'
-  }
-];
-
-export const initialWebsiteLeads: WebsiteLead[] = [
-  {
-    id: 'lead-1',
-    companyName: 'Cavendish Industries (JK Tyre Group)',
-    contactPerson: 'V. K. Singhal (VP Operations)',
-    phone: '+91 9837012345',
-    email: 'vk.singhal@jktyre.com',
-    city: 'Laksar, Haridwar',
-    rooftopAreaSqFt: '120000',
-    monthlyElectricityBill: '850000',
-    mountingType: 'Industrial Metal Sheet Rooftop',
-    estimatedCapacityKWp: 1200,
-    estimatedAnnualSavingsINR: 12750000,
-    status: 'DPR Dispatched',
-    submittedAt: '2026-12-05T10:30:00.000Z',
-    notes: 'Completed 6MW installation, now reviewing phase-2 expansion.'
-  },
-  {
-    id: 'lead-2',
-    companyName: 'Apex Precision Auto Components Ltd',
-    contactPerson: 'Sanjay Malhotra',
-    phone: '+91 9711223344',
-    email: 'sanjay.m@apexprecision.in',
-    city: 'Faridabad Industrial Area',
-    rooftopAreaSqFt: '45000',
-    monthlyElectricityBill: '320000',
-    mountingType: 'RCC Flat Concrete Rooftop',
-    estimatedCapacityKWp: 450,
-    estimatedAnnualSavingsINR: 4800000,
-    status: 'Quotation Sent',
-    submittedAt: '2026-12-06T14:15:00.000Z',
-    notes: 'Requested quotation for 450kWp rooftop solar plant with net-metering.'
-  },
-  {
-    id: 'lead-3',
-    companyName: 'Ganga Yamuna Cold Storages Pvt Ltd',
-    contactPerson: 'Manish Agarwal',
-    phone: '+91 9412345678',
-    email: 'manish@gangayamunacold.com',
-    city: 'Najibabad, Bijnor',
-    rooftopAreaSqFt: '28000',
-    monthlyElectricityBill: '210000',
-    mountingType: 'Industrial Metal Sheet Rooftop',
-    estimatedCapacityKWp: 280,
-    estimatedAnnualSavingsINR: 2950000,
-    status: 'New Inquiry',
-    submittedAt: '2026-12-06T18:45:00.000Z',
-    notes: 'High daytime refrigeration load. Excellent candidate for solar captive consumption.'
-  }
-];
-
-export const initialWebsiteVisitorLogs: WebsiteVisitorLog[] = [
-  {
-    id: 'log-v1',
-    ipAddress: '157.34.120.45',
-    browser: 'Chrome 131.0',
-    device: 'Windows Desktop (1920x1080)',
-    entryPoint: 'Google Search (Industrial Solar EPC UP)',
-    actionType: 'Quotation Request',
-    details: 'Submitted Free Quote form for Cavendish Industries (1200 kWp sizing estimate).',
-    timestamp: '2026-12-05T10:28:15.000Z'
-  },
-  {
-    id: 'log-v2',
-    ipAddress: '49.36.210.12',
-    browser: 'Safari Mobile 18.2',
-    device: 'iPhone 15 Pro Max',
-    entryPoint: 'Direct URL (flashsolar.in)',
-    actionType: 'WhatsApp Click',
-    details: 'Initiated direct WhatsApp chat with Managing Director Shamsher Ali (+919548833701).',
-    timestamp: '2026-12-06T11:20:00.000Z'
-  },
-  {
-    id: 'log-v3',
-    ipAddress: '103.21.124.8',
-    browser: 'Firefox 133.0',
-    device: 'Macintosh Desktop',
-    entryPoint: 'LinkedIn Campaign',
-    actionType: 'Email Inquiry',
-    details: 'Dispatched inquiry email to alishamsher1975@gmail.com regarding ground-mounted solar park.',
-    timestamp: '2026-12-06T13:05:40.000Z'
-  },
-  {
-    id: 'log-v4',
-    ipAddress: '122.161.40.19',
-    browser: 'Edge 131.0',
-    device: 'Windows Desktop',
-    entryPoint: 'Direct URL',
-    actionType: 'Map Audit',
-    details: 'Viewed Google Maps GPS coordinates & corporate headquarters in Najibabad, Bijnor.',
-    timestamp: '2026-12-06T15:40:12.000Z'
-  },
-  {
-    id: 'log-v5',
-    ipAddress: '223.230.15.88',
-    browser: 'Chrome Mobile',
-    device: 'Android Mobile Device',
-    entryPoint: 'Google Search',
-    actionType: 'Quotation Request',
-    details: 'Submitted Feasibility Quote request for Apex Precision Auto (450 kWp sizing estimate).',
-    timestamp: '2026-12-06T14:12:30.000Z'
   }
 ];

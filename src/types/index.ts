@@ -722,11 +722,150 @@ export interface WebsiteSEOSettings {
 export interface WebsiteMediaItem {
   id: string;
   name: string;
-  category: 'Hero' | 'Projects' | 'Team' | 'Certificates' | 'Icons' | 'General';
+  category: 'Hero' | 'Projects' | 'Team' | 'Certificates' | 'Icons' | 'General' | 'Clients';
   url: string;
   file_size?: string;
   dimensions?: string;
   uploaded_at: string;
+}
+
+// HOMEPAGE CONTROL CENTER CONFIGURATION
+export interface HeroSlide {
+  id: string;
+  image_url: string;
+  alt: string;
+  category: string;
+  caption?: string;
+  is_active: boolean;
+  order_index: number;
+}
+
+export interface HomepageHeroConfig {
+  heading: string;
+  description: string;
+  primary_btn_text: string;
+  primary_btn_target: string;
+  secondary_btn_text: string;
+  secondary_btn_target: string;
+  interval_seconds: number;
+  overlay_opacity: number;
+  slides: HeroSlide[];
+}
+
+export interface HomepageOverviewConfig {
+  is_enabled: boolean;
+  kicker: string;
+  heading: string;
+  description: string;
+  image_url: string;
+  image_alt: string;
+  button_text: string;
+  button_target: string;
+}
+
+export interface HomepageFeaturedServicesConfig {
+  is_enabled: boolean;
+  heading: string;
+  subtitle: string;
+  selected_service_ids: string[];
+  description_overrides: Record<string, string>;
+  image_overrides: Record<string, string>;
+  view_all_text: string;
+  view_all_target: string;
+}
+
+export interface HomepageFeaturedProjectsConfig {
+  is_enabled: boolean;
+  heading: string;
+  subtitle: string;
+  selected_project_ids: string[];
+  max_count: number;
+  view_all_text: string;
+  view_all_target: string;
+}
+
+export type HomepageStrengthIcon =
+  | 'ShieldCheck'
+  | 'Zap'
+  | 'Clock'
+  | 'Wrench'
+  | 'BarChart3'
+  | 'Factory'
+  | 'CheckCircle2'
+  | 'HardHat'
+  | 'Compass'
+  | 'Building2';
+
+export interface HomepageStrengthItem {
+  id: string;
+  title: string;
+  description: string;
+  icon: HomepageStrengthIcon;
+  order_index: number;
+}
+
+export interface HomepageWhyChooseConfig {
+  is_enabled: boolean;
+  heading: string;
+  subtitle: string;
+  items: HomepageStrengthItem[];
+}
+
+export interface HomepageClientItem {
+  id: string;
+  name: string;
+  sector: string;
+  location?: string;
+  logo_url?: string;
+  is_active: boolean;
+  order_index: number;
+}
+
+export interface HomepageClientsConfig {
+  is_enabled: boolean;
+  heading: string;
+  subtitle: string;
+  show_view_all: boolean;
+  view_all_text: string;
+  clients: HomepageClientItem[];
+}
+
+export interface HomepageFinalCtaConfig {
+  is_enabled: boolean;
+  heading: string;
+  description: string;
+  button_text: string;
+  button_target: string;
+  secondary_button_text?: string;
+  secondary_button_target?: string;
+}
+
+export type HomepageSectionKey =
+  | 'hero'
+  | 'overview'
+  | 'services'
+  | 'projects'
+  | 'why_choose'
+  | 'clients'
+  | 'final_cta';
+
+export interface HomepageSectionOrderItem {
+  id: string;
+  key: HomepageSectionKey;
+  label: string;
+  is_enabled: boolean;
+  order_index: number;
+}
+
+export interface WebsiteHomepageConfig {
+  hero: HomepageHeroConfig;
+  overview: HomepageOverviewConfig;
+  services: HomepageFeaturedServicesConfig;
+  projects: HomepageFeaturedProjectsConfig;
+  why_choose: HomepageWhyChooseConfig;
+  clients: HomepageClientsConfig;
+  final_cta: HomepageFinalCtaConfig;
+  section_order: HomepageSectionOrderItem[];
 }
 
 export interface WebsiteContent {
@@ -737,34 +876,116 @@ export interface WebsiteContent {
   footer: WebsiteFooterContent;
   theme: WebsiteThemeSettings;
   seo: WebsiteSEOSettings;
+  homepage?: WebsiteHomepageConfig;
   last_published_at: string;
   is_draft_modified: boolean;
 }
 
-export interface WebsiteLead {
+// =========================================================================
+// VISITOR ANALYTICS & LEAD MANAGEMENT (PRODUCTION REAL-DATA MODELS)
+// =========================================================================
+export type DeviceCategory = 'mobile' | 'tablet' | 'desktop';
+
+export interface VisitorSession {
   id: string;
-  companyName: string;
-  contactPerson: string;
-  phone: string;
-  email: string;
+  visitor_id: string;
+  first_visit_at: string;
+  last_visit_at: string;
+  approx_location: string;
   city: string;
-  rooftopAreaSqFt: string;
-  monthlyElectricityBill: string;
-  mountingType: string;
-  estimatedCapacityKWp: number;
-  estimatedAnnualSavingsINR: number;
-  status: 'New Inquiry' | 'Contacted' | 'Quotation Sent' | 'DPR Dispatched' | 'Converted';
-  submittedAt: string;
-  notes?: string;
+  country: string;
+  device_category: DeviceCategory;
+  browser: string;
+  os: string;
+  referrer: string;
+  pages_visited: string[];
+  page_count: number;
+  duration_seconds: number;
+  is_returning: boolean;
+  consent_granted: boolean;
 }
 
-export interface WebsiteVisitorLog {
+export interface PageViewRecord {
   id: string;
-  ipAddress: string;
-  browser: string;
-  device: string;
-  entryPoint: string;
-  actionType: 'Page Visit' | 'Quotation Request' | 'Contact Inquiries' | 'WhatsApp Click' | 'Email Inquiry' | 'Map Audit' | 'Terms Acceptance';
-  details: string;
+  session_id: string;
+  visitor_id: string;
+  page_url: string;
+  page_title: string;
+  entered_at: string;
+  engagement_seconds: number;
+  referrer: string;
+}
+
+export type AnalyticsEventType =
+  | 'quote_modal_open'
+  | 'quote_form_start'
+  | 'quote_submitted'
+  | 'contact_submitted'
+  | 'page_view';
+
+export interface AnalyticsEventRecord {
+  id: string;
+  session_id: string;
+  visitor_id: string;
+  event_type: AnalyticsEventType;
+  page_url: string;
+  metadata_summary: string;
   timestamp: string;
 }
+
+export type LeadEnquiryType = 'quote' | 'contact';
+
+export type LeadStatus =
+  | 'New'
+  | 'Contacted'
+  | 'In Discussion'
+  | 'Converted'
+  | 'Closed';
+
+export type EmailNotificationStatus =
+  | 'sent'
+  | 'pending_smtp_config'
+  | 'failed';
+
+export interface LeadNote {
+  id: string;
+  author: string;
+  content: string;
+  created_at: string;
+}
+
+export interface LeadStatusHistoryEntry {
+  id: string;
+  old_status: LeadStatus;
+  new_status: LeadStatus;
+  changed_by: string;
+  changed_at: string;
+}
+
+export interface LeadRecord {
+  id: string;
+  enquiry_type: LeadEnquiryType;
+  customer_name: string;
+  email: string;
+  phone: string;
+  company_name: string;
+  project_location: string;
+  project_type: string;
+  required_capacity: string;
+  message: string;
+  status: LeadStatus;
+  notes: LeadNote[];
+  status_history: LeadStatusHistoryEntry[];
+  submitted_at: string;
+  updated_at: string;
+  email_notification_status: EmailNotificationStatus;
+  email_notification_detail: string;
+  dedup_hash: string;
+  visitor_id?: string;
+}
+
+export interface AnalyticsRetentionConfig {
+  retention_days: 30 | 90 | 180 | 365;
+  last_purged_at?: string;
+}
+
