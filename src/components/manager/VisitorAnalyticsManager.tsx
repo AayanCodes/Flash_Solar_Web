@@ -621,9 +621,16 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
     const res = await db.fetchLeadsFromCloud(25, loadMore ? cloudCursor : null);
     setCloudSyncing(false);
     if (!res.success) {
+      const isPermErr = Boolean(
+        res.error?.includes('permission') ||
+          res.error?.includes('PERMISSION_DENIED') ||
+          res.error?.includes('Missing or insufficient permissions')
+      );
       setCloudSyncError(
-        res.error?.includes('permission') || res.error?.includes('PERMISSION_DENIED')
-          ? 'Firestore cloud read requires verified Firebase Admin sign-in. Click "Connect Google Auth" above to load all leads from Cloud Firestore.'
+        isPermErr
+          ? firebaseAdminEmail
+            ? `Signed-in Google account (${firebaseAdminEmail}) does not have Firestore admin permission. Click "Switch Google Account" and sign in with an authorized admin email (e.g., aayanmalik3114@gmail.com).`
+            : 'Firestore cloud read requires verified Firebase Admin sign-in. Click "Connect Google Auth" to load all leads from Cloud Firestore.'
           : res.error || 'Could not sync leads from Firestore.'
       );
       return;
@@ -647,11 +654,27 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
       const provider = new GoogleAuthProvider();
       provider.setCustomParameters({ prompt: 'select_account' });
       const cred = await signInWithPopup(auth, provider);
+      const fbEmail = (cred.user.email || '').trim().toLowerCase();
       const idToken = await cred.user.getIdToken();
       const verified = await requestServerAdminSession({ firebaseIdToken: idToken });
-      if (!verified.ok) {
+      const authorizedAdminEmails = new Set([
+        'aayanmalik3114@gmail.com',
+        'alishamsher1975@gmail.com',
+        'altaf8132@gmail.com',
+        'hr@flashsolar.in',
+        'projects@flashsolar.in',
+        'admin@flashsolar.in',
+        'manager@flashsolar.in',
+        'accounts@flashsolar.in'
+      ]);
+      const isLocallyAllowlisted = Boolean(cred.user.emailVerified && authorizedAdminEmails.has(fbEmail));
+
+      if (!verified.ok && !(verified.serverUnavailable && isLocallyAllowlisted)) {
         await signOut(auth).catch(() => {});
-        setCloudSyncError(verified.error || 'Signed-in Google account is not in the authorized admin allowlist.');
+        setCloudSyncError(
+          verified.error ||
+            `Google account "${fbEmail}" is not in the authorized Flash Solar admin allowlist.`
+        );
         return;
       }
       if (onToast) onToast(`Firebase Admin verified as ${cred.user.email}.`);
@@ -959,17 +982,26 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
           Flash Solar Lead Management &amp; Analytics System
         </h2>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
-          {!firebaseAdminEmail && (
-            <button
-              type="button"
-              disabled={authActionLoading}
-              onClick={() => void handleConnectGoogleAdmin()}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer"
-            >
-              <ShieldCheck className="w-3.5 h-3.5" />
-              <span>{authActionLoading ? 'Connecting...' : 'Connect Google Auth'}</span>
-            </button>
-          )}
+          <button
+            type="button"
+            disabled={authActionLoading}
+            onClick={() => void handleConnectGoogleAdmin()}
+            className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer ${
+              firebaseAdminEmail
+                ? 'bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 hover:bg-emerald-500/25'
+                : 'bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B]'
+            }`}
+            title={firebaseAdminEmail ? `Connected as ${firebaseAdminEmail} — click to switch Google account` : 'Connect verified Google Admin account to sync Firestore leads'}
+          >
+            <ShieldCheck className="w-3.5 h-3.5" />
+            <span>
+              {authActionLoading
+                ? 'Connecting...'
+                : firebaseAdminEmail
+                  ? `Switch Google Account (${firebaseAdminEmail.split('@')[0]})`
+                  : 'Connect Google Auth'}
+            </span>
+          </button>
 
           <button
             type="button"
@@ -1004,24 +1036,43 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
       {/* Cloud Sync Feedback */}
       {(cloudSyncMessage || cloudSyncError) && (
         <div
-          className={`p-3 rounded-xl text-xs flex items-center justify-between gap-2 border ${
+          className={`p-3 rounded-xl text-xs flex flex-wrap items-center justify-between gap-2 border ${
             cloudSyncError
               ? 'bg-red-50 dark:bg-red-950/50 border-red-200 dark:border-red-800 text-red-700 dark:text-red-300'
               : 'bg-emerald-50 dark:bg-emerald-950/50 border-emerald-200 dark:border-emerald-800 text-emerald-800 dark:text-emerald-300'
           }`}
         >
-          <span>{cloudSyncError || cloudSyncMessage}</span>
-          <button
-            type="button"
-            onClick={() => {
-              setCloudSyncError(null);
-              setCloudSyncMessage(null);
-            }}
-            className="p-1 opacity-70 hover:opacity-100"
-            aria-label="Dismiss sync notice"
-          >
-            <X className="w-3.5 h-3.5" />
-          </button>
+          <span className="flex-1 min-w-[220px]">{cloudSyncError || cloudSyncMessage}</span>
+          <div className="flex items-center gap-2 shrink-0">
+            {cloudSyncError && (
+              <button
+                type="button"
+                disabled={authActionLoading}
+                onClick={() => void handleConnectGoogleAdmin()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer"
+              >
+                <ShieldCheck className="w-3.5 h-3.5" />
+                <span>
+                  {authActionLoading
+                    ? 'Connecting...'
+                    : firebaseAdminEmail
+                      ? 'Switch Google Account'
+                      : 'Connect Google Auth'}
+                </span>
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                setCloudSyncError(null);
+                setCloudSyncMessage(null);
+              }}
+              className="p-1 opacity-70 hover:opacity-100"
+              aria-label="Dismiss sync notice"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       )}
 

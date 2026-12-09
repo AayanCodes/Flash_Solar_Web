@@ -85,7 +85,19 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
       const idToken = await fbUser.getIdToken();
 
       const serverCheck = await requestServerAdminSession({ firebaseIdToken: idToken });
-      if (!serverCheck.ok) {
+      const authorizedAdminEmails = new Set([
+        'aayanmalik3114@gmail.com',
+        'alishamsher1975@gmail.com',
+        'altaf8132@gmail.com',
+        'hr@flashsolar.in',
+        'projects@flashsolar.in',
+        'admin@flashsolar.in',
+        'manager@flashsolar.in',
+        'accounts@flashsolar.in'
+      ]);
+      const isLocallyAllowlisted = Boolean(fbUser.emailVerified && authorizedAdminEmails.has(fbEmail));
+
+      if (!serverCheck.ok && !(serverCheck.serverUnavailable && isLocallyAllowlisted)) {
         await signOut(auth).catch(() => {});
         setLoading(false);
         setError(serverCheck.error || `Google account "${fbEmail}" is not an authorized Flash Solar admin.`);

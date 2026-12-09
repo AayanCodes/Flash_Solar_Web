@@ -538,17 +538,28 @@ export async function requestServerAdminSession(params: {
   firebaseIdToken?: string;
   email?: string;
   passcode?: string;
-}): Promise<{ ok: boolean; email?: string; method?: string; error?: string }> {
+}): Promise<{ ok: boolean; email?: string; method?: string; error?: string; serverUnavailable?: boolean }> {
   try {
     const res = await fetch('/api/admin/session', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(params)
     });
-    const data = await res.json().catch(() => null);
+    const contentType = res.headers.get('content-type') || '';
+    const data = contentType.includes('application/json') ? await res.json().catch(() => null) : null;
+
+    if (!data) {
+      return {
+        ok: false,
+        serverUnavailable: true,
+        error: 'Admin verification server is unavailable in this hosting environment.'
+      };
+    }
+
     if (!res.ok || !data?.ok || !data?.token) {
       return {
         ok: false,
+        serverUnavailable: res.status >= 500 || res.status === 404 || res.status === 405,
         error: data?.error || 'Server admin verification failed.'
       };
     }
@@ -561,6 +572,7 @@ export async function requestServerAdminSession(params: {
   } catch {
     return {
       ok: false,
+      serverUnavailable: true,
       error: 'Admin verification server is currently unreachable.'
     };
   }
