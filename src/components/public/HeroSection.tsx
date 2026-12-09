@@ -165,7 +165,7 @@ export const HeroSection: React.FC<HeroSectionProps> = ({
             {heroConfig.primary_btn_text && (
               <button
                 type="button"
-                onClick={() => onAction(heroConfig.primary_btn_target || 'projects')}
+                onClick={() => onAction(heroConfig.primary_btn_target === 'projects' ? 'services' : (heroConfig.primary_btn_target || 'services'))}
                 className="inline-flex items-center justify-center gap-2.5 px-6 py-3.5 bg-[#E9A923] hover:bg-[#d89a1a] text-[#0F172A] text-sm font-semibold rounded-sm transition-colors cursor-pointer"
               >
                 <span>{heroConfig.primary_btn_text}</span>

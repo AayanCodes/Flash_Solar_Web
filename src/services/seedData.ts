@@ -1407,8 +1407,8 @@ export const initialWebsiteContent: WebsiteContent = {
     hero: {
       heading: 'Powering Industries with Smarter Solar Solutions',
       description: 'Reliable Engineering. Sustainable Energy. Powerful Performance.',
-      primary_btn_text: 'Explore Our Projects',
-      primary_btn_target: 'projects',
+      primary_btn_text: 'Explore Our Services',
+      primary_btn_target: 'services',
       secondary_btn_text: 'Get a Quote',
       secondary_btn_target: 'quote_modal',
       interval_seconds: 5,
@@ -1492,13 +1492,13 @@ export const initialWebsiteContent: WebsiteContent = {
       view_all_target: 'services'
     },
     projects: {
-      is_enabled: true,
+      is_enabled: false,
       heading: 'Featured Projects',
       subtitle: 'Selected commercial and industrial solar installations executed across manufacturing plants and industrial hubs.',
       selected_project_ids: ['proj-1', 'proj-2', 'proj-3'],
       max_count: 3,
       view_all_text: 'View All Projects',
-      view_all_target: 'projects'
+      view_all_target: 'services'
     },
     why_choose: {
       is_enabled: true,
@@ -1564,7 +1564,7 @@ export const initialWebsiteContent: WebsiteContent = {
       { id: 'hsec-1', key: 'hero', label: 'Hero Slider', is_enabled: true, order_index: 1 },
       { id: 'hsec-2', key: 'overview', label: 'Company Overview', is_enabled: true, order_index: 2 },
       { id: 'hsec-3', key: 'services', label: 'Our Services', is_enabled: true, order_index: 3 },
-      { id: 'hsec-4', key: 'projects', label: 'Featured Projects', is_enabled: true, order_index: 4 },
+      { id: 'hsec-4', key: 'projects', label: 'Featured Projects', is_enabled: false, order_index: 4 },
       { id: 'hsec-5', key: 'why_choose', label: 'Why Choose Flash Solar', is_enabled: true, order_index: 5 },
       { id: 'hsec-6', key: 'clients', label: 'Our Clients', is_enabled: true, order_index: 6 },
       { id: 'hsec-7', key: 'final_cta', label: 'Final Enquiry CTA', is_enabled: false, order_index: 7 }
@@ -1574,7 +1574,7 @@ export const initialWebsiteContent: WebsiteContent = {
     { id: 'sec-1', key: 'hero', name: 'Hero Banner Section', is_enabled: true, order_index: 1 },
     { id: 'sec-2', key: 'about', name: 'About Corporate Section', is_enabled: true, order_index: 2 },
     { id: 'sec-3', key: 'services', name: '6 Core Industrial Services', is_enabled: true, order_index: 3 },
-    { id: 'sec-4', key: 'projects', name: '7 Flagship Projects Section', is_enabled: true, order_index: 4 },
+    { id: 'sec-4', key: 'projects', name: '7 Flagship Projects Section', is_enabled: false, order_index: 4 },
     { id: 'sec-5', key: 'why_choose_us', name: 'Why Choose Us / EPC Pillars', is_enabled: true, order_index: 5 },
     { id: 'sec-6', key: 'process', name: 'Turnkey 6-Step Process', is_enabled: true, order_index: 6 },
     { id: 'sec-7', key: 'careers', name: 'Talent & Technical Divisions', is_enabled: true, order_index: 7 },

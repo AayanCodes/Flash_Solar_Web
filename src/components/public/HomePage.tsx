@@ -1,8 +1,7 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
-  MapPin,
   ShieldCheck,
   Zap,
   Clock,
@@ -22,7 +21,6 @@ import {
   HomepageSectionKey
 } from '../../types';
 import { HeroSection } from './HeroSection';
-import { ProjectDetailModal } from './ProjectDetailModal';
 
 interface HomePageProps {
   websiteContent: WebsiteContent;
@@ -56,12 +54,10 @@ const DEFAULT_SERVICE_IMAGES = [
 export const HomePage: React.FC<HomePageProps> = ({
   websiteContent,
   services,
-  projects,
   onNavigate,
   onOpenQuoteModal,
   isPreview = false
 }) => {
-  const [selectedProject, setSelectedProject] = useState<CompanyProject | null>(null);
   const homepage = websiteContent.homepage;
 
   if (!homepage) return null;
@@ -78,7 +74,11 @@ export const HomePage: React.FC<HomePageProps> = ({
       return;
     }
     const cleanTarget = target.replace(/^\/+/, '');
-    const validPages = ['home', 'about', 'services', 'projects', 'clients', 'gallery', 'careers', 'contact'];
+    if (cleanTarget === 'projects') {
+      onNavigate('services');
+      return;
+    }
+    const validPages = ['home', 'about', 'services', 'clients', 'gallery', 'careers', 'contact'];
     if (validPages.includes(cleanTarget)) {
       onNavigate(cleanTarget);
     } else {
@@ -92,16 +92,6 @@ export const HomePage: React.FC<HomePageProps> = ({
     .filter((s): s is CompanyService => Boolean(s));
 
   const displayServices = featuredServices.length > 0 ? featuredServices : services.slice(0, 4);
-
-  // Resolve selected featured projects in exact admin-configured order, bounded by max_count
-  const maxProjects = Math.max(1, Math.min(6, Number(homepage.projects.max_count) || 3));
-  const selectedProjects = homepage.projects.selected_project_ids
-    .map(id => projects.find(p => p.id === id))
-    .filter((p): p is CompanyProject => Boolean(p))
-    .slice(0, maxProjects);
-
-  const displayProjects =
-    selectedProjects.length > 0 ? selectedProjects : projects.slice(0, maxProjects);
 
   const activeClients = [...homepage.clients.clients]
     .filter(c => c.is_active)
@@ -267,175 +257,7 @@ export const HomePage: React.FC<HomePageProps> = ({
         );
 
       case 'projects':
-        if (!homepage.projects.is_enabled || displayProjects.length === 0) return null;
-        return (
-          <section
-            key="projects"
-            className="bg-white border-b border-slate-200 py-20 lg:py-28"
-          >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 pb-10 border-b border-slate-200">
-                <div className="max-w-2xl">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="w-6 h-[2px] bg-[#E9A923]" aria-hidden="true" />
-                    <span className="text-xs font-semibold text-slate-600">Portfolio</span>
-                  </div>
-                  <h2 className="text-3xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
-                    {homepage.projects.heading}
-                  </h2>
-                  {homepage.projects.subtitle && (
-                    <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                      {homepage.projects.subtitle}
-                    </p>
-                  )}
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => handleAction(homepage.projects.view_all_target || 'projects')}
-                  className="inline-flex items-center gap-2 px-5 py-2.5 border border-[#0F172A] text-[#0F172A] hover:bg-[#0F172A] hover:text-white text-sm font-semibold rounded-sm transition-colors self-start md:self-auto cursor-pointer"
-                >
-                  <span>{homepage.projects.view_all_text || 'View All Projects'}</span>
-                  <ArrowRight className="w-4 h-4" />
-                </button>
-              </div>
-
-              {/* Asymmetric Lead + Grid Portfolio Showcase */}
-              {displayProjects.length === 3 ? (
-                <div className="mt-12 space-y-8">
-                  {/* Lead Flagship Project */}
-                  <article
-                    onClick={() => !isPreview && setSelectedProject(displayProjects[0])}
-                    className="group cursor-pointer grid grid-cols-1 lg:grid-cols-12 border border-slate-200 rounded-sm overflow-hidden hover:border-slate-400 transition-colors"
-                  >
-                    <div className="lg:col-span-7 overflow-hidden bg-slate-100">
-                      <img
-                        src={displayProjects[0].image_url}
-                        alt={displayProjects[0].title}
-                        loading="lazy"
-                        className="w-full h-full min-h-[280px] lg:min-h-[380px] object-cover group-hover:scale-[1.02] transition-transform duration-500"
-                      />
-                    </div>
-                    <div className="lg:col-span-5 p-7 sm:p-9 flex flex-col justify-between bg-white">
-                      <div>
-                        <div className="flex items-center justify-between gap-3 text-xs font-medium text-slate-500 pb-4 border-b border-slate-100">
-                          <span>{displayProjects[0].type}</span>
-                          <span className="font-mono font-semibold text-[#0F172A]">
-                            {displayProjects[0].capacity}
-                          </span>
-                        </div>
-                        <h3 className="mt-5 text-2xl font-bold text-[#0F172A] tracking-tight group-hover:text-[#1E3A5F] transition-colors">
-                          {displayProjects[0].title}
-                        </h3>
-                        <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
-                          <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                          <span>{displayProjects[0].location}</span>
-                        </p>
-                        <p className="mt-4 text-sm text-slate-600 leading-relaxed line-clamp-3">
-                          {displayProjects[0].description}
-                        </p>
-                      </div>
-
-                      <div className="mt-8 pt-4 border-t border-slate-100 flex items-center justify-between">
-                        <span className="text-xs font-semibold text-[#0F172A]">
-                          View Project Specifications
-                        </span>
-                        <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#0F172A] transition-colors" />
-                      </div>
-                    </div>
-                  </article>
-
-                  {/* Secondary 2 Projects */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    {displayProjects.slice(1).map(proj => (
-                      <article
-                        key={proj.id}
-                        onClick={() => !isPreview && setSelectedProject(proj)}
-                        className="group cursor-pointer border border-slate-200 rounded-sm overflow-hidden bg-white hover:border-slate-400 transition-colors flex flex-col"
-                      >
-                        <div className="overflow-hidden bg-slate-100 aspect-[16/10]">
-                          <img
-                            src={proj.image_url}
-                            alt={proj.title}
-                            loading="lazy"
-                            className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                          />
-                        </div>
-                        <div className="p-6 sm:p-7 flex-1 flex flex-col justify-between">
-                          <div>
-                            <div className="flex items-center justify-between gap-2 text-xs text-slate-500 pb-3 border-b border-slate-100">
-                              <span>{proj.type}</span>
-                              <span className="font-mono font-semibold text-[#0F172A]">
-                                {proj.capacity}
-                              </span>
-                            </div>
-                            <h3 className="mt-4 text-xl font-bold text-[#0F172A] tracking-tight group-hover:text-[#1E3A5F] transition-colors">
-                              {proj.title}
-                            </h3>
-                            <p className="mt-2 flex items-center gap-1.5 text-sm text-slate-500">
-                              <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                              <span>{proj.location}</span>
-                            </p>
-                          </div>
-
-                          <div className="mt-6 pt-4 border-t border-slate-100 flex items-center justify-between">
-                            <span className="text-xs font-semibold text-[#0F172A]">
-                              Project Details
-                            </span>
-                            <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#0F172A] transition-colors" />
-                          </div>
-                        </div>
-                      </article>
-                    ))}
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-12 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-                  {displayProjects.map(proj => (
-                    <article
-                      key={proj.id}
-                      onClick={() => !isPreview && setSelectedProject(proj)}
-                      className="group cursor-pointer border border-slate-200 rounded-sm overflow-hidden bg-white hover:border-slate-400 transition-colors flex flex-col"
-                    >
-                      <div className="overflow-hidden bg-slate-100 aspect-[16/10]">
-                        <img
-                          src={proj.image_url}
-                          alt={proj.title}
-                          loading="lazy"
-                          className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-500"
-                        />
-                      </div>
-                      <div className="p-6 flex-1 flex flex-col justify-between">
-                        <div>
-                          <div className="flex items-center justify-between gap-2 text-xs text-slate-500 pb-3 border-b border-slate-100">
-                            <span>{proj.type}</span>
-                            <span className="font-mono font-semibold text-[#0F172A]">
-                              {proj.capacity}
-                            </span>
-                          </div>
-                          <h3 className="mt-4 text-lg font-bold text-[#0F172A] tracking-tight">
-                            {proj.title}
-                          </h3>
-                          <p className="mt-1.5 flex items-center gap-1.5 text-xs text-slate-500">
-                            <MapPin className="w-3.5 h-3.5 shrink-0 text-slate-400" />
-                            <span>{proj.location}</span>
-                          </p>
-                        </div>
-
-                        <div className="mt-5 pt-3 border-t border-slate-100 flex items-center justify-between">
-                          <span className="text-xs font-semibold text-[#0F172A]">
-                            Project Details
-                          </span>
-                          <ArrowUpRight className="w-4 h-4 text-slate-400 group-hover:text-[#0F172A] transition-colors" />
-                        </div>
-                      </div>
-                    </article>
-                  ))}
-                </div>
-              )}
-            </div>
-          </section>
-        );
+        return null;
 
       case 'why_choose':
         if (!homepage.why_choose.is_enabled || orderedStrengths.length === 0) return null;
@@ -574,13 +396,6 @@ export const HomePage: React.FC<HomePageProps> = ({
       {orderedSections
         .filter(sec => sec.is_enabled)
         .map(sec => renderSection(sec.key))}
-
-      {!isPreview && selectedProject && (
-        <ProjectDetailModal
-          project={selectedProject}
-          onClose={() => setSelectedProject(null)}
-        />
-      )}
     </div>
   );
 };

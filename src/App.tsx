@@ -106,7 +106,7 @@ export default function App() {
   }, [activeView, employeeLoginOpen, employeeRegisterOpen, managerLoginOpen, termsModalOpen, quoteModalOpen]);
 
   const handleSelectPublicPage = (page: string) => {
-    setActivePublicPage(page);
+    setActivePublicPage(page === 'projects' ? 'services' : page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
@@ -265,25 +265,6 @@ export default function App() {
               onContactClick={() => setActivePublicPage('contact')}
             />
             <ProcessSection />
-          </div>
-        )}
-
-        {activePublicPage === 'projects' && (
-          <div className="space-y-12">
-            <div className="bg-[#20252B] dark:bg-[#0B0F17] text-white pt-32 pb-14 border-b border-[#E9A923]/30">
-              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center space-y-3">
-                <span className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-[#E9A923] text-[#20252B] font-bold text-xs shadow-sm uppercase tracking-wider">
-                  Track Record
-                </span>
-                <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white tracking-tight">
-                  Flagship Solar Projects
-                </h1>
-                <p className="text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
-                  Explore our commissioned industrial rooftop and ground-mounted solar power plants totaling 16.5+ MWp.
-                </p>
-              </div>
-            </div>
-            <ProjectsSection projects={projects} />
           </div>
         )}
 

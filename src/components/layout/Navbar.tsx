@@ -42,7 +42,6 @@ export const Navbar: React.FC<NavbarProps> = ({
     { key: 'home', label: 'Home' },
     { key: 'about', label: 'About Us' },
     { key: 'services', label: 'Services' },
-    { key: 'projects', label: 'Projects' },
     { key: 'clients', label: 'Our Clients' },
     { key: 'gallery', label: 'Gallery' },
     { key: 'careers', label: 'Careers' },
