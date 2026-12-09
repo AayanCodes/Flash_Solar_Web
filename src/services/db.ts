@@ -124,7 +124,8 @@ const STORAGE_KEYS = {
   ANALYTICS_EVENTS: 'fstp_v3_analytics_events',
   LEAD_RECORDS: 'fstp_v3_lead_records',
   ANALYTICS_RETENTION: 'fstp_v3_analytics_retention',
-  FIRESTORE_QUOTA: 'fstp_v3_firestore_quota'
+  FIRESTORE_QUOTA: 'fstp_v3_firestore_quota',
+  DELETED_EMPLOYEES: 'fstp_v3_deleted_employees'
 };
 
 function loadStored<T>(key: string, fallback: T): T {
@@ -202,6 +203,42 @@ function mergeAttendanceRecords(localList: AttendanceRecord[], remoteList: Atten
     const dbDate = b.attendance_date || b.date || '';
     if (da !== dbDate) return dbDate.localeCompare(da);
     return (b.punch_in_time || '').localeCompare(a.punch_in_time || '');
+  });
+}
+
+function getRecordFreshness(item: { updated_at?: string; created_at?: string }): number {
+  const ts = Date.parse(item.updated_at || item.created_at || '');
+  return Number.isFinite(ts) ? ts : 0;
+}
+
+function mergeRecordsByFreshness<T extends { id: string; updated_at?: string; created_at?: string }>(
+  localList: T[],
+  remoteList: T[],
+  deletedIds?: Set<string>
+): T[] {
+  const byId = new Map<string, T>();
+  localList.forEach(item => {
+    if (!deletedIds || !deletedIds.has(item.id)) {
+      byId.set(item.id, item);
+    }
+  });
+  remoteList.forEach(remote => {
+    if (deletedIds && deletedIds.has(remote.id)) return;
+    const local = byId.get(remote.id);
+    if (!local) {
+      byId.set(remote.id, remote);
+      return;
+    }
+    const localTs = getRecordFreshness(local);
+    const remoteTs = getRecordFreshness(remote);
+    byId.set(remote.id, remoteTs >= localTs ? { ...local, ...remote } : { ...remote, ...local });
+  });
+  return Array.from(byId.values());
+}
+
+function syncDocInBackground<T extends { id: string }>(collectionName: string, docData: T): void {
+  firebaseService.setDocument(collectionName, docData).catch((err) => {
+    console.warn(`Firestore ${collectionName}/${docData.id} sync warning:`, err instanceof Error ? err.message : err);
   });
 }
 
@@ -454,7 +491,29 @@ testFirebaseConnection();
 if (typeof window !== 'undefined') {
   firebaseService.subscribeCollection<EmployeeDetails>('employees', (items) => {
     if (items && items.length > 0) {
-      saveStored(STORAGE_KEYS.EMPLOYEES, items);
+      const deletedSet = new Set(loadStored<string[]>(STORAGE_KEYS.DELETED_EMPLOYEES, []));
+      const localEmployees = loadStored<EmployeeDetails[]>(STORAGE_KEYS.EMPLOYEES, initialEmployees);
+      const merged = mergeRecordsByFreshness(localEmployees, items, deletedSet);
+      saveStored(STORAGE_KEYS.EMPLOYEES, merged);
+
+      // Keep active employee session in sync with latest profile record
+      const currentSession = loadStored<UserSession | null>(STORAGE_KEYS.SESSION, null);
+      if (currentSession && currentSession.user.role === 'employee') {
+        const matched = merged.find(
+          e =>
+            e.id === currentSession.employeeDetails?.id ||
+            e.employee_id === currentSession.employeeDetails?.employee_id ||
+            e.email.toLowerCase() === currentSession.user.email.toLowerCase()
+        );
+        if (matched) {
+          saveStored(STORAGE_KEYS.SESSION, {
+            ...currentSession,
+            user: { ...currentSession.user, full_name: matched.full_name, phone: matched.phone },
+            employeeDetails: matched,
+            isPendingApplicant: false
+          });
+        }
+      }
       notifyListeners();
     }
   });
@@ -472,7 +531,75 @@ if (typeof window !== 'undefined') {
 
   firebaseService.subscribeCollection<JobApplication>('jobApplications', (items) => {
     if (items && items.length > 0) {
-      saveStored(STORAGE_KEYS.APPLICATIONS, items);
+      const localApps = loadStored<JobApplication[]>(STORAGE_KEYS.APPLICATIONS, initialJobApplications);
+      const mergedApps = mergeRecordsByFreshness(localApps, items).sort((a, b) =>
+        (b.created_at || '').localeCompare(a.created_at || '')
+      );
+      saveStored(STORAGE_KEYS.APPLICATIONS, mergedApps);
+
+      // Refresh applicant session if candidate has been updated/enrolled
+      const currentSession = loadStored<UserSession | null>(STORAGE_KEYS.SESSION, null);
+      if (currentSession?.applicationDetails) {
+        const updatedApp = mergedApps.find(a => a.id === currentSession.applicationDetails?.id);
+        if (updatedApp) {
+          saveStored(STORAGE_KEYS.SESSION, {
+            ...currentSession,
+            applicationDetails: updatedApp
+          });
+        }
+      }
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<AttendanceCorrectionRequest>('attendanceCorrections', (items) => {
+    if (items && items.length > 0) {
+      const local = loadStored<AttendanceCorrectionRequest[]>(STORAGE_KEYS.CORRECTION_REQUESTS, initialCorrectionRequests);
+      const merged = mergeRecordsByFreshness(local, items);
+      saveStored(STORAGE_KEYS.CORRECTION_REQUESTS, merged);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<SalaryAdvance>('advances', (items) => {
+    if (items && items.length > 0) {
+      const local = loadStored<SalaryAdvance[]>(STORAGE_KEYS.ADVANCES, initialAdvances);
+      const merged = mergeRecordsByFreshness(local, items);
+      saveStored(STORAGE_KEYS.ADVANCES, merged);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<EmployeeLoan>('loans', (items) => {
+    if (items && items.length > 0) {
+      const local = loadStored<EmployeeLoan[]>(STORAGE_KEYS.LOANS, initialLoans);
+      const merged = mergeRecordsByFreshness(local, items);
+      saveStored(STORAGE_KEYS.LOANS, merged);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<LeaveRequest>('leaveRequests', (items) => {
+    if (items && items.length > 0) {
+      const local = loadStored<LeaveRequest[]>(STORAGE_KEYS.LEAVE_REQUESTS, initialLeaveRequests);
+      const merged = mergeRecordsByFreshness(local, items);
+      saveStored(STORAGE_KEYS.LEAVE_REQUESTS, merged);
+      notifyListeners();
+    }
+  });
+
+  firebaseService.subscribeCollection<LeaveBalance & { id?: string }>('leaveBalances', (items) => {
+    if (items && items.length > 0) {
+      const local = loadStored<LeaveBalance[]>(STORAGE_KEYS.LEAVE_BALANCES, initialLeaveBalances);
+      const byEmpId = new Map<string, LeaveBalance>();
+      local.forEach(b => byEmpId.set(b.employee_id, b));
+      items.forEach(remote => {
+        const empId = remote.employee_id || remote.id;
+        if (empId) {
+          byEmpId.set(empId, { ...byEmpId.get(empId), ...remote, employee_id: empId });
+        }
+      });
+      saveStored(STORAGE_KEYS.LEAVE_BALANCES, Array.from(byEmpId.values()));
       notifyListeners();
     }
   });
@@ -735,6 +862,7 @@ export const db = {
         updated_at: new Date().toISOString()
       };
       saveStored(STORAGE_KEYS.EMPLOYEES, employees);
+      syncDocInBackground('employees', employees[idx]);
       this.logAction(employees[idx].full_name, employees[idx].email, 'PASSWORD_RESET', 'EmployeeDetails', employees[idx].id, `Password reset successfully for ${employees[idx].employee_id}.`);
       notifyListeners();
       return { success: true, message: `Password reset successfully for ${employees[idx].full_name} (${employees[idx].employee_id}). You can now log in with your new password.` };
@@ -754,6 +882,7 @@ export const db = {
         updated_at: new Date().toISOString()
       };
       saveStored(STORAGE_KEYS.APPLICATIONS, applications);
+      syncDocInBackground('jobApplications', applications[appIdx]);
       this.logAction(applications[appIdx].full_name, applications[appIdx].email, 'APPLICANT_PASSWORD_RESET', 'JobApplication', applications[appIdx].id, `Password reset for application ${applications[appIdx].application_number}.`);
       notifyListeners();
       return { success: true, message: `Access passcode updated for Application ${applications[appIdx].application_number}. You can now log in with your new password.` };
@@ -853,18 +982,23 @@ export const db = {
     const list = this.getEmployees();
     const newId = `emp-${Date.now()}`;
     const newEmployeeId = this.generateNextEmployeeId();
+    const nowIso = new Date().toISOString();
 
     const newEmp: EmployeeDetails = {
       ...empData,
       id: newId,
       employee_id: newEmployeeId,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      full_name: (empData.full_name || 'Employee').trim().slice(0, 120),
+      email: (empData.email || `${newEmployeeId.toLowerCase()}@flashsolar.in`).trim().toLowerCase().slice(0, 254),
+      employment_status: empData.employment_status || 'Active',
+      password: empData.password || 'FlashSolar@123',
+      created_at: nowIso,
+      updated_at: nowIso
     };
 
     list.unshift(newEmp);
     saveStored(STORAGE_KEYS.EMPLOYEES, list);
-    firebaseService.setDocument('employees', newEmp);
+    syncDocInBackground('employees', newEmp);
 
     // Initialize leave balance
     this.initializeLeaveBalance(newEmp.employee_id);
@@ -878,19 +1012,45 @@ export const db = {
     const list = this.getEmployees();
     const idx = list.findIndex(e => e.id === id || e.employee_id === id);
     if (idx >= 0) {
-      list[idx] = { ...list[idx], ...updates, updated_at: new Date().toISOString() };
+      const existing = list[idx];
+      const nextFullName = (updates.full_name !== undefined ? updates.full_name : existing.full_name).trim().slice(0, 120) || existing.full_name;
+      const nextEmail = (updates.email !== undefined ? updates.email : existing.email).trim().toLowerCase().slice(0, 254) || existing.email;
+
+      list[idx] = {
+        ...existing,
+        ...updates,
+        id: existing.id,
+        employee_id: existing.employee_id,
+        full_name: nextFullName,
+        email: nextEmail,
+        employment_status: updates.employment_status || existing.employment_status || 'Active',
+        updated_at: new Date().toISOString()
+      };
       saveStored(STORAGE_KEYS.EMPLOYEES, list);
-      firebaseService.setDocument('employees', list[idx]);
+      syncDocInBackground('employees', list[idx]);
 
       // Sync active session if this employee is logged in
       const session = this.getSession();
-      if (session && session.employeeDetails?.id === list[idx].id) {
+      if (
+        session &&
+        (session.employeeDetails?.id === list[idx].id ||
+          session.employeeDetails?.employee_id === list[idx].employee_id)
+      ) {
         session.employeeDetails = list[idx];
         session.user.full_name = list[idx].full_name;
+        session.user.email = list[idx].email;
+        session.user.phone = list[idx].phone;
         this.setSession(session);
       }
 
-      this.logAction('Manager', 'admin@flashsolar.in', 'EMPLOYEE_UPDATED', 'EmployeeDetails', id, `Updated profile records for ${list[idx].employee_id}.`);
+      this.logAction(
+        session?.user.full_name || 'Manager',
+        session?.user.email || 'admin@flashsolar.in',
+        'EMPLOYEE_UPDATED',
+        'EmployeeDetails',
+        list[idx].id,
+        `Updated profile records for ${list[idx].employee_id}.`
+      );
       notifyListeners();
       return list[idx];
     }
@@ -906,10 +1066,18 @@ export const db = {
   },
 
   deleteEmployee(id: string): void {
-    const list = this.getEmployees().filter(e => e.id !== id && e.employee_id !== id);
+    const target = this.getEmployeeById(id);
+    const targetDocId = target?.id || id;
+    const deletedIds = new Set(loadStored<string[]>(STORAGE_KEYS.DELETED_EMPLOYEES, []));
+    deletedIds.add(targetDocId);
+    saveStored(STORAGE_KEYS.DELETED_EMPLOYEES, Array.from(deletedIds));
+
+    const list = this.getEmployees().filter(e => e.id !== targetDocId && e.employee_id !== id);
     saveStored(STORAGE_KEYS.EMPLOYEES, list);
-    firebaseService.deleteDocument('employees', id);
-    this.logAction('Manager', 'admin@flashsolar.in', 'EMPLOYEE_DELETED', 'EmployeeDetails', id, `Permanently removed employee record ${id}.`);
+    firebaseService.deleteDocument('employees', targetDocId).catch((err) => {
+      console.warn(`Firestore employees/${targetDocId} delete warning:`, err instanceof Error ? err.message : err);
+    });
+    this.logAction('Manager', 'admin@flashsolar.in', 'EMPLOYEE_DELETED', 'EmployeeDetails', targetDocId, `Permanently removed employee record ${targetDocId}.`);
     notifyListeners();
   },
 
@@ -1246,6 +1414,7 @@ export const db = {
     };
     list.unshift(newReq);
     saveStored(STORAGE_KEYS.CORRECTION_REQUESTS, list);
+    syncDocInBackground('attendanceCorrections', newReq);
     this.logAction(req.employee_name, 'employee@flashsolar.in', 'ATTENDANCE_CORRECTION_REQUESTED', 'AttendanceCorrectionRequest', newReq.id, `Requested attendance correction for ${req.date}.`);
     notifyListeners();
     return newReq;
@@ -1259,10 +1428,11 @@ export const db = {
       list[idx].reviewed_by = managerName;
       list[idx].review_remarks = remarks;
       saveStored(STORAGE_KEYS.CORRECTION_REQUESTS, list);
+      syncDocInBackground('attendanceCorrections', list[idx]);
 
       if (status === 'Approved') {
         // Also update the actual attendance record
-        const attList = this.getAttendance();
+        const attList = getRawAttendance();
         const att = attList.find(a => a.employee_id === list[idx].employee_id && a.date === list[idx].date);
         if (att) {
           att.status = list[idx].requested_status;
@@ -1487,6 +1657,7 @@ export const db = {
     };
     list.unshift(newAdv);
     saveStored(STORAGE_KEYS.ADVANCES, list);
+    syncDocInBackground('advances', newAdv);
     this.logAction(req.employee_name, 'employee@flashsolar.in', 'ADVANCE_REQUESTED', 'SalaryAdvance', newAdv.id, `Submitted request for ₹${req.amount.toLocaleString()} salary advance.`);
     notifyListeners();
     return newAdv;
@@ -1499,6 +1670,7 @@ export const db = {
       list[idx].status = status === 'Approved' ? 'Active' : 'Rejected';
       list[idx].approved_by = managerName;
       saveStored(STORAGE_KEYS.ADVANCES, list);
+      syncDocInBackground('advances', list[idx]);
       this.logAction(managerName, 'accounts@flashsolar.in', 'ADVANCE_APPROVAL', 'SalaryAdvance', id, `${status} salary advance request for ${list[idx].employee_name}.`);
       notifyListeners();
     }
@@ -1518,6 +1690,7 @@ export const db = {
     };
     list.unshift(newLoan);
     saveStored(STORAGE_KEYS.LOANS, list);
+    syncDocInBackground('loans', newLoan);
     notifyListeners();
     return newLoan;
   },
@@ -1547,6 +1720,7 @@ export const db = {
       };
       balances.push(bal);
       saveStored(STORAGE_KEYS.LEAVE_BALANCES, balances);
+      syncDocInBackground('leaveBalances', { id: empId, ...bal });
     }
     return bal;
   },
@@ -1569,6 +1743,7 @@ export const db = {
     };
     list.unshift(newReq);
     saveStored(STORAGE_KEYS.LEAVE_REQUESTS, list);
+    syncDocInBackground('leaveRequests', newReq);
     this.logAction(req.employee_name, 'employee@flashsolar.in', 'LEAVE_REQUESTED', 'LeaveRequest', newReq.id, `Applied for ${req.days_count} days ${req.leave_type}.`);
     notifyListeners();
     return newReq;
@@ -1582,6 +1757,7 @@ export const db = {
       list[idx].reviewed_by = managerName;
       if (remarks) list[idx].review_remarks = remarks;
       saveStored(STORAGE_KEYS.LEAVE_REQUESTS, list);
+      syncDocInBackground('leaveRequests', list[idx]);
 
       if (status === 'Approved') {
         const balances = this.getLeaveBalances();
@@ -1592,6 +1768,7 @@ export const db = {
           else if (list[idx].leave_type === 'Earned Leave') bal.earned_leave_taken += list[idx].days_count;
           else bal.unpaid_leave_taken += list[idx].days_count;
           saveStored(STORAGE_KEYS.LEAVE_BALANCES, balances);
+          syncDocInBackground('leaveBalances', { id: bal.employee_id, ...bal });
         }
       }
 
@@ -1897,6 +2074,7 @@ export const db = {
     app.updated_at = new Date().toISOString();
 
     saveStored(STORAGE_KEYS.APPLICATIONS, list);
+    syncDocInBackground('jobApplications', app);
     this.addApplicationHistory({
       application_id: applicationId,
       old_status: 'Shortlisted',
@@ -1917,6 +2095,7 @@ export const db = {
     app.internal_remarks = remarks;
     app.updated_at = new Date().toISOString();
     saveStored(STORAGE_KEYS.APPLICATIONS, list);
+    syncDocInBackground('jobApplications', app);
     notifyListeners();
     return true;
   },
@@ -1977,42 +2156,47 @@ export const db = {
     });
     const nextEmpId = `FSTP-EMP-${maxIdNum + 1}`;
 
+    const departments = this.getDepartments();
+    const deptObj = departments.find(d => d.id === params.departmentId || d.name === params.departmentId);
+    const deptName = deptObj?.name || params.departmentId;
+
     const designations = this.getDesignations();
-    const desigObj = designations.find(d => d.id === params.designationId);
+    const desigObj = designations.find(d => d.id === params.designationId || d.title === params.designationId);
     const desigTitle = desigObj?.title || app.preferred_position || 'Solar Engineer';
 
+    const nowIso = new Date().toISOString();
     const newEmp: EmployeeDetails = {
       id: `emp-${Date.now()}`,
       user_id: `usr-${Date.now()}`,
       employee_id: nextEmpId,
-      full_name: app.full_name,
-      email: app.email.toLowerCase(),
-      password: params.password || app.password || 'FlashSolar@123',
-      father_name: app.father_name,
-      dob: app.dob,
-      gender: app.gender,
+      full_name: (app.full_name || 'Employee').trim().slice(0, 120),
+      email: (app.email || '').trim().toLowerCase().slice(0, 254),
+      password: (params.password || app.password || 'FlashSolar@123').trim(),
+      father_name: app.father_name || '',
+      dob: app.dob || '',
+      gender: app.gender || 'Male',
       marital_status: 'Single',
-      phone: app.phone,
-      emergency_contact_name: `${app.father_name} (Father)`,
-      emergency_contact_phone: app.phone,
-      current_address: app.current_address,
-      permanent_address: app.permanent_address,
+      phone: app.phone || '',
+      emergency_contact_name: app.father_name ? `${app.father_name} (Father)` : app.full_name,
+      emergency_contact_phone: app.phone || '',
+      current_address: app.current_address || '',
+      permanent_address: app.permanent_address || '',
       family_details: app.father_name ? [{ name: app.father_name, relation: 'Father', contact: app.phone }] : [],
-      education_details: [{ degree: app.qualification, institution: 'Accredited Board / University', passing_year: 2020, score_percentage: 'First Class' }],
+      education_details: [{ degree: app.qualification || 'Graduate', institution: 'Accredited Board / University', passing_year: 2020, score_percentage: 'First Class' }],
       previous_experience: app.previous_company ? [{
         company_name: app.previous_company,
         designation: app.preferred_position,
         start_date: '2022-01-01',
         end_date: '2025-12-31',
-        duration_months: Math.round(app.years_of_experience * 12),
-        key_responsibilities: app.technical_skills
+        duration_months: Math.round((app.years_of_experience || 0) * 12),
+        key_responsibilities: app.technical_skills || ''
       }] : [],
-      previous_company: app.previous_company,
-      past_experience_years: app.years_of_experience,
+      previous_company: app.previous_company || '',
+      past_experience_years: app.years_of_experience || 0,
       joining_date: params.joiningDate,
       probation_period_months: 6,
-      department_id: params.departmentId,
-      designation_id: params.designationId,
+      department_id: deptName,
+      designation_id: desigTitle,
       reporting_manager: params.reportingManager,
       employment_status: params.employmentStatus || 'Active',
       work_location: params.workLocation || 'Corporate HQ - Faridabad',
@@ -2020,7 +2204,7 @@ export const db = {
         id: `doc-${Date.now()}`,
         name: app.resume_filename || 'Candidate_Resume.pdf',
         category: 'Resume',
-        upload_date: new Date().toISOString().split('T')[0],
+        upload_date: nowIso.split('T')[0],
         file_url: app.resume_url
       }] : [],
       history: [{
@@ -2032,18 +2216,23 @@ export const db = {
       }],
       salary_structure_id: params.salaryStructureId,
       current_gross_salary: params.initialGrossSalary || app.expected_salary || 40000,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString()
+      created_at: nowIso,
+      updated_at: nowIso
     };
 
-    employees.push(newEmp);
+    employees.unshift(newEmp);
     saveStored(STORAGE_KEYS.EMPLOYEES, employees);
+    syncDocInBackground('employees', newEmp);
 
-    // Update application to Joined
+    // Initialize employee leave balance and sync to Firestore
+    this.initializeLeaveBalance(newEmp.employee_id);
+
+    // Update application to Joined and sync to Firestore
     app.status = 'Joined';
     app.enrolled_employee_id = nextEmpId;
-    app.updated_at = new Date().toISOString();
+    app.updated_at = nowIso;
     saveStored(STORAGE_KEYS.APPLICATIONS, apps);
+    syncDocInBackground('jobApplications', app);
 
     this.addApplicationHistory({
       application_id: app.id,

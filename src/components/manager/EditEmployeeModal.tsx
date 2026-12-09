@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { X, Save, User, Building2, MapPin, CreditCard, ShieldCheck, AlertCircle } from 'lucide-react';
+import React, { useState, useEffect } from 'react';
+import { X, Save, User, Building2, MapPin, CreditCard, AlertCircle } from 'lucide-react';
 import { EmployeeDetails, Department, Designation, EmploymentStatus } from '../../types';
 
 interface EditEmployeeModalProps {
@@ -11,58 +11,121 @@ interface EditEmployeeModalProps {
   designations: Designation[];
 }
 
+const resolveDepartmentName = (rawDept: string | undefined, departments: Department[]): string => {
+  if (!rawDept) return departments[0]?.name || 'EPC Solar Projects Engineering';
+  const byIdOrName = departments.find(d => d.id === rawDept || d.name === rawDept);
+  return byIdOrName ? byIdOrName.name : rawDept;
+};
+
+const buildFormState = (employee: EmployeeDetails, departments: Department[]): Partial<EmployeeDetails> => ({
+  full_name: employee.full_name || '',
+  email: employee.email || '',
+  phone: employee.phone || '',
+  father_name: employee.father_name || '',
+  dob: employee.dob || '',
+  gender: employee.gender || 'Male',
+  marital_status: employee.marital_status || 'Single',
+  blood_group: employee.blood_group || '',
+
+  emergency_contact_name: employee.emergency_contact_name || '',
+  emergency_contact_phone: employee.emergency_contact_phone || '',
+  current_address: employee.current_address || '',
+  permanent_address: employee.permanent_address || '',
+
+  department_id: resolveDepartmentName(employee.department_id, departments),
+  designation_id: employee.designation_id || 'Senior Solar Engineer',
+  reporting_manager: employee.reporting_manager || '',
+  employment_status: employee.employment_status || 'Active',
+  work_location: employee.work_location || 'HQ - Sector 58 Faridabad',
+  joining_date: employee.joining_date || '',
+  probation_period_months: employee.probation_period_months || 6,
+  current_gross_salary: employee.current_gross_salary || 45000,
+  password: '',
+
+  bank_name: employee.bank_name || '',
+  bank_account_number: employee.bank_account_number || '',
+  ifsc_code: employee.ifsc_code || '',
+  pan_number: employee.pan_number || '',
+  pf_uan_number: employee.pf_uan_number || '',
+  esi_number: employee.esi_number || ''
+});
+
 export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
   employee,
   isOpen,
   onClose,
   onSave,
   departments,
-  designations
+  designations: _designations
 }) => {
   const [activeTab, setActiveTab] = useState<'personal' | 'employment' | 'contact' | 'bank'>('personal');
+  const [formData, setFormData] = useState<Partial<EmployeeDetails>>(() => buildFormState(employee, departments));
+  const [validationError, setValidationError] = useState<string | null>(null);
 
-  const [formData, setFormData] = useState<Partial<EmployeeDetails>>({
-    full_name: employee.full_name || '',
-    email: employee.email || '',
-    phone: employee.phone || '',
-    father_name: employee.father_name || '',
-    dob: employee.dob || '',
-    gender: employee.gender || 'Male',
-    marital_status: employee.marital_status || 'Single',
-    blood_group: employee.blood_group || '',
-
-    emergency_contact_name: employee.emergency_contact_name || '',
-    emergency_contact_phone: employee.emergency_contact_phone || '',
-    current_address: employee.current_address || '',
-    permanent_address: employee.permanent_address || '',
-
-    department_id: employee.department_id || (departments[0]?.name || 'EPC Solar Projects Engineering'),
-    designation_id: employee.designation_id || 'Senior Solar Engineer',
-    reporting_manager: employee.reporting_manager || '',
-    employment_status: employee.employment_status || 'Active',
-    work_location: employee.work_location || 'HQ - Sector 58 Faridabad',
-    joining_date: employee.joining_date || '',
-    probation_period_months: employee.probation_period_months || 6,
-    current_gross_salary: employee.current_gross_salary || 45000,
-
-    bank_name: employee.bank_name || '',
-    bank_account_number: employee.bank_account_number || '',
-    ifsc_code: employee.ifsc_code || '',
-    pan_number: employee.pan_number || '',
-    pf_uan_number: employee.pf_uan_number || '',
-    esi_number: employee.esi_number || ''
-  });
+  useEffect(() => {
+    setFormData(buildFormState(employee, departments));
+    setValidationError(null);
+  }, [employee.id, employee.updated_at, departments]);
 
   if (!isOpen) return null;
 
   const handleChange = (field: keyof EmployeeDetails, value: any) => {
+    setValidationError(null);
     setFormData(prev => ({ ...prev, [field]: value }));
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    onSave(formData);
+    const trimmedName = (formData.full_name || '').trim();
+    const trimmedEmail = (formData.email || '').trim().toLowerCase();
+
+    if (!trimmedName) {
+      setValidationError('Full Employee Name is required.');
+      setActiveTab('personal');
+      return;
+    }
+    if (!trimmedEmail || !trimmedEmail.includes('@')) {
+      setValidationError('A valid Email Address is required.');
+      setActiveTab('contact');
+      return;
+    }
+
+    const sanitizedPayload: Partial<EmployeeDetails> = {
+      ...formData,
+      full_name: trimmedName,
+      email: trimmedEmail,
+      phone: (formData.phone || '').trim(),
+      father_name: (formData.father_name || '').trim(),
+      blood_group: (formData.blood_group || '').trim(),
+      emergency_contact_name: (formData.emergency_contact_name || '').trim(),
+      emergency_contact_phone: (formData.emergency_contact_phone || '').trim(),
+      current_address: (formData.current_address || '').trim(),
+      permanent_address: (formData.permanent_address || '').trim(),
+      department_id: resolveDepartmentName(formData.department_id, departments),
+      designation_id: (formData.designation_id || '').trim() || employee.designation_id,
+      reporting_manager: (formData.reporting_manager || '').trim(),
+      work_location: (formData.work_location || '').trim() || employee.work_location,
+      bank_name: (formData.bank_name || '').trim(),
+      bank_account_number: (formData.bank_account_number || '').trim(),
+      ifsc_code: (formData.ifsc_code || '').trim().toUpperCase(),
+      pan_number: (formData.pan_number || '').trim().toUpperCase(),
+      pf_uan_number: (formData.pf_uan_number || '').trim(),
+      esi_number: (formData.esi_number || '').trim()
+    };
+
+    const newPassword = (formData.password || '').trim();
+    if (newPassword.length >= 3) {
+      sanitizedPayload.password = newPassword;
+    } else {
+      delete sanitizedPayload.password;
+    }
+
+    onSave(sanitizedPayload);
   };
+
+  const hasCustomDept = Boolean(
+    formData.department_id && !departments.some(d => d.name === formData.department_id)
+  );
 
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/60 dark:bg-black/75 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
@@ -146,8 +209,15 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
           </button>
         </div>
 
+        {validationError && (
+          <div className="p-3 rounded-lg bg-red-50 dark:bg-red-950/40 border border-red-200 dark:border-red-900/60 text-xs text-red-700 dark:text-red-300 flex items-center gap-2 shrink-0">
+            <AlertCircle className="w-4 h-4 shrink-0" />
+            <span>{validationError}</span>
+          </div>
+        )}
+
         {/* Form Content */}
-        <form id="edit-employee-form" onSubmit={handleSubmit} className="overflow-y-auto space-y-4 text-xs pr-1 flex-1">
+        <form id="edit-employee-form" onSubmit={handleSubmit} noValidate className="overflow-y-auto space-y-4 text-xs pr-1 flex-1">
           
           {/* TAB 1: PERSONAL INFO */}
           {activeTab === 'personal' && (
@@ -156,7 +226,6 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                 <label className="block font-semibold text-neutral-800 dark:text-slate-200 mb-1">Full Employee Name *</label>
                 <input
                   type="text"
-                  required
                   value={formData.full_name}
                   onChange={(e) => handleChange('full_name', e.target.value)}
                   className="w-full px-3.5 py-2.5 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
@@ -166,10 +235,9 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
-                  <label className="block font-semibold text-neutral-800 dark:text-slate-200 mb-1">Father's Name *</label>
+                  <label className="block font-semibold text-neutral-800 dark:text-slate-200 mb-1">Father's Name</label>
                   <input
                     type="text"
-                    required
                     value={formData.father_name}
                     onChange={(e) => handleChange('father_name', e.target.value)}
                     className="w-full px-3.5 py-2.5 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
@@ -178,10 +246,9 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block font-semibold text-neutral-800 dark:text-slate-200 mb-1">Date of Birth *</label>
+                  <label className="block font-semibold text-neutral-800 dark:text-slate-200 mb-1">Date of Birth</label>
                   <input
                     type="date"
-                    required
                     value={formData.dob}
                     onChange={(e) => handleChange('dob', e.target.value)}
                     className="w-full px-3.5 py-2.5 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
@@ -241,6 +308,9 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                     onChange={(e) => handleChange('department_id', e.target.value)}
                     className="w-full px-3.5 py-2.5 border border-neutral-300 dark:border-slate-700 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
                   >
+                    {hasCustomDept && (
+                      <option value={formData.department_id}>{formData.department_id}</option>
+                    )}
                     {departments.map(d => (
                       <option key={d.id} value={d.name}>{d.name} ({d.code})</option>
                     ))}
@@ -322,6 +392,19 @@ export const EditEmployeeModal: React.FC<EditEmployeeModalProps> = ({
                     placeholder="45000"
                   />
                 </div>
+              </div>
+
+              <div>
+                <label className="block font-semibold text-neutral-800 dark:text-slate-200 mb-1">
+                  Update Employee Portal Password <span className="font-normal text-neutral-400">(optional — leave blank to keep current password)</span>
+                </label>
+                <input
+                  type="text"
+                  value={formData.password || ''}
+                  onChange={(e) => handleChange('password', e.target.value)}
+                  className="w-full px-3.5 py-2.5 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                  placeholder="Leave blank to keep existing password"
+                />
               </div>
             </div>
           )}

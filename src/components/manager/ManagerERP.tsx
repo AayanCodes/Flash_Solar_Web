@@ -219,16 +219,124 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
     focusEvent: AttendanceEventType;
   } | null>(null);
 
-  // Filter counters
-  const pendingCorrectionsCount = correctionRequests.filter(c => c.status === 'Pending').length;
-  const pendingAdvancesCount = advances.filter(a => a.status === 'Pending').length;
-  const pendingLeavesCount = leaveRequests.filter(l => l.status === 'Pending').length;
-  const pendingApplicationsCount = applications.filter(a => a.status === 'Submitted' || a.status === 'Under Review').length;
+  // Pending item collections for notification tracking
+  const pendingCorrectionIds = correctionRequests.filter(c => c.status === 'Pending').map(c => c.id);
+  const pendingAdvanceIds = advances.filter(a => a.status === 'Pending').map(a => a.id);
+  const pendingLeaveIds = leaveRequests.filter(l => l.status === 'Pending').map(l => l.id);
+  const pendingApplicationIds = applications
+    .filter(a => a.status === 'Submitted' || a.status === 'Under Review')
+    .map(a => a.id);
   const leadRecords = db.getLeadRecords();
   const totalLeadsCount = leadRecords.length;
-  const newLeadsCount = leadRecords.filter(l => l.status === 'New').length;
+  const newLeadIds = leadRecords.filter(l => l.status === 'New').map(l => l.id);
+  const newLeadsCount = newLeadIds.length;
   const followUpLeadsCount = leadRecords.filter(l => l.status === 'Follow-Up').length;
   const convertedLeadsCount = leadRecords.filter(l => l.status === 'Converted').length;
+
+  const pendingCorrectionsCount = pendingCorrectionIds.length;
+  const pendingAdvancesCount = pendingAdvanceIds.length;
+  const pendingLeavesCount = pendingLeaveIds.length;
+  const pendingApplicationsCount = pendingApplicationIds.length;
+
+  // Persistent seen-notification tracking per manager account
+  type SeenNotifState = {
+    leads: string[];
+    applications: string[];
+    corrections: string[];
+    advances: string[];
+    leaves: string[];
+  };
+  const seenNotifStorageKey = `fstp_v3_mgr_seen_notif_${(session.user.email || 'manager').toLowerCase()}`;
+  const [seenNotifs, setSeenNotifs] = useState<SeenNotifState>(() => {
+    try {
+      const raw = localStorage.getItem(seenNotifStorageKey);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        return {
+          leads: Array.isArray(parsed.leads) ? parsed.leads : [],
+          applications: Array.isArray(parsed.applications) ? parsed.applications : [],
+          corrections: Array.isArray(parsed.corrections) ? parsed.corrections : [],
+          advances: Array.isArray(parsed.advances) ? parsed.advances : [],
+          leaves: Array.isArray(parsed.leaves) ? parsed.leaves : []
+        };
+      }
+    } catch {
+      // Fallback to empty seen state
+    }
+    return { leads: [], applications: [], corrections: [], advances: [], leaves: [] };
+  });
+
+  const markNotifCategorySeen = (category: keyof SeenNotifState, ids: string[]) => {
+    if (ids.length === 0) return;
+    setSeenNotifs(prev => {
+      const existing = prev[category];
+      const hasNew = ids.some(id => !existing.includes(id));
+      if (!hasNew) return prev;
+      const next: SeenNotifState = {
+        ...prev,
+        [category]: Array.from(new Set([...existing, ...ids]))
+      };
+      try {
+        localStorage.setItem(seenNotifStorageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+  };
+
+  const markAllPendingNotifsSeen = () => {
+    setSeenNotifs(prev => {
+      const next: SeenNotifState = {
+        leads: Array.from(new Set([...prev.leads, ...newLeadIds])),
+        applications: Array.from(new Set([...prev.applications, ...pendingApplicationIds])),
+        corrections: Array.from(new Set([...prev.corrections, ...pendingCorrectionIds])),
+        advances: Array.from(new Set([...prev.advances, ...pendingAdvanceIds])),
+        leaves: Array.from(new Set([...prev.leaves, ...pendingLeaveIds]))
+      };
+      try {
+        localStorage.setItem(seenNotifStorageKey, JSON.stringify(next));
+      } catch {
+        // Ignore storage quota errors
+      }
+      return next;
+    });
+    showToast('All current notifications marked as checked.');
+  };
+
+  // Auto-clear notifications when the manager opens the corresponding module/sub-tab
+  useEffect(() => {
+    if (activeModule === 'visitor_analytics') {
+      markNotifCategorySeen('leads', newLeadIds);
+    } else if (activeModule === 'recruitment_mgmt') {
+      markNotifCategorySeen('applications', pendingApplicationIds);
+    } else if (activeModule === 'employee_mgmt') {
+      if (employeeSubSection === '4.1_registration' || employeeSubSection === '4.2_applications') {
+        markNotifCategorySeen('applications', pendingApplicationIds);
+      } else if (employeeSubSection === '4.6_attendance') {
+        markNotifCategorySeen('corrections', pendingCorrectionIds);
+      } else if (employeeSubSection === '4.8_advances') {
+        markNotifCategorySeen('advances', pendingAdvanceIds);
+      } else if (employeeSubSection === '4.9_leaves') {
+        markNotifCategorySeen('leaves', pendingLeaveIds);
+      }
+    }
+  }, [
+    activeModule,
+    employeeSubSection,
+    newLeadIds.join(','),
+    pendingApplicationIds.join(','),
+    pendingCorrectionIds.join(','),
+    pendingAdvanceIds.join(','),
+    pendingLeaveIds.join(',')
+  ]);
+
+  // Unread counts (only items the manager has not checked yet)
+  const unreadNewLeadsCount = newLeadIds.filter(id => !seenNotifs.leads.includes(id)).length;
+  const unreadApplicationsCount = pendingApplicationIds.filter(id => !seenNotifs.applications.includes(id)).length;
+  const unreadCorrectionsCount = pendingCorrectionIds.filter(id => !seenNotifs.corrections.includes(id)).length;
+  const unreadAdvancesCount = pendingAdvanceIds.filter(id => !seenNotifs.advances.includes(id)).length;
+  const unreadLeavesCount = pendingLeaveIds.filter(id => !seenNotifs.leaves.includes(id)).length;
 
   // Selected period for payroll
   const [selectedPeriodId, setSelectedPeriodId] = useState<string>(payrollPeriods[0]?.id || 'pay-per-nov2026');
@@ -565,15 +673,15 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
 
   // Subsections for Employee Management
   const employeeSubSections: { key: EmployeeSubTab; label: string; icon: any; count?: number }[] = [
-    { key: '4.1_registration', label: '4.1 Registration & Enrolment', icon: <UserPlus className="w-3.5 h-3.5" />, count: pendingApplicationsCount },
+    { key: '4.1_registration', label: '4.1 Registration & Enrolment', icon: <UserPlus className="w-3.5 h-3.5" />, count: unreadApplicationsCount },
     { key: '4.2_applications', label: '4.2 Applications & Approval', icon: <UserCheck className="w-3.5 h-3.5" />, count: applications.length },
     { key: '4.3_all_employees', label: '4.3 All Employees', icon: <Users className="w-3.5 h-3.5" />, count: employees.length },
     { key: '4.4_personal', label: '4.4 Personal & Family Details', icon: <Building className="w-3.5 h-3.5" /> },
     { key: '4.5_education', label: '4.5 Education & Past Experience', icon: <Briefcase className="w-3.5 h-3.5" /> },
-    { key: '4.6_attendance', label: '4.6 Attendance Management', icon: <CalendarCheck className="w-3.5 h-3.5" />, count: pendingCorrectionsCount },
+    { key: '4.6_attendance', label: '4.6 Attendance Management', icon: <CalendarCheck className="w-3.5 h-3.5" />, count: unreadCorrectionsCount },
     { key: '4.7_payroll', label: '4.7 Salary & Payroll', icon: <CreditCard className="w-3.5 h-3.5" /> },
-    { key: '4.8_advances', label: '4.8 Advance & Loans', icon: <DollarSign className="w-3.5 h-3.5" />, count: pendingAdvancesCount },
-    { key: '4.9_leaves', label: '4.9 Leave Management', icon: <Calendar className="w-3.5 h-3.5" />, count: pendingLeavesCount },
+    { key: '4.8_advances', label: '4.8 Advance & Loans', icon: <DollarSign className="w-3.5 h-3.5" />, count: unreadAdvancesCount },
+    { key: '4.9_leaves', label: '4.9 Leave Management', icon: <Calendar className="w-3.5 h-3.5" />, count: unreadLeavesCount },
     { key: '4.10_shifts', label: '4.10 Shift & Working Hours', icon: <Clock className="w-3.5 h-3.5" /> },
     { key: '4.11_experience', label: '4.11 Experience & Tenure', icon: <HardHat className="w-3.5 h-3.5" /> },
     { key: '4.12_documents', label: '4.12 Documents & Certificates', icon: <FileCheck className="w-3.5 h-3.5" /> },
@@ -660,11 +768,11 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               <span className={`text-[10px] font-extrabold px-2 py-0.5 rounded-full shrink-0 ${
                 activeModule === 'visitor_analytics'
                   ? 'bg-[#20252B] text-[#F6C65B]'
-                  : newLeadsCount > 0
+                  : unreadNewLeadsCount > 0
                     ? 'bg-[#E9A923] text-[#20252B]'
                     : 'bg-white/15 text-[#F6C65B]'
               }`}>
-                {newLeadsCount > 0 ? `${newLeadsCount} New` : totalLeadsCount}
+                {unreadNewLeadsCount > 0 ? `${unreadNewLeadsCount} New` : totalLeadsCount}
               </span>
             </button>
 
@@ -769,9 +877,9 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 <UserCheck className="w-4 h-4 text-[#E9A923]" />
                 <span>4. Recruitment Pipeline</span>
               </div>
-              {pendingApplicationsCount > 0 && (
+              {unreadApplicationsCount > 0 && (
                 <span className="text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-amber-500 text-black animate-pulse">
-                  {pendingApplicationsCount}
+                  {unreadApplicationsCount}
                 </span>
               )}
             </button>
@@ -910,7 +1018,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                   ? 'bg-[#E9A923] text-[#20252B] dark:bg-[#20252B] dark:text-[#F6C65B]'
                   : 'bg-[#20252B] text-white'
               }`}>
-                {newLeadsCount > 0 ? `${newLeadsCount} New` : totalLeadsCount}
+                {unreadNewLeadsCount > 0 ? `${unreadNewLeadsCount} New` : totalLeadsCount}
               </span>
             </button>
             <div className="hidden lg:flex items-center gap-2 px-3 py-1.5 bg-[#FFF9EB] dark:bg-[#E9A923]/10 border border-[#E9A923]/40 rounded-lg text-xs font-semibold text-[#20252B] dark:text-[#F6C65B]">
@@ -936,9 +1044,9 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                     <span className="px-2 py-0.5 rounded-full bg-[#E9A923]/20 border border-[#E9A923]/50 text-[#F6C65B] text-[10px] font-extrabold uppercase tracking-wider">
                       Featured CRM Module
                     </span>
-                    {newLeadsCount > 0 && (
+                    {unreadNewLeadsCount > 0 && (
                       <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[10px] font-bold">
-                        {newLeadsCount} New Enquir{newLeadsCount === 1 ? 'y' : 'ies'} Waiting
+                        {unreadNewLeadsCount} New Enquir{unreadNewLeadsCount === 1 ? 'y' : 'ies'} Waiting
                       </span>
                     )}
                   </div>
@@ -1000,8 +1108,8 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 </div>
               </div>
 
-              {/* Action Banner for Pending Tasks */}
-              {(pendingApplicationsCount > 0 || pendingCorrectionsCount > 0 || pendingAdvancesCount > 0) && (
+              {/* Action Banner for Unread Pending Tasks */}
+              {(unreadApplicationsCount > 0 || unreadCorrectionsCount > 0 || unreadAdvancesCount > 0 || unreadLeavesCount > 0) && (
                 <div className="p-5 bg-[#FFF9EB] dark:bg-[#E9A923]/10 border border-[#E9A923]/50 rounded-2xl flex flex-col sm:flex-row items-center justify-between gap-4">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-xl bg-[#E9A923] text-[#20252B] flex items-center justify-center font-bold shrink-0">
@@ -1012,22 +1120,33 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                         Pending Operational Approvals & Actions
                       </h4>
                       <p className="text-xs text-neutral-600 dark:text-slate-300 mt-0.5">
-                        {pendingApplicationsCount > 0 && `${pendingApplicationsCount} Registered Applications awaiting review · `}
-                        {pendingCorrectionsCount > 0 && `${pendingCorrectionsCount} Attendance Corrections · `}
-                        {pendingAdvancesCount > 0 && `${pendingAdvancesCount} Advance Requests`}
+                        {[
+                          unreadApplicationsCount > 0 ? `${unreadApplicationsCount} New Application${unreadApplicationsCount === 1 ? '' : 's'} awaiting review` : null,
+                          unreadCorrectionsCount > 0 ? `${unreadCorrectionsCount} Attendance Correction${unreadCorrectionsCount === 1 ? '' : 's'}` : null,
+                          unreadAdvancesCount > 0 ? `${unreadAdvancesCount} Advance Request${unreadAdvancesCount === 1 ? '' : 's'}` : null,
+                          unreadLeavesCount > 0 ? `${unreadLeavesCount} Leave Request${unreadLeavesCount === 1 ? '' : 's'}` : null
+                        ].filter(Boolean).join(' · ')}
                       </p>
                     </div>
                   </div>
 
-                  <div className="flex items-center gap-2 shrink-0">
-                    {pendingApplicationsCount > 0 && (
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {unreadApplicationsCount > 0 && (
                       <button
+                        type="button"
                         onClick={() => { setActiveModule('employee_mgmt'); setEmployeeSubSection('4.1_registration'); }}
-                        className="px-3.5 py-2 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm"
+                        className="px-3.5 py-2 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm cursor-pointer"
                       >
                         Review New Applicants
                       </button>
                     )}
+                    <button
+                      type="button"
+                      onClick={markAllPendingNotifsSeen}
+                      className="px-3 py-2 text-xs font-semibold text-neutral-700 dark:text-slate-200 bg-white dark:bg-slate-800 hover:bg-neutral-100 dark:hover:bg-slate-700 border border-neutral-300 dark:border-slate-700 rounded-lg cursor-pointer"
+                    >
+                      Mark Checked
+                    </button>
                   </div>
                 </div>
               )}
@@ -2647,7 +2766,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 <div>
                   <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Department</label>
                   <select name="dept" className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#E9A923]">
-                    {departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
+                    {departments.map(d => <option key={d.id} value={d.name}>{d.name}</option>)}
                   </select>
                 </div>
                 <div>

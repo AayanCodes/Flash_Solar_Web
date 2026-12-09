@@ -40,6 +40,33 @@ function serializeDocData<T>(id: string, data: Record<string, unknown>): T {
   return mapped as T;
 }
 
+// Recursively remove `undefined` keys/values so Firestore SDK never rejects optional TS fields
+function stripUndefined<T>(value: T): T {
+  if (value === null || value === undefined || typeof value !== 'object') {
+    return value;
+  }
+  if (value instanceof Timestamp || value instanceof Date) {
+    return value;
+  }
+  // Preserve Firestore FieldValue sentinels (e.g. serverTimestamp(), increment())
+  const proto = Object.getPrototypeOf(value);
+  if (proto !== Object.prototype && !Array.isArray(value)) {
+    return value;
+  }
+  if (Array.isArray(value)) {
+    return value
+      .filter((item) => item !== undefined)
+      .map((item) => stripUndefined(item)) as unknown as T;
+  }
+  const clean: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+    if (v !== undefined) {
+      clean[k] = stripUndefined(v);
+    }
+  }
+  return clean as T;
+}
+
 export const firebaseService = {
   // Bounded real-time listener helper for any Firestore collection
   subscribeCollection<T>(collectionName: string, callback: (data: T[]) => void): () => void {
@@ -178,7 +205,7 @@ export const firebaseService = {
     const docPath = `${collectionName}/${docData.id}`;
     try {
       const docRef = doc(db, collectionName, docData.id);
-      await setDoc(docRef, docData);
+      await setDoc(docRef, stripUndefined(docData) as Record<string, unknown>);
     } catch (error) {
       handleFirestoreError(error, OperationType.CREATE, docPath);
     }
@@ -246,7 +273,7 @@ export const firebaseService = {
     const docPath = `${collectionName}/${docData.id}`;
     try {
       const docRef = doc(db, collectionName, docData.id);
-      await setDoc(docRef, docData, { merge: true });
+      await setDoc(docRef, stripUndefined(docData) as Record<string, unknown>, { merge: true });
     } catch (error) {
       handleFirestoreError(error, OperationType.WRITE, docPath);
     }
@@ -257,7 +284,7 @@ export const firebaseService = {
     const docPath = `${collectionName}/${docId}`;
     try {
       const docRef = doc(db, collectionName, docId);
-      await updateDoc(docRef, updates);
+      await updateDoc(docRef, stripUndefined(updates) as Record<string, unknown>);
     } catch (error) {
       handleFirestoreError(error, OperationType.UPDATE, docPath);
     }

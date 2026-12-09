@@ -30,7 +30,9 @@ import {
   Navigation,
   Loader2,
   ShieldCheck,
-  ExternalLink
+  ExternalLink,
+  Edit2,
+  Save
 } from 'lucide-react';
 import { db, getLocalDateString, UserSession } from '../../services/db';
 import {
@@ -86,11 +88,12 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
     return db.subscribe(() => setRefreshKey(k => k + 1));
   }, []);
 
-  const employee = db.getEmployees().find(e => 
+  const matchedEmployee = db.getEmployees().find(e => 
     e.user_id === session.user.id || 
     e.email.toLowerCase() === session.user.email.toLowerCase() ||
     e.employee_id === session.employeeDetails?.employee_id
-  ) || session.employeeDetails || db.getEmployees()[0];
+  );
+  const employee = matchedEmployee || session.employeeDetails || db.getEmployees()[0];
 
   const attendanceList = db.getAttendance().filter(a => a.employee_id === employee.employee_id);
   const payslips = db.getPayslipsByEmployee(employee.employee_id);
@@ -101,6 +104,97 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
   const shifts = db.getShifts();
   const announcements = db.getAnnouncements();
   const salaryStructure = db.getSalaryStructures().find(s => s.id === employee.salary_structure_id) || db.getSalaryStructures()[0];
+
+  // Track seen company notices so the badge clears once the employee checks them
+  const seenNoticesStorageKey = `fstp_v3_emp_seen_notices_${employee.employee_id}`;
+  const [seenNoticeIds, setSeenNoticeIds] = useState<string[]>(() => {
+    try {
+      const raw = localStorage.getItem(seenNoticesStorageKey);
+      return raw ? JSON.parse(raw) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(seenNoticesStorageKey);
+      setSeenNoticeIds(raw ? JSON.parse(raw) : []);
+    } catch {
+      setSeenNoticeIds([]);
+    }
+  }, [seenNoticesStorageKey]);
+
+  useEffect(() => {
+    if (activeTab !== 'announcements' || announcements.length === 0) return;
+    const allIds = announcements.map(a => a.id);
+    const hasUnseen = allIds.some(id => !seenNoticeIds.includes(id));
+    if (!hasUnseen) return;
+    const merged = Array.from(new Set([...seenNoticeIds, ...allIds]));
+    setSeenNoticeIds(merged);
+    try {
+      localStorage.setItem(seenNoticesStorageKey, JSON.stringify(merged));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }, [activeTab, announcements, seenNoticeIds, seenNoticesStorageKey]);
+
+  const unreadAnnouncementsCount = announcements.filter(a => !seenNoticeIds.includes(a.id)).length;
+
+  // Profile self-service edit state
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [profileForm, setProfileForm] = useState({
+    phone: employee.phone || '',
+    blood_group: employee.blood_group || '',
+    marital_status: employee.marital_status || 'Single',
+    emergency_contact_name: employee.emergency_contact_name || '',
+    emergency_contact_phone: employee.emergency_contact_phone || '',
+    current_address: employee.current_address || '',
+    permanent_address: employee.permanent_address || ''
+  });
+
+  useEffect(() => {
+    if (!isEditingProfile) {
+      setProfileForm({
+        phone: employee.phone || '',
+        blood_group: employee.blood_group || '',
+        marital_status: employee.marital_status || 'Single',
+        emergency_contact_name: employee.emergency_contact_name || '',
+        emergency_contact_phone: employee.emergency_contact_phone || '',
+        current_address: employee.current_address || '',
+        permanent_address: employee.permanent_address || ''
+      });
+    }
+  }, [
+    isEditingProfile,
+    employee.id,
+    employee.phone,
+    employee.blood_group,
+    employee.marital_status,
+    employee.emergency_contact_name,
+    employee.emergency_contact_phone,
+    employee.current_address,
+    employee.permanent_address
+  ]);
+
+  const handleSaveProfile = (e: React.FormEvent) => {
+    e.preventDefault();
+    const updated = db.updateEmployee(employee.id, {
+      phone: profileForm.phone.trim(),
+      blood_group: profileForm.blood_group.trim(),
+      marital_status: profileForm.marital_status as EmployeeDetails['marital_status'],
+      emergency_contact_name: profileForm.emergency_contact_name.trim(),
+      emergency_contact_phone: profileForm.emergency_contact_phone.trim(),
+      current_address: profileForm.current_address.trim(),
+      permanent_address: profileForm.permanent_address.trim()
+    });
+    if (updated) {
+      setIsEditingProfile(false);
+      showToast('Profile details saved & synced to cloud successfully!');
+    } else {
+      showToast('Unable to save profile details. Please contact HR.');
+    }
+  };
 
   // Selected Payslip for Printing Modal
   const [selectedPayslip, setSelectedPayslip] = useState<PayslipRecord | null>(null);
@@ -253,7 +347,7 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
     { id: 'shift', label: '9. My Shift', icon: <Clock className="w-4 h-4" /> },
     { id: 'experience', label: '10. My Work Experience', icon: <Briefcase className="w-4 h-4" /> },
     { id: 'documents', label: '11. My Documents', icon: <FileCheck className="w-4 h-4" /> },
-    { id: 'announcements', label: '12. Company Notices', icon: <Bell className="w-4 h-4" />, badge: announcements.length },
+    { id: 'announcements', label: '12. Company Notices', icon: <Bell className="w-4 h-4" />, badge: unreadAnnouncementsCount > 0 ? unreadAnnouncementsCount : undefined },
     { id: 'support', label: '13. Help & Support', icon: <LifeBuoy className="w-4 h-4" /> }
   ];
 
@@ -268,11 +362,11 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
   };
 
   // Check if candidate is a registered applicant still pending enrolment
-  const matchingApp = (session.isPendingApplicant || !session.employeeDetails)
+  const matchingApp = (!matchedEmployee && (session.isPendingApplicant || !session.employeeDetails))
     ? (session.applicationDetails ? db.getJobApplicationById(session.applicationDetails.id) || session.applicationDetails : db.getJobApplications().find(a => a.email.toLowerCase() === session.user.email.toLowerCase()))
     : null;
 
-  if (matchingApp && matchingApp.status !== 'Joined' && (!session.employeeDetails || session.isPendingApplicant)) {
+  if (!matchedEmployee && matchingApp && matchingApp.status !== 'Joined' && (!session.employeeDetails || session.isPendingApplicant)) {
     const steps: { key: string; label: string; desc: string }[] = [
       { key: 'Submitted', label: '1. Submitted', desc: 'Application received & logged' },
       { key: 'Under Review', label: '2. Under Review', desc: 'Credentials & technical verification' },
@@ -823,50 +917,175 @@ export const EmployeeDashboard: React.FC<EmployeeDashboardProps> = ({
           {/* TAB 2: MY PROFILE */}
           {activeTab === 'profile' && (
             <div className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 p-6 sm:p-8 shadow-sm space-y-6 max-w-4xl">
-              <div>
-                <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
-                  Employee Profile & Official Dossier
-                </h2>
-                <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
-                  Detailed personal, family, educational, and service records maintained by Flash Solar HRMS.
-                </p>
-              </div>
-
-              {/* Personal & Contact Grid */}
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-neutral-100 dark:border-slate-800 text-xs sm:text-sm">
-                
-                <div className="space-y-3">
-                  <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500">
-                    Personal Information
-                  </h4>
-                  <div className="space-y-1.5 text-neutral-700 dark:text-slate-300">
-                    <div>Full Name: <strong className="text-neutral-900 dark:text-slate-100">{employee.full_name}</strong></div>
-                    <div>Father's Name: <strong className="text-neutral-900 dark:text-slate-100">{employee.father_name}</strong></div>
-                    <div>Date of Birth: <strong className="text-neutral-900 dark:text-slate-100">{employee.dob}</strong></div>
-                    <div>Gender: <strong className="text-neutral-900 dark:text-slate-100">{employee.gender}</strong></div>
-                    <div>Blood Group: <strong className="text-neutral-900 dark:text-slate-100">{employee.blood_group || 'B+'}</strong></div>
-                    <div>Marital Status: <strong className="text-neutral-900 dark:text-slate-100">{employee.marital_status}</strong></div>
-                  </div>
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-2xl font-bold font-outfit text-[#20252B] dark:text-slate-50">
+                    Employee Profile & Official Dossier
+                  </h2>
+                  <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                    Detailed personal, family, educational, and service records maintained by Flash Solar HRMS.
+                  </p>
                 </div>
 
-                <div className="space-y-3">
-                  <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500">
-                    Contact & Emergency Contact
-                  </h4>
-                  <div className="space-y-1.5 text-neutral-700 dark:text-slate-300">
-                    <div>Official Email: <strong className="text-neutral-900 dark:text-slate-100">{employee.email}</strong></div>
-                    <div>Mobile Phone: <strong className="text-neutral-900 dark:text-slate-100">{employee.phone}</strong></div>
-                    <div>Emergency Contact: <strong className="text-neutral-900 dark:text-slate-100">{employee.emergency_contact_name} ({employee.emergency_contact_phone})</strong></div>
-                    <div className="pt-1 text-xs">
-                      <strong className="text-neutral-900 dark:text-slate-100">Current Address:</strong> {employee.current_address}
+                {!isEditingProfile ? (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingProfile(true)}
+                    className="inline-flex items-center gap-2 px-4 py-2 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-xs transition-colors cursor-pointer self-start sm:self-auto"
+                  >
+                    <Edit2 className="w-3.5 h-3.5" />
+                    <span>Edit My Details</span>
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => setIsEditingProfile(false)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 text-xs font-semibold text-neutral-600 dark:text-slate-300 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer self-start sm:self-auto"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                    <span>Cancel</span>
+                  </button>
+                )}
+              </div>
+
+              {/* Personal & Contact Grid (View or Edit Mode) */}
+              {isEditingProfile ? (
+                <form onSubmit={handleSaveProfile} className="space-y-4 pt-4 border-t border-neutral-100 dark:border-slate-800 text-xs">
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                    <div>
+                      <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Mobile Phone *</label>
+                      <input
+                        type="text"
+                        required
+                        value={profileForm.phone}
+                        onChange={(e) => setProfileForm(prev => ({ ...prev, phone: e.target.value }))}
+                        className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                        placeholder="+91 98765 43210"
+                      />
                     </div>
-                    <div className="text-xs">
-                      <strong className="text-neutral-900 dark:text-slate-100">Permanent Address:</strong> {employee.permanent_address}
+                    <div>
+                      <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Blood Group</label>
+                      <input
+                        type="text"
+                        value={profileForm.blood_group}
+                        onChange={(e) => setProfileForm(prev => ({ ...prev, blood_group: e.target.value }))}
+                        className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                        placeholder="e.g. O+, B+"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Marital Status</label>
+                      <select
+                        value={profileForm.marital_status}
+                        onChange={(e) => setProfileForm(prev => ({ ...prev, marital_status: e.target.value as EmployeeDetails['marital_status'] }))}
+                        className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                      >
+                        <option value="Single">Single</option>
+                        <option value="Married">Married</option>
+                        <option value="Divorced">Divorced</option>
+                      </select>
                     </div>
                   </div>
-                </div>
 
-              </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Emergency Contact Name</label>
+                      <input
+                        type="text"
+                        value={profileForm.emergency_contact_name}
+                        onChange={(e) => setProfileForm(prev => ({ ...prev, emergency_contact_name: e.target.value }))}
+                        className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                        placeholder="Relative name & relation"
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Emergency Contact Phone</label>
+                      <input
+                        type="text"
+                        value={profileForm.emergency_contact_phone}
+                        onChange={(e) => setProfileForm(prev => ({ ...prev, emergency_contact_phone: e.target.value }))}
+                        className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                        placeholder="+91 98111 22233"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                      <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Current Residential Address</label>
+                      <textarea
+                        rows={2}
+                        value={profileForm.current_address}
+                        onChange={(e) => setProfileForm(prev => ({ ...prev, current_address: e.target.value }))}
+                        className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                        placeholder="Local residential address..."
+                      />
+                    </div>
+                    <div>
+                      <label className="block font-semibold text-neutral-700 dark:text-slate-300 mb-1">Permanent Hometown Address</label>
+                      <textarea
+                        rows={2}
+                        value={profileForm.permanent_address}
+                        onChange={(e) => setProfileForm(prev => ({ ...prev, permanent_address: e.target.value }))}
+                        className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:ring-2 focus:ring-[#E9A923] outline-none"
+                        placeholder="Permanent hometown address..."
+                      />
+                    </div>
+                  </div>
+
+                  <div className="flex items-center justify-end gap-2 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setIsEditingProfile(false)}
+                      className="px-4 py-2 text-xs font-semibold text-neutral-600 dark:text-slate-300 bg-neutral-100 dark:bg-slate-800 hover:bg-neutral-200 dark:hover:bg-slate-700 rounded-lg transition-colors cursor-pointer"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="submit"
+                      className="inline-flex items-center gap-1.5 px-5 py-2 text-xs font-bold text-[#20252B] bg-[#E9A923] hover:bg-[#F6C65B] rounded-lg shadow-sm transition-colors cursor-pointer"
+                    >
+                      <Save className="w-3.5 h-3.5" />
+                      <span>Save My Details</span>
+                    </button>
+                  </div>
+                </form>
+              ) : (
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6 pt-4 border-t border-neutral-100 dark:border-slate-800 text-xs sm:text-sm">
+                  
+                  <div className="space-y-3">
+                    <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500">
+                      Personal Information
+                    </h4>
+                    <div className="space-y-1.5 text-neutral-700 dark:text-slate-300">
+                      <div>Full Name: <strong className="text-neutral-900 dark:text-slate-100">{employee.full_name}</strong></div>
+                      <div>Father's Name: <strong className="text-neutral-900 dark:text-slate-100">{employee.father_name || '—'}</strong></div>
+                      <div>Date of Birth: <strong className="text-neutral-900 dark:text-slate-100">{employee.dob || '—'}</strong></div>
+                      <div>Gender: <strong className="text-neutral-900 dark:text-slate-100">{employee.gender}</strong></div>
+                      <div>Blood Group: <strong className="text-neutral-900 dark:text-slate-100">{employee.blood_group || 'Not Set'}</strong></div>
+                      <div>Marital Status: <strong className="text-neutral-900 dark:text-slate-100">{employee.marital_status}</strong></div>
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    <h4 className="font-outfit font-bold text-xs uppercase tracking-wider text-neutral-400 dark:text-slate-500">
+                      Contact & Emergency Contact
+                    </h4>
+                    <div className="space-y-1.5 text-neutral-700 dark:text-slate-300">
+                      <div>Official Email: <strong className="text-neutral-900 dark:text-slate-100">{employee.email}</strong></div>
+                      <div>Mobile Phone: <strong className="text-neutral-900 dark:text-slate-100">{employee.phone || '—'}</strong></div>
+                      <div>Emergency Contact: <strong className="text-neutral-900 dark:text-slate-100">{employee.emergency_contact_name || '—'} {employee.emergency_contact_phone ? `(${employee.emergency_contact_phone})` : ''}</strong></div>
+                      <div className="pt-1 text-xs">
+                        <strong className="text-neutral-900 dark:text-slate-100">Current Address:</strong> {employee.current_address || '—'}
+                      </div>
+                      <div className="text-xs">
+                        <strong className="text-neutral-900 dark:text-slate-100">Permanent Address:</strong> {employee.permanent_address || '—'}
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              )}
 
               {/* Family Details */}
               <div className="pt-6 border-t border-neutral-100 dark:border-slate-800">
