@@ -196,14 +196,14 @@ export const firebaseService = {
   }> {
     const boundedSize = Math.max(1, Math.min(100, Math.round(pageSize)));
     const fetchLimit = boundedSize + 1;
-    const constraints = [
-      orderBy('submitted_at', 'desc'),
-      orderBy(documentId(), 'desc'),
-      ...(cursorDoc ? [startAfter(cursorDoc)] : []),
-      limit(fetchLimit)
-    ];
 
-    try {
+    const runQuery = async (withDocIdTieBreaker: boolean) => {
+      const constraints = [
+        orderBy('submitted_at', 'desc'),
+        ...(withDocIdTieBreaker ? [orderBy(documentId(), 'desc')] : []),
+        ...(cursorDoc ? [startAfter(cursorDoc)] : []),
+        limit(fetchLimit)
+      ];
       const q = query(collection(db, 'leadRecords'), ...constraints);
       const snap = await getDocs(q);
       const docs = snap.docs;
@@ -218,7 +218,24 @@ export const firebaseService = {
         hasMore,
         readsCount: Math.max(1, docs.length)
       };
+    };
+
+    try {
+      return await runQuery(true);
     } catch (error) {
+      const msg = error instanceof Error ? error.message : String(error || '');
+      const code = typeof error === 'object' && error !== null && 'code' in error
+        ? String((error as { code?: unknown }).code || '')
+        : '';
+      // If composite index (submitted_at DESC, __name__ DESC) is not yet built, fall back to built-in single-field index
+      if (code === 'failed-precondition' || msg.toLowerCase().includes('index')) {
+        try {
+          return await runQuery(false);
+        } catch (fallbackErr) {
+          handleFirestoreError(fallbackErr, OperationType.LIST, 'leadRecords');
+          return { items: [], lastDoc: null, hasMore: false, readsCount: 0 };
+        }
+      }
       handleFirestoreError(error, OperationType.LIST, 'leadRecords');
       return { items: [], lastDoc: null, hasMore: false, readsCount: 0 };
     }

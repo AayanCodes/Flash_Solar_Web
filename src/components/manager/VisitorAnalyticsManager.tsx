@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Users,
   Eye,
@@ -282,11 +282,39 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
     return db.subscribe(() => setRefreshTick(t => t + 1));
   }, []);
 
+  const autoSyncedAdminRef = useRef<string | null>(null);
+
   useEffect(() => {
     return onAuthStateChanged(auth, (fbUser) => {
       setFirebaseAdminEmail(fbUser?.email || null);
     });
   }, []);
+
+  // One-time automatic cloud lead sync whenever a verified Firebase Admin session is active
+  useEffect(() => {
+    if (!firebaseAdminEmail) {
+      autoSyncedAdminRef.current = null;
+      return;
+    }
+    if (autoSyncedAdminRef.current === firebaseAdminEmail) return;
+    autoSyncedAdminRef.current = firebaseAdminEmail;
+    void (async () => {
+      setCloudSyncing(true);
+      const res = await db.fetchLeadsFromCloud(50, null);
+      setCloudSyncing(false);
+      if (res.success) {
+        setCloudCursor(res.lastDoc);
+        setCloudHasMore(res.hasMore);
+        setCloudSyncError(null);
+      } else if (res.error) {
+        setCloudSyncError(
+          res.error.includes('permission') || res.error.includes('PERMISSION_DENIED')
+            ? 'Firestore cloud read requires an authorized admin Google account.'
+            : res.error
+        );
+      }
+    })();
+  }, [firebaseAdminEmail]);
 
   useEffect(() => {
     if (initialLeadId) {
@@ -595,7 +623,7 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
     if (!res.success) {
       setCloudSyncError(
         res.error?.includes('permission') || res.error?.includes('PERMISSION_DENIED')
-          ? 'Firestore cloud read requires verified Firebase Admin sign-in. Click "Connect Google Admin Auth" in the Resend & Quota tab to sync cloud leads.'
+          ? 'Firestore cloud read requires verified Firebase Admin sign-in. Click "Connect Google Auth" above to load all leads from Cloud Firestore.'
           : res.error || 'Could not sync leads from Firestore.'
       );
       return;
@@ -931,11 +959,23 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
           Flash Solar Lead Management &amp; Analytics System
         </h2>
         <div className="flex flex-wrap items-center gap-2 shrink-0">
+          {!firebaseAdminEmail && (
+            <button
+              type="button"
+              disabled={authActionLoading}
+              onClick={() => void handleConnectGoogleAdmin()}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] text-xs font-bold transition-colors disabled:opacity-60 cursor-pointer"
+            >
+              <ShieldCheck className="w-3.5 h-3.5" />
+              <span>{authActionLoading ? 'Connecting...' : 'Connect Google Auth'}</span>
+            </button>
+          )}
+
           <button
             type="button"
             disabled={cloudSyncing}
             onClick={() => void handleSyncFromFirestore(false)}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-semibold transition-colors disabled:opacity-60 cursor-pointer"
           >
             <RefreshCw className={`w-3.5 h-3.5 ${cloudSyncing ? 'animate-spin' : ''}`} />
             <span>{cloudSyncing ? 'Syncing...' : 'Sync Firestore'}</span>
