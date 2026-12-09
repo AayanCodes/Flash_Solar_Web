@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { X, Shield, ArrowRight, AlertTriangle, Eye, EyeOff, KeyRound, CheckCircle2, ShieldCheck, Lock } from 'lucide-react';
 import { GoogleAuthProvider, signInWithPopup, signOut } from 'firebase/auth';
-import { auth } from '../../firebase/config';
+import { auth, formatFirebaseAuthError } from '../../firebase/config';
 import { db } from '../../services/db';
 import { requestServerAdminSession } from '../../services/analytics';
 
@@ -140,8 +140,7 @@ export const ManagerLoginForm: React.FC<ManagerLoginFormProps> = ({
       onClose();
     } catch (err) {
       setLoading(false);
-      const msg = err instanceof Error ? err.message : 'Google sign-in was cancelled or failed.';
-      setError(msg.includes('popup-closed') ? 'Google sign-in popup was closed before completion.' : msg);
+      setError(formatFirebaseAuthError(err));
     }
   };
 

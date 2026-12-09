@@ -6,13 +6,16 @@ import firebaseConfigJson from '../../firebase-applet-config.json';
 
 const viteEnv = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
 
+const rawAuthDomain = (viteEnv.VITE_FIREBASE_AUTH_DOMAIN || firebaseConfigJson.authDomain || '').trim();
+const normalizedAuthDomain = rawAuthDomain.replace(/^https?:\/\//i, '').replace(/\/+$/, '');
+
 export const firebaseConfig = {
-  apiKey: viteEnv.VITE_FIREBASE_API_KEY || firebaseConfigJson.apiKey,
-  authDomain: viteEnv.VITE_FIREBASE_AUTH_DOMAIN || firebaseConfigJson.authDomain,
-  projectId: viteEnv.VITE_FIREBASE_PROJECT_ID || firebaseConfigJson.projectId,
-  storageBucket: viteEnv.VITE_FIREBASE_STORAGE_BUCKET || firebaseConfigJson.storageBucket,
-  messagingSenderId: viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || firebaseConfigJson.messagingSenderId,
-  appId: viteEnv.VITE_FIREBASE_APP_ID || firebaseConfigJson.appId
+  apiKey: (viteEnv.VITE_FIREBASE_API_KEY || firebaseConfigJson.apiKey || '').trim(),
+  authDomain: normalizedAuthDomain,
+  projectId: (viteEnv.VITE_FIREBASE_PROJECT_ID || firebaseConfigJson.projectId || '').trim(),
+  storageBucket: (viteEnv.VITE_FIREBASE_STORAGE_BUCKET || firebaseConfigJson.storageBucket || '').trim(),
+  messagingSenderId: (viteEnv.VITE_FIREBASE_MESSAGING_SENDER_ID || firebaseConfigJson.messagingSenderId || '').trim(),
+  appId: (viteEnv.VITE_FIREBASE_APP_ID || firebaseConfigJson.appId || '').trim()
 };
 
 const app = !getApps().length ? initializeApp(firebaseConfig) : getApp();
@@ -76,6 +79,31 @@ export function getFirebaseStatus() {
     projectId: firebaseConfig.projectId,
     statusMessage: `Connected to Cloud Firestore & Firebase Auth (${firebaseConfig.projectId})`
   };
+}
+
+export function formatFirebaseAuthError(err: unknown): string {
+  const code = typeof err === 'object' && err !== null && 'code' in err
+    ? String((err as { code?: unknown }).code || '')
+    : '';
+  const msg = err instanceof Error ? err.message : String(err || '');
+
+  if (code === 'auth/unauthorized-domain' || msg.includes('auth/unauthorized-domain')) {
+    const host = typeof window !== 'undefined' && window.location?.hostname
+      ? window.location.hostname
+      : 'this website domain';
+    const project = firebaseConfig.projectId || 'your Firebase project';
+    return `Domain "${host}" is not authorized for Firebase Google Sign-In. Add "${host}" in Firebase Console (${project}) → Authentication → Settings → Authorized domains, or sign in with your Manager Email & Password above.`;
+  }
+  if (code === 'auth/popup-closed-by-user' || msg.includes('popup-closed')) {
+    return 'Google sign-in popup was closed before completion.';
+  }
+  if (code === 'auth/popup-blocked' || msg.includes('popup-blocked')) {
+    return 'Google sign-in popup was blocked by your browser. Please allow popups for this site and try again.';
+  }
+  if (code === 'auth/cancelled-popup-request') {
+    return 'A Google sign-in popup is already open. Please complete or close it first.';
+  }
+  return msg || 'Google sign-in was cancelled or failed.';
 }
 
 export async function testFirebaseConnection() {

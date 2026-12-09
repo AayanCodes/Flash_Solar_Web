@@ -32,7 +32,7 @@ import {
   RotateCcw
 } from 'lucide-react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
-import { auth } from '../../firebase/config';
+import { auth, formatFirebaseAuthError } from '../../firebase/config';
 import { db } from '../../services/db';
 import {
   getAdminRequestHeaders,
@@ -630,8 +630,7 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
       await fetchResendAndQuotaStatus();
       await handleSyncFromFirestore(false);
     } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Google authentication failed.';
-      setCloudSyncError(msg);
+      setCloudSyncError(formatFirebaseAuthError(err));
     } finally {
       setAuthActionLoading(false);
     }
