@@ -10,26 +10,14 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // REUSABLE HARDENED PRIMITIVES
+    // CORE REUSABLE PRIMITIVES (MINIMAL TOP-LEVEL SCOPE)
     // =========================================================================
     function isValidId(id) {
       return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
     }
 
-    function incoming() {
-      return request.resource.data;
-    }
-
-    function existing() {
-      return resource.data;
-    }
-
-    function isSignedIn() {
-      return request.auth != null;
-    }
-
     function isAdmin() {
-      return isSignedIn()
+      return request.auth != null
         && request.auth.token.email_verified == true
         && (
           request.auth.token.email in [
@@ -50,161 +38,8 @@ service cloud.firestore {
       return val is string && val.size() >= minLen && val.size() <= maxLen;
     }
 
-    function isValidDateStr(val) {
-      return val is string && val.size() == 10 && val.matches('^\\d{4}-\\d{2}-\\d{2}$');
-    }
-
-    function isValidGpsPoint(lat, lng, acc) {
-      return lat is number && lat >= -90.0 && lat <= 90.0
-        && lng is number && lng >= -180.0 && lng <= 180.0
-        && acc is number && acc > 0 && acc <= 50000;
-    }
-
     function isBoundedQuery(maxLimit) {
       return request.query.limit != null && request.query.limit <= maxLimit;
-    }
-
-    // =========================================================================
-    // ATTENDANCE VALIDATION BLUEPRINTS (ANTI-UPDATE-GAP & GPS IMMUTABILITY)
-    // =========================================================================
-    function isValidAttendanceCreate(attendanceId) {
-      let d = incoming();
-      return isValidId(attendanceId)
-        && d.keys().hasAll([
-          'id',
-          'employee_id',
-          'employee_name',
-          'department',
-          'date',
-          'attendance_date',
-          'check_in',
-          'punch_in_time',
-          'punch_in_latitude',
-          'punch_in_longitude',
-          'punch_in_accuracy',
-          'punch_in_location_timestamp',
-          'attendance_status',
-          'location_verification_status',
-          'last_event_type',
-          'work_hours',
-          'overtime_hours',
-          'status',
-          'site_location',
-          'is_corrected',
-          'created_at',
-          'updated_at'
-        ])
-        && d.keys().hasOnly([
-          'id',
-          'employee_id',
-          'employee_name',
-          'department',
-          'date',
-          'attendance_date',
-          'check_in',
-          'punch_in_time',
-          'punch_in_latitude',
-          'punch_in_longitude',
-          'punch_in_accuracy',
-          'punch_in_location_timestamp',
-          'attendance_status',
-          'location_verification_status',
-          'last_event_type',
-          'work_hours',
-          'overtime_hours',
-          'status',
-          'site_location',
-          'is_corrected',
-          'marked_by',
-          'created_at',
-          'updated_at'
-        ])
-        && d.id == attendanceId
-        && isBoundedString(d.employee_id, 3, 32)
-        && d.employee_id.matches('^[A-Z0-9\\-]+$')
-        && isValidDateStr(d.attendance_date)
-        && d.date == d.attendance_date
-        && attendanceId == ('att_' + d.employee_id + '_' + d.attendance_date)
-        && isBoundedString(d.employee_name, 1, 120)
-        && isBoundedString(d.department, 1, 120)
-        && isBoundedString(d.check_in, 1, 32)
-        && isBoundedString(d.site_location, 1, 160)
-        && d.attendance_status == 'ACTIVE'
-        && d.last_event_type == 'PUNCH_IN'
-        && d.status in ['Present', 'Late Arrival', 'Early Departure', 'Half Day', 'Absent', 'Weekly Off', 'On Site Duty', 'Overtime']
-        && d.location_verification_status in ['Verified GPS', 'High Accuracy GPS', 'Low Accuracy GPS']
-        && isValidGpsPoint(d.punch_in_latitude, d.punch_in_longitude, d.punch_in_accuracy)
-        && isBoundedString(d.punch_in_location_timestamp, 10, 64)
-        && d.work_hours is number && d.work_hours == 0
-        && d.overtime_hours is number && d.overtime_hours == 0
-        && d.is_corrected == false
-        && (!('marked_by' in d) || isBoundedString(d.marked_by, 1, 120))
-        && !('punch_out_time' in d)
-        && !('punch_out_latitude' in d)
-        && !('punch_out_longitude' in d)
-        && !('punch_out_accuracy' in d)
-        && !('punch_out_location_timestamp' in d)
-        && d.punch_in_time == request.time
-        && d.created_at == request.time
-        && d.updated_at == request.time;
-    }
-
-    function isValidAttendancePunchOut(attendanceId) {
-      let d = incoming();
-      let e = existing();
-      return isValidId(attendanceId)
-        && e.attendance_status == 'ACTIVE'
-        && d.attendance_status == 'COMPLETED'
-        && d.last_event_type == 'PUNCH_OUT'
-        && d.diff(e).affectedKeys().hasOnly([
-          'check_out',
-          'punch_out_time',
-          'punch_out_latitude',
-          'punch_out_longitude',
-          'punch_out_accuracy',
-          'punch_out_location_timestamp',
-          'attendance_status',
-          'last_event_type',
-          'work_hours',
-          'overtime_hours',
-          'location_verification_status',
-          'updated_at'
-        ])
-        && d.id == e.id
-        && d.employee_id == e.employee_id
-        && d.attendance_date == e.attendance_date
-        && d.date == e.date
-        && d.punch_in_time == e.punch_in_time
-        && d.punch_in_latitude == e.punch_in_latitude
-        && d.punch_in_longitude == e.punch_in_longitude
-        && d.punch_in_accuracy == e.punch_in_accuracy
-        && d.punch_in_location_timestamp == e.punch_in_location_timestamp
-        && d.created_at == e.created_at
-        && isBoundedString(d.check_out, 1, 32)
-        && isValidGpsPoint(d.punch_out_latitude, d.punch_out_longitude, d.punch_out_accuracy)
-        && isBoundedString(d.punch_out_location_timestamp, 10, 64)
-        && d.location_verification_status in ['Verified GPS', 'High Accuracy GPS', 'Low Accuracy GPS']
-        && d.work_hours is number && d.work_hours >= 0 && d.work_hours <= 24
-        && d.overtime_hours is number && d.overtime_hours >= 0 && d.overtime_hours <= 16
-        && d.punch_out_time == request.time
-        && d.updated_at == request.time;
-    }
-
-    function isValidManagerAttendanceCorrection(attendanceId) {
-      let d = incoming();
-      let e = existing();
-      return isValidId(attendanceId)
-        && isAdmin()
-        && d.employee_id == e.employee_id
-        && d.date == e.date
-        && (!('punch_in_latitude' in e) || d.punch_in_latitude == e.punch_in_latitude)
-        && (!('punch_in_longitude' in e) || d.punch_in_longitude == e.punch_in_longitude)
-        && (!('punch_out_latitude' in e) || d.punch_out_latitude == e.punch_out_latitude)
-        && (!('punch_out_longitude' in e) || d.punch_out_longitude == e.punch_out_longitude)
-        && d.diff(e).affectedKeys().hasOnly(['check_in', 'check_out', 'work_hours', 'overtime_hours', 'status', 'is_corrected', 'correction_reason', 'updated_at'])
-        && d.is_corrected == true
-        && isBoundedString(d.correction_reason, 1, 500)
-        && d.updated_at == request.time;
     }
 
     // =========================================================================
@@ -219,11 +54,82 @@ service cloud.firestore {
     // COLLECTION: attendance (GPS Punch In / Punch Out)
     // =========================================================================
     match /attendance/{attendanceId} {
-      allow get: if isValidId(attendanceId) && (resource == null || existing().employee_id is string);
+      function isValidGps(lat, lng, acc) {
+        return lat is number && lat >= -90.0 && lat <= 90.0
+          && lng is number && lng >= -180.0 && lng <= 180.0
+          && acc is number && acc > 0 && acc <= 50000;
+      }
+
+      allow get: if isValidId(attendanceId) && (resource == null || resource.data.employee_id is string);
       allow list: if isBoundedQuery(500);
-      allow create: if isValidAttendanceCreate(attendanceId);
-      allow update: if isValidAttendancePunchOut(attendanceId)
-        || isValidManagerAttendanceCorrection(attendanceId);
+      allow create: if isValidId(attendanceId)
+        && request.resource.data.keys().hasAll([
+          'id', 'employee_id', 'employee_name', 'department', 'date', 'attendance_date',
+          'check_in', 'punch_in_time', 'punch_in_latitude', 'punch_in_longitude',
+          'punch_in_accuracy', 'punch_in_location_timestamp', 'attendance_status',
+          'location_verification_status', 'last_event_type', 'work_hours', 'overtime_hours',
+          'status', 'site_location', 'is_corrected', 'created_at', 'updated_at'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'id', 'employee_id', 'employee_name', 'department', 'date', 'attendance_date',
+          'check_in', 'punch_in_time', 'punch_in_latitude', 'punch_in_longitude',
+          'punch_in_accuracy', 'punch_in_location_timestamp', 'attendance_status',
+          'location_verification_status', 'last_event_type', 'work_hours', 'overtime_hours',
+          'status', 'site_location', 'is_corrected', 'marked_by', 'created_at', 'updated_at'
+        ])
+        && request.resource.data.id == attendanceId
+        && isBoundedString(request.resource.data.employee_id, 3, 32)
+        && request.resource.data.employee_id.matches('^[A-Z0-9\\-]+$')
+        && request.resource.data.attendance_date is string
+        && request.resource.data.attendance_date.size() == 10
+        && request.resource.data.attendance_date.matches('^\\d{4}-\\d{2}-\\d{2}$')
+        && request.resource.data.date == request.resource.data.attendance_date
+        && attendanceId == ('att_' + request.resource.data.employee_id + '_' + request.resource.data.attendance_date)
+        && isBoundedString(request.resource.data.employee_name, 1, 120)
+        && isBoundedString(request.resource.data.department, 1, 120)
+        && isBoundedString(request.resource.data.check_in, 1, 32)
+        && isBoundedString(request.resource.data.site_location, 1, 160)
+        && request.resource.data.attendance_status == 'ACTIVE'
+        && request.resource.data.last_event_type == 'PUNCH_IN'
+        && request.resource.data.status in ['Present', 'Late Arrival', 'Early Departure', 'Half Day', 'Absent', 'Weekly Off', 'On Site Duty', 'Overtime']
+        && request.resource.data.location_verification_status in ['Verified GPS', 'High Accuracy GPS', 'Low Accuracy GPS']
+        && isValidGps(request.resource.data.punch_in_latitude, request.resource.data.punch_in_longitude, request.resource.data.punch_in_accuracy)
+        && isBoundedString(request.resource.data.punch_in_location_timestamp, 10, 64)
+        && request.resource.data.work_hours is number && request.resource.data.work_hours == 0
+        && request.resource.data.overtime_hours is number && request.resource.data.overtime_hours == 0
+        && request.resource.data.is_corrected == false
+        && (!('marked_by' in request.resource.data) || isBoundedString(request.resource.data.marked_by, 1, 120))
+        && request.resource.data.punch_in_time == request.time
+        && request.resource.data.created_at == request.time
+        && request.resource.data.updated_at == request.time;
+      allow update: if isValidId(attendanceId) && (
+        (
+          resource.data.attendance_status == 'ACTIVE'
+          && request.resource.data.attendance_status == 'COMPLETED'
+          && request.resource.data.last_event_type == 'PUNCH_OUT'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'check_out', 'punch_out_time', 'punch_out_latitude', 'punch_out_longitude',
+            'punch_out_accuracy', 'punch_out_location_timestamp', 'attendance_status',
+            'last_event_type', 'work_hours', 'overtime_hours', 'location_verification_status', 'updated_at'
+          ])
+          && isBoundedString(request.resource.data.check_out, 1, 32)
+          && isValidGps(request.resource.data.punch_out_latitude, request.resource.data.punch_out_longitude, request.resource.data.punch_out_accuracy)
+          && isBoundedString(request.resource.data.punch_out_location_timestamp, 10, 64)
+          && request.resource.data.location_verification_status in ['Verified GPS', 'High Accuracy GPS', 'Low Accuracy GPS']
+          && request.resource.data.work_hours is number && request.resource.data.work_hours >= 0 && request.resource.data.work_hours <= 24
+          && request.resource.data.overtime_hours is number && request.resource.data.overtime_hours >= 0 && request.resource.data.overtime_hours <= 16
+          && request.resource.data.punch_out_time == request.time
+          && request.resource.data.updated_at == request.time
+        ) || (
+          isAdmin()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'check_in', 'check_out', 'work_hours', 'overtime_hours', 'status', 'is_corrected', 'correction_reason', 'updated_at'
+          ])
+          && request.resource.data.is_corrected == true
+          && isBoundedString(request.resource.data.correction_reason, 1, 500)
+          && request.resource.data.updated_at == request.time
+        )
+      );
       allow delete: if false;
     }
 
@@ -231,7 +137,7 @@ service cloud.firestore {
     // COLLECTION: admins
     // =========================================================================
     match /admins/{adminId} {
-      allow get: if isSignedIn() && request.auth.uid == adminId;
+      allow get: if request.auth != null && request.auth.uid == adminId;
       allow list, write: if false;
     }
 
@@ -239,20 +145,20 @@ service cloud.firestore {
     // COLLECTION: users (PII protected)
     // =========================================================================
     match /users/{userId} {
-      allow get: if isSignedIn() && (request.auth.uid == userId || isAdmin()) && isValidId(userId);
+      allow get: if request.auth != null && (request.auth.uid == userId || isAdmin()) && isValidId(userId);
       allow list: if isAdmin() && isBoundedQuery(500);
-      allow create: if isSignedIn()
+      allow create: if request.auth != null
         && request.auth.uid == userId
         && isValidId(userId)
-        && incoming().keys().hasAll(['id', 'email', 'full_name', 'role'])
-        && incoming().id == request.auth.uid
-        && incoming().role == 'employee'
-        && isBoundedString(incoming().email, 3, 254)
-        && isBoundedString(incoming().full_name, 1, 120);
-      allow update: if isSignedIn()
+        && request.resource.data.keys().hasAll(['id', 'email', 'full_name', 'role'])
+        && request.resource.data.id == request.auth.uid
+        && request.resource.data.role == 'employee'
+        && isBoundedString(request.resource.data.email, 3, 254)
+        && isBoundedString(request.resource.data.full_name, 1, 120);
+      allow update: if request.auth != null
         && (request.auth.uid == userId || isAdmin())
         && isValidId(userId)
-        && (isAdmin() || !incoming().diff(existing()).affectedKeys().hasAny(['role', 'id', 'email']));
+        && (isAdmin() || !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'id', 'email']));
       allow delete: if false;
     }
 
@@ -260,19 +166,19 @@ service cloud.firestore {
     // COLLECTION: employees
     // =========================================================================
     match /employees/{employeeId} {
-      allow get: if isValidId(employeeId) && (resource == null || existing().employee_id is string);
+      allow get: if isValidId(employeeId) && (resource == null || resource.data.employee_id is string);
       allow list: if isBoundedQuery(500);
       allow create: if isValidId(employeeId)
-        && incoming().keys().hasAll(['id', 'employee_id', 'full_name', 'email', 'employment_status'])
-        && incoming().id == employeeId
-        && isBoundedString(incoming().employee_id, 3, 32)
-        && isBoundedString(incoming().full_name, 1, 120)
-        && isBoundedString(incoming().email, 3, 254);
+        && request.resource.data.keys().hasAll(['id', 'employee_id', 'full_name', 'email', 'employment_status'])
+        && request.resource.data.id == employeeId
+        && isBoundedString(request.resource.data.employee_id, 3, 32)
+        && isBoundedString(request.resource.data.full_name, 1, 120)
+        && isBoundedString(request.resource.data.email, 3, 254);
       allow update: if isValidId(employeeId)
-        && incoming().id == existing().id
-        && incoming().employee_id == existing().employee_id
-        && isBoundedString(incoming().full_name, 1, 120)
-        && isBoundedString(incoming().email, 3, 254);
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.employee_id == resource.data.employee_id
+        && isBoundedString(request.resource.data.full_name, 1, 120)
+        && isBoundedString(request.resource.data.email, 3, 254);
       allow delete: if isAdmin() && isValidId(employeeId);
     }
 
@@ -283,8 +189,8 @@ service cloud.firestore {
       allow get: if isValidId(projectId);
       allow list: if isBoundedQuery(500);
       allow create, update: if isValidId(projectId)
-        && incoming().keys().hasAll(['id', 'title', 'client', 'capacity', 'status'])
-        && isBoundedString(incoming().title, 1, 200);
+        && request.resource.data.keys().hasAll(['id', 'title', 'client', 'capacity', 'status'])
+        && isBoundedString(request.resource.data.title, 1, 200);
       allow delete: if isAdmin() && isValidId(projectId);
     }
 
@@ -292,12 +198,12 @@ service cloud.firestore {
     // COLLECTION: auditLogs (Append-only immutable audit log)
     // =========================================================================
     match /auditLogs/{logId} {
-      allow get: if isValidId(logId) && (resource == null || existing().action is string);
+      allow get: if isValidId(logId) && (resource == null || resource.data.action is string);
       allow list: if isBoundedQuery(500);
       allow create: if isValidId(logId)
-        && incoming().keys().hasAll(['id', 'actor_name', 'actor_email', 'action', 'entity_type', 'entity_id', 'details', 'timestamp'])
-        && isBoundedString(incoming().action, 1, 100)
-        && isBoundedString(incoming().details, 1, 1000);
+        && request.resource.data.keys().hasAll(['id', 'actor_name', 'actor_email', 'action', 'entity_type', 'entity_id', 'details', 'timestamp'])
+        && isBoundedString(request.resource.data.action, 1, 100)
+        && isBoundedString(request.resource.data.details, 1, 1000);
       allow update, delete: if false;
     }
 
@@ -305,64 +211,64 @@ service cloud.firestore {
     // OTHER ERP & WORKSPACE COLLECTIONS
     // =========================================================================
     match /attendanceCorrections/{correctionId} {
-      allow get: if isValidId(correctionId) && (resource == null || existing().employee_id is string);
+      allow get: if isValidId(correctionId) && (resource == null || resource.data.employee_id is string);
       allow list: if isBoundedQuery(500);
       allow create, update: if isValidId(correctionId)
-        && incoming().keys().hasAll(['id', 'employee_id', 'employee_name', 'date', 'status'])
-        && isBoundedString(incoming().employee_id, 3, 32);
+        && request.resource.data.keys().hasAll(['id', 'employee_id', 'employee_name', 'date', 'status'])
+        && isBoundedString(request.resource.data.employee_id, 3, 32);
       allow delete: if false;
     }
 
     match /payrollPeriods/{periodId} {
-      allow get: if isValidId(periodId) && (resource == null || existing().month_year is string);
+      allow get: if isValidId(periodId) && (resource == null || resource.data.month_year is string);
       allow list: if isBoundedQuery(500);
       allow create, update: if isValidId(periodId)
-        && incoming().keys().hasAll(['id', 'month_year', 'status'])
-        && isBoundedString(incoming().month_year, 1, 64);
+        && request.resource.data.keys().hasAll(['id', 'month_year', 'status'])
+        && isBoundedString(request.resource.data.month_year, 1, 64);
       allow delete: if false;
     }
 
     match /payslips/{payslipId} {
-      allow get: if isValidId(payslipId) && (resource == null || existing().employee_id is string);
+      allow get: if isValidId(payslipId) && (resource == null || resource.data.employee_id is string);
       allow list: if isBoundedQuery(500);
       allow create, update: if isValidId(payslipId)
-        && incoming().keys().hasAll(['id', 'employee_id', 'month_year', 'net_salary'])
-        && isBoundedString(incoming().employee_id, 3, 32);
+        && request.resource.data.keys().hasAll(['id', 'employee_id', 'month_year', 'net_salary'])
+        && isBoundedString(request.resource.data.employee_id, 3, 32);
       allow delete: if false;
     }
 
     match /advances/{advanceId} {
-      allow get: if isValidId(advanceId) && (resource == null || existing().employee_id is string);
+      allow get: if isValidId(advanceId) && (resource == null || resource.data.employee_id is string);
       allow list: if isBoundedQuery(500);
-      allow create, update: if isValidId(advanceId) && incoming().employee_id is string;
+      allow create, update: if isValidId(advanceId) && request.resource.data.employee_id is string;
       allow delete: if false;
     }
 
     match /loans/{loanId} {
-      allow get: if isValidId(loanId) && (resource == null || existing().employee_id is string);
+      allow get: if isValidId(loanId) && (resource == null || resource.data.employee_id is string);
       allow list: if isBoundedQuery(500);
-      allow create, update: if isValidId(loanId) && incoming().employee_id is string;
+      allow create, update: if isValidId(loanId) && request.resource.data.employee_id is string;
       allow delete: if false;
     }
 
     match /leaveRequests/{requestId} {
-      allow get: if isValidId(requestId) && (resource == null || existing().employee_id is string);
+      allow get: if isValidId(requestId) && (resource == null || resource.data.employee_id is string);
       allow list: if isBoundedQuery(500);
-      allow create, update: if isValidId(requestId) && incoming().employee_id is string;
+      allow create, update: if isValidId(requestId) && request.resource.data.employee_id is string;
       allow delete: if false;
     }
 
     match /leaveBalances/{balanceId} {
-      allow get: if isValidId(balanceId) && (resource == null || existing().employee_id is string);
+      allow get: if isValidId(balanceId) && (resource == null || resource.data.employee_id is string);
       allow list: if isBoundedQuery(500);
-      allow create, update: if isValidId(balanceId) && incoming().employee_id is string;
+      allow create, update: if isValidId(balanceId) && request.resource.data.employee_id is string;
       allow delete: if false;
     }
 
     match /projectAssignments/{assignmentId} {
-      allow get: if isValidId(assignmentId) && (resource == null || existing().project_id is string);
+      allow get: if isValidId(assignmentId) && (resource == null || resource.data.project_id is string);
       allow list: if isBoundedQuery(500);
-      allow create, update: if isValidId(assignmentId) && incoming().project_id is string;
+      allow create, update: if isValidId(assignmentId) && request.resource.data.project_id is string;
       allow delete: if isAdmin() && isValidId(assignmentId);
     }
 
@@ -388,20 +294,20 @@ service cloud.firestore {
     }
 
     match /announcements/{announcementId} {
-      allow get: if isValidId(announcementId) && (resource == null || existing().title is string);
+      allow get: if isValidId(announcementId) && (resource == null || resource.data.title is string);
       allow list: if isBoundedQuery(500);
-      allow create, update: if isValidId(announcementId) && isBoundedString(incoming().title, 1, 200);
+      allow create, update: if isValidId(announcementId) && isBoundedString(request.resource.data.title, 1, 200);
       allow delete: if isAdmin() && isValidId(announcementId);
     }
 
     match /jobApplications/{appId} {
-      allow get: if isValidId(appId) && (resource == null || existing().application_number is string);
+      allow get: if isValidId(appId) && (resource == null || resource.data.application_number is string);
       allow list: if isBoundedQuery(500);
       allow create: if isValidId(appId)
-        && incoming().keys().hasAll(['id', 'application_number', 'full_name', 'email', 'status'])
-        && isBoundedString(incoming().full_name, 1, 120)
-        && isBoundedString(incoming().email, 3, 254);
-      allow update: if isValidId(appId) && incoming().id == existing().id;
+        && request.resource.data.keys().hasAll(['id', 'application_number', 'full_name', 'email', 'status'])
+        && isBoundedString(request.resource.data.full_name, 1, 120)
+        && isBoundedString(request.resource.data.email, 3, 254);
+      allow update: if isValidId(appId) && request.resource.data.id == resource.data.id;
       allow delete: if false;
     }
 
@@ -427,227 +333,53 @@ service cloud.firestore {
     }
 
     // =========================================================================
-    // VISITOR ANALYTICS & LEAD MANAGEMENT VALIDATION BLUEPRINTS
+    // VISITOR ANALYTICS & LEAD MANAGEMENT COLLECTIONS
     // =========================================================================
-    function isValidVisitorSession(sessionId) {
-      let d = incoming();
-      return isValidId(sessionId)
-        && d.keys().hasAll([
-          'id',
-          'visitor_id',
-          'first_visit_at',
-          'last_visit_at',
-          'approx_location',
-          'city',
-          'country',
-          'device_category',
-          'browser',
-          'os',
-          'referrer',
-          'pages_visited',
-          'page_count',
-          'duration_seconds',
-          'is_returning',
-          'consent_granted'
-        ])
-        && d.keys().hasOnly([
-          'id',
-          'visitor_id',
-          'first_visit_at',
-          'last_visit_at',
-          'approx_location',
-          'city',
-          'country',
-          'device_category',
-          'browser',
-          'os',
-          'referrer',
-          'pages_visited',
-          'page_count',
-          'duration_seconds',
-          'is_returning',
-          'consent_granted'
-        ])
-        && d.id == sessionId
-        && isValidId(d.visitor_id)
-        && isBoundedString(d.first_visit_at, 10, 64)
-        && isBoundedString(d.last_visit_at, 10, 64)
-        && isBoundedString(d.approx_location, 0, 160)
-        && isBoundedString(d.city, 0, 80)
-        && isBoundedString(d.country, 0, 80)
-        && d.device_category in ['mobile', 'tablet', 'desktop']
-        && isBoundedString(d.browser, 1, 80)
-        && isBoundedString(d.os, 1, 80)
-        && isBoundedString(d.referrer, 0, 256)
-        && d.pages_visited is list
-        && d.pages_visited.size() <= 50
-        && (d.pages_visited.size() == 0 || d.pages_visited[0] is string)
-        && d.page_count is number && d.page_count >= 0 && d.page_count <= 500
-        && d.duration_seconds is number && d.duration_seconds >= 0 && d.duration_seconds <= 86400
-        && d.is_returning is bool
-        && d.consent_granted is bool;
-    }
-
-    function isValidPageView(viewId) {
-      let d = incoming();
-      return isValidId(viewId)
-        && d.keys().hasAll([
-          'id',
-          'session_id',
-          'visitor_id',
-          'page_url',
-          'page_title',
-          'entered_at',
-          'engagement_seconds',
-          'referrer'
-        ])
-        && d.keys().hasOnly([
-          'id',
-          'session_id',
-          'visitor_id',
-          'page_url',
-          'page_title',
-          'entered_at',
-          'engagement_seconds',
-          'referrer'
-        ])
-        && d.id == viewId
-        && isValidId(d.session_id)
-        && isValidId(d.visitor_id)
-        && isBoundedString(d.page_url, 1, 256)
-        && isBoundedString(d.page_title, 1, 160)
-        && isBoundedString(d.entered_at, 10, 64)
-        && d.engagement_seconds is number && d.engagement_seconds >= 0 && d.engagement_seconds <= 86400
-        && isBoundedString(d.referrer, 0, 256);
-    }
-
-    function isValidAnalyticsEvent(eventId) {
-      let d = incoming();
-      return isValidId(eventId)
-        && d.keys().hasAll([
-          'id',
-          'session_id',
-          'visitor_id',
-          'event_type',
-          'page_url',
-          'metadata_summary',
-          'timestamp'
-        ])
-        && d.keys().hasOnly([
-          'id',
-          'session_id',
-          'visitor_id',
-          'event_type',
-          'page_url',
-          'metadata_summary',
-          'timestamp'
-        ])
-        && d.id == eventId
-        && isValidId(d.session_id)
-        && isValidId(d.visitor_id)
-        && d.event_type in ['quote_modal_open', 'quote_form_start', 'quote_submitted', 'contact_submitted', 'page_view']
-        && isBoundedString(d.page_url, 1, 256)
-        && isBoundedString(d.metadata_summary, 0, 240)
-        && isBoundedString(d.timestamp, 10, 64);
-    }
-
-    function isValidLeadRecord(leadId) {
-      let d = incoming();
-      return isValidId(leadId)
-        && d.keys().hasAll([
-          'id',
-          'enquiry_type',
-          'customer_segment',
-          'customer_name',
-          'email',
-          'phone',
-          'city',
-          'company_name',
-          'project_location',
-          'project_type',
-          'required_capacity',
-          'source_page',
-          'message',
-          'status',
-          'notes',
-          'status_history',
-          'submitted_at',
-          'updated_at',
-          'email_notification_status',
-          'email_notification_detail',
-          'dedup_hash'
-        ])
-        && d.keys().hasOnly([
-          'id',
-          'enquiry_type',
-          'customer_segment',
-          'customer_name',
-          'email',
-          'phone',
-          'city',
-          'company_name',
-          'project_location',
-          'project_type',
-          'required_capacity',
-          'source_page',
-          'message',
-          'status',
-          'notes',
-          'status_history',
-          'submitted_at',
-          'updated_at',
-          'email_notification_status',
-          'email_notification_detail',
-          'dedup_hash',
-          'visitor_id'
-        ])
-        && d.id == leadId
-        && d.enquiry_type in ['quote', 'contact']
-        && d.customer_segment in ['Residential', 'Commercial']
-        && isBoundedString(d.customer_name, 2, 120)
-        && isBoundedString(d.email, 3, 254)
-        && d.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
-        && isBoundedString(d.phone, 7, 32)
-        && isBoundedString(d.city, 0, 120)
-        && isBoundedString(d.company_name, 0, 160)
-        && isBoundedString(d.project_location, 0, 160)
-        && isBoundedString(d.project_type, 0, 120)
-        && isBoundedString(d.required_capacity, 0, 80)
-        && isBoundedString(d.source_page, 1, 160)
-        && isBoundedString(d.message, 0, 2000)
-        && d.status in ['New', 'Follow-Up', 'Converted', 'Lost', 'Contacted', 'In Discussion', 'Closed']
-        && d.notes is list && d.notes.size() <= 100
-        && (d.notes.size() == 0 || d.notes[0] is map)
-        && d.status_history is list && d.status_history.size() <= 100
-        && (d.status_history.size() == 0 || d.status_history[0] is map)
-        && isBoundedString(d.submitted_at, 10, 64)
-        && isBoundedString(d.updated_at, 10, 64)
-        && d.email_notification_status in ['sent', 'pending_resend_config', 'pending_smtp_config', 'failed', 'queued']
-        && isBoundedString(d.email_notification_detail, 0, 400)
-        && isBoundedString(d.dedup_hash, 6, 64)
-        && (!('visitor_id' in d) || isBoundedString(d.visitor_id, 0, 128));
-    }
-
     match /visitorSessions/{sessionId} {
+      function isValidVisitorSession() {
+        let d = request.resource.data;
+        return isValidId(sessionId)
+          && d.keys().hasAll([
+            'id', 'visitor_id', 'first_visit_at', 'last_visit_at', 'approx_location',
+            'city', 'country', 'device_category', 'browser', 'os', 'referrer',
+            'pages_visited', 'page_count', 'duration_seconds', 'is_returning', 'consent_granted'
+          ])
+          && d.keys().hasOnly([
+            'id', 'visitor_id', 'first_visit_at', 'last_visit_at', 'approx_location',
+            'city', 'country', 'device_category', 'browser', 'os', 'referrer',
+            'pages_visited', 'page_count', 'duration_seconds', 'is_returning', 'consent_granted'
+          ])
+          && d.id == sessionId
+          && isValidId(d.visitor_id)
+          && isBoundedString(d.first_visit_at, 10, 64)
+          && isBoundedString(d.last_visit_at, 10, 64)
+          && isBoundedString(d.approx_location, 0, 160)
+          && isBoundedString(d.city, 0, 80)
+          && isBoundedString(d.country, 0, 80)
+          && d.device_category in ['mobile', 'tablet', 'desktop']
+          && isBoundedString(d.browser, 1, 80)
+          && isBoundedString(d.os, 1, 80)
+          && isBoundedString(d.referrer, 0, 256)
+          && d.pages_visited is list && d.pages_visited.size() <= 50
+          && (d.pages_visited.size() == 0 || d.pages_visited[0] is string)
+          && d.page_count is number && d.page_count >= 0 && d.page_count <= 500
+          && d.duration_seconds is number && d.duration_seconds >= 0 && d.duration_seconds <= 86400
+          && d.is_returning is bool
+          && d.consent_granted is bool;
+      }
+
       allow get: if isAdmin() && isValidId(sessionId);
       allow list: if isAdmin() && isBoundedQuery(500);
-      allow create: if isValidId(sessionId) && isValidVisitorSession(sessionId);
-      allow update: if isValidId(sessionId)
-        && isValidVisitorSession(sessionId)
+      allow create: if isValidVisitorSession();
+      allow update: if isValidVisitorSession()
         && (
           isAdmin()
           || (
-            incoming().visitor_id == existing().visitor_id
-            && incoming().first_visit_at == existing().first_visit_at
-            && incoming().diff(existing()).affectedKeys().hasOnly([
-              'last_visit_at',
-              'pages_visited',
-              'page_count',
-              'duration_seconds',
-              'approx_location',
-              'city',
-              'country',
-              'consent_granted'
+            request.resource.data.visitor_id == resource.data.visitor_id
+            && request.resource.data.first_visit_at == resource.data.first_visit_at
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+              'last_visit_at', 'pages_visited', 'page_count', 'duration_seconds',
+              'approx_location', 'city', 'country', 'consent_granted'
             ])
           )
         );
@@ -655,18 +387,32 @@ service cloud.firestore {
     }
 
     match /pageViews/{viewId} {
+      function isValidPageView() {
+        let d = request.resource.data;
+        return isValidId(viewId)
+          && d.keys().hasAll(['id', 'session_id', 'visitor_id', 'page_url', 'page_title', 'entered_at', 'engagement_seconds', 'referrer'])
+          && d.keys().hasOnly(['id', 'session_id', 'visitor_id', 'page_url', 'page_title', 'entered_at', 'engagement_seconds', 'referrer'])
+          && d.id == viewId
+          && isValidId(d.session_id)
+          && isValidId(d.visitor_id)
+          && isBoundedString(d.page_url, 1, 256)
+          && isBoundedString(d.page_title, 1, 160)
+          && isBoundedString(d.entered_at, 10, 64)
+          && d.engagement_seconds is number && d.engagement_seconds >= 0 && d.engagement_seconds <= 86400
+          && isBoundedString(d.referrer, 0, 256);
+      }
+
       allow get: if isAdmin() && isValidId(viewId);
       allow list: if isAdmin() && isBoundedQuery(500);
-      allow create: if isValidId(viewId) && isValidPageView(viewId);
-      allow update: if isValidId(viewId)
-        && isValidPageView(viewId)
+      allow create: if isValidPageView();
+      allow update: if isValidPageView()
         && (
           isAdmin()
           || (
-            incoming().session_id == existing().session_id
-            && incoming().visitor_id == existing().visitor_id
-            && incoming().entered_at == existing().entered_at
-            && incoming().diff(existing()).affectedKeys().hasOnly(['engagement_seconds'])
+            request.resource.data.session_id == resource.data.session_id
+            && request.resource.data.visitor_id == resource.data.visitor_id
+            && request.resource.data.entered_at == resource.data.entered_at
+            && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['engagement_seconds'])
           )
         );
       allow delete: if isAdmin() && isValidId(viewId);
@@ -675,33 +421,78 @@ service cloud.firestore {
     match /analyticsEvents/{eventId} {
       allow get: if isAdmin() && isValidId(eventId);
       allow list: if isAdmin() && isBoundedQuery(500);
-      allow create: if isValidId(eventId) && isValidAnalyticsEvent(eventId);
+      allow create: if isValidId(eventId)
+        && request.resource.data.keys().hasAll(['id', 'session_id', 'visitor_id', 'event_type', 'page_url', 'metadata_summary', 'timestamp'])
+        && request.resource.data.keys().hasOnly(['id', 'session_id', 'visitor_id', 'event_type', 'page_url', 'metadata_summary', 'timestamp'])
+        && request.resource.data.id == eventId
+        && isValidId(request.resource.data.session_id)
+        && isValidId(request.resource.data.visitor_id)
+        && request.resource.data.event_type in ['quote_modal_open', 'quote_form_start', 'quote_submitted', 'contact_submitted', 'page_view']
+        && isBoundedString(request.resource.data.page_url, 1, 256)
+        && isBoundedString(request.resource.data.metadata_summary, 0, 240)
+        && isBoundedString(request.resource.data.timestamp, 10, 64);
       allow update: if false;
       allow delete: if isAdmin() && isValidId(eventId);
     }
 
     match /leadRecords/{leadId} {
+      function isValidLeadRecord() {
+        let d = request.resource.data;
+        return isValidId(leadId)
+          && d.keys().hasAll([
+            'id', 'enquiry_type', 'customer_segment', 'customer_name', 'email', 'phone',
+            'city', 'company_name', 'project_location', 'project_type', 'required_capacity',
+            'source_page', 'message', 'status', 'notes', 'status_history', 'submitted_at',
+            'updated_at', 'email_notification_status', 'email_notification_detail', 'dedup_hash'
+          ])
+          && d.keys().hasOnly([
+            'id', 'enquiry_type', 'customer_segment', 'customer_name', 'email', 'phone',
+            'city', 'company_name', 'project_location', 'project_type', 'required_capacity',
+            'source_page', 'message', 'status', 'notes', 'status_history', 'submitted_at',
+            'updated_at', 'email_notification_status', 'email_notification_detail', 'dedup_hash', 'visitor_id'
+          ])
+          && d.id == leadId
+          && d.enquiry_type in ['quote', 'contact']
+          && d.customer_segment in ['Residential', 'Commercial']
+          && isBoundedString(d.customer_name, 2, 120)
+          && isBoundedString(d.email, 3, 254)
+          && d.email.matches('^[^\\s@]+@[^\\s@]+\\.[^\\s@]{2,}$')
+          && isBoundedString(d.phone, 7, 32)
+          && isBoundedString(d.city, 0, 120)
+          && isBoundedString(d.company_name, 0, 160)
+          && isBoundedString(d.project_location, 0, 160)
+          && isBoundedString(d.project_type, 0, 120)
+          && isBoundedString(d.required_capacity, 0, 80)
+          && isBoundedString(d.source_page, 1, 160)
+          && isBoundedString(d.message, 0, 2000)
+          && d.status in ['New', 'Follow-Up', 'Converted', 'Lost', 'Contacted', 'In Discussion', 'Closed']
+          && d.notes is list && d.notes.size() <= 100
+          && (d.notes.size() == 0 || d.notes[0] is map)
+          && d.status_history is list && d.status_history.size() <= 100
+          && (d.status_history.size() == 0 || d.status_history[0] is map)
+          && isBoundedString(d.submitted_at, 10, 64)
+          && isBoundedString(d.updated_at, 10, 64)
+          && d.email_notification_status in ['sent', 'pending_resend_config', 'pending_smtp_config', 'failed', 'queued']
+          && isBoundedString(d.email_notification_detail, 0, 400)
+          && isBoundedString(d.dedup_hash, 6, 64)
+          && (!('visitor_id' in d) || isBoundedString(d.visitor_id, 0, 128));
+      }
+
       // Strict PII Isolation: only authorized admins can read, update, or delete customer leads
       allow get: if isAdmin() && isValidId(leadId);
       allow list: if isAdmin() && isBoundedQuery(500);
-      allow create: if isValidId(leadId)
-        && isValidLeadRecord(leadId)
-        && incoming().status == 'New'
-        && incoming().notes.size() == 0
-        && incoming().status_history.size() == 0;
+      allow create: if isValidLeadRecord()
+        && request.resource.data.status == 'New'
+        && request.resource.data.notes.size() == 0
+        && request.resource.data.status_history.size() == 0;
       allow update: if isAdmin()
-        && isValidId(leadId)
-        && isValidLeadRecord(leadId)
-        && incoming().id == existing().id
-        && incoming().submitted_at == existing().submitted_at
-        && incoming().enquiry_type == existing().enquiry_type
-        && incoming().diff(existing()).affectedKeys().hasOnly([
-          'status',
-          'notes',
-          'status_history',
-          'updated_at',
-          'email_notification_status',
-          'email_notification_detail'
+        && isValidLeadRecord()
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.submitted_at == resource.data.submitted_at
+        && request.resource.data.enquiry_type == resource.data.enquiry_type
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'status', 'notes', 'status_history', 'updated_at',
+          'email_notification_status', 'email_notification_detail'
         ]);
       allow delete: if isAdmin() && isValidId(leadId);
     }
