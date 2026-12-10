@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { Menu, X, User, UserPlus, ArrowRight, Search } from 'lucide-react';
 import { UserSession } from '../../services/db';
 
@@ -26,6 +26,35 @@ export const Navbar: React.FC<NavbarProps> = ({
   onSelectPublicPage
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [isScrolled, setIsScrolled] = useState(false);
+  const headerRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 24);
+    };
+    handleScroll();
+    window.addEventListener('scroll', handleScroll, { passive: true });
+    return () => window.removeEventListener('scroll', handleScroll);
+  }, [activePublicPage]);
+
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileMenuOpen(false);
+    };
+    const handleClickOutside = (e: MouseEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setMobileMenuOpen(false);
+      }
+    };
+    document.addEventListener('keydown', handleKeyDown);
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('keydown', handleKeyDown);
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, [mobileMenuOpen]);
 
   const handleNavClick = (view: string) => {
     onNavigate(view);
@@ -49,26 +78,53 @@ export const Navbar: React.FC<NavbarProps> = ({
   ];
 
   return (
-    <header className="absolute top-0 left-0 right-0 z-40 bg-transparent transition-colors duration-200">
-      <div className="max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 pt-4">
-        <div className="flex items-center justify-between h-16 gap-2 sm:gap-4 bg-white/10 dark:bg-black/40 backdrop-blur-md border border-white/20 dark:border-white/10 rounded-2xl px-2.5 sm:px-6 shadow-xl overflow-hidden">
+    <header
+      ref={headerRef}
+      className="fixed top-0 left-0 right-0 z-50 bg-transparent transition-all duration-200"
+    >
+      <div className={`max-w-7xl mx-auto px-2 sm:px-6 lg:px-8 transition-all duration-200 ${isScrolled ? 'pt-2.5 sm:pt-3' : 'pt-4'}`}>
+        <div
+          className={`flex items-center justify-between min-h-[68px] py-1.5 gap-2 sm:gap-4 rounded-2xl px-3 sm:px-6 overflow-hidden transition-all duration-200 backdrop-blur-lg ${
+            isScrolled
+              ? 'bg-white/75 dark:bg-slate-950/75 border border-slate-900/10 dark:border-white/15 shadow-lg'
+              : 'bg-slate-950/30 dark:bg-black/35 border border-white/25 dark:border-white/15 shadow-xl'
+          }`}
+        >
           
-          {/* Brand Wordmark (Clean single-element zone) */}
+          {/* Brand Wordmark (High-visibility emblem + crisp corporate title) */}
           <button
             onClick={() => handlePageSelect('home')}
-            className="flex items-center gap-2 text-left focus:outline-none group shrink min-w-0 py-1"
+            className="flex items-center gap-2.5 sm:gap-3 text-left focus:outline-none group shrink min-w-0 py-0.5 cursor-pointer"
           >
-            <div className="h-9 w-9 sm:h-10 sm:w-10 rounded-xl bg-white/20 dark:bg-white/10 border border-white/30 shadow-xs flex items-center justify-center p-1 shrink-0 group-hover:scale-105 transition-transform overflow-hidden backdrop-blur-sm">
+            <div className="h-10 w-10 sm:h-11 sm:w-11 rounded-xl bg-white/95 border border-slate-200/80 shadow-sm flex items-center justify-center p-1 shrink-0 group-hover:scale-105 transition-transform overflow-hidden">
               <img src="/logo_emblem.png" alt="Flash Solar Logo Emblem" className="w-full h-full object-contain" />
             </div>
             <div className="flex flex-col justify-center min-w-0">
-              <span style={{ color: '#77b7f6' }} className="font-outfit font-extrabold text-[11px] sm:text-sm tracking-wide drop-shadow-sm leading-none uppercase truncate">
+              <span
+                className={`font-outfit font-extrabold text-xs sm:text-sm tracking-wide leading-tight uppercase truncate transition-colors ${
+                  isScrolled
+                    ? 'text-[#0274B3] dark:text-[#77b7f6]'
+                    : 'text-[#77b7f6] drop-shadow-[0_1px_2px_rgba(0,0,0,0.75)]'
+                }`}
+              >
                 SHAMSHER ALI
               </span>
-              <span className="font-sans font-black text-[8px] sm:text-[10px] tracking-tight text-white/90 uppercase leading-tight mt-0.5 drop-shadow-xs truncate">
+              <span
+                className={`font-sans font-extrabold text-[10px] sm:text-xs tracking-tight uppercase leading-tight truncate transition-colors ${
+                  isScrolled
+                    ? 'text-slate-900 dark:text-white'
+                    : 'text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]'
+                }`}
+              >
                 FLASH SOLAR TECHNOLOGY PROJECT
               </span>
-              <span className="font-sans font-bold text-[7px] sm:text-[9px] tracking-tight text-white/75 uppercase leading-none truncate">
+              <span
+                className={`font-sans font-bold text-[8.5px] sm:text-[10px] tracking-wide uppercase leading-tight truncate transition-colors ${
+                  isScrolled
+                    ? 'text-slate-600 dark:text-slate-300'
+                    : 'text-white/90 drop-shadow-[0_1px_2px_rgba(0,0,0,0.8)]'
+                }`}
+              >
                 (OPC) PRIVATE LIMITED
               </span>
             </div>

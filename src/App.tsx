@@ -262,7 +262,7 @@ export default function App() {
             </div>
             <ServicesSection
               services={services}
-              onContactClick={() => setActivePublicPage('contact')}
+              onContactClick={() => handleSelectPublicPage('contact')}
             />
             <ProcessSection />
           </div>
@@ -324,7 +324,7 @@ export default function App() {
             </div>
             <CareersSection
               departments={departments}
-              onContactClick={() => setActivePublicPage('contact')}
+              onContactClick={() => handleSelectPublicPage('contact')}
               onOpenRegistration={() => setEmployeeRegisterOpen(true)}
             />
           </div>
