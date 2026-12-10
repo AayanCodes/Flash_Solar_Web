@@ -356,6 +356,8 @@ export default function App() {
         onOpenTerms={() => setTermsModalOpen(true)}
         onOpenEmployeeAuth={handleOpenEmployeeAuth}
         onOpenManagerAuth={handleOpenManagerAuth}
+        onSelectPublicPage={handleSelectPublicPage}
+        onOpenQuoteModal={() => setQuoteModalOpen(true)}
       />
 
       {/* Employee Registration Modal */}

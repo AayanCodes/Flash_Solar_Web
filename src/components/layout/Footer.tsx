@@ -1,5 +1,5 @@
 import React from 'react';
-import { Sun, Mail, Phone, MapPin, CheckCircle2, ArrowUpRight, MessageCircle, ExternalLink, Globe, Lock, User } from 'lucide-react';
+import { Mail, Phone, MapPin } from 'lucide-react';
 import { CompanyInformation } from '../../types';
 
 interface FooterProps {
@@ -7,195 +7,213 @@ interface FooterProps {
   onOpenTerms: () => void;
   onOpenEmployeeAuth: () => void;
   onOpenManagerAuth: () => void;
+  onSelectPublicPage?: (page: string) => void;
+  onOpenQuoteModal?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({
   companyInfo,
   onOpenTerms,
   onOpenEmployeeAuth,
-  onOpenManagerAuth
+  onOpenManagerAuth,
+  onSelectPublicPage,
+  onOpenQuoteModal
 }) => {
+  const handleNav = (page: string) => {
+    if (onSelectPublicPage) {
+      onSelectPublicPage(page);
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+  };
+
+  const phoneHref = `tel:${(companyInfo.primary_phone || '').replace(/[^+\d]/g, '')}`;
+  const officeAddress = companyInfo.corporate_office || companyInfo.registered_office;
+
+  const socialItems = [
+    { label: 'LinkedIn', href: companyInfo.social_links?.linkedin || 'https://linkedin.com' },
+    { label: 'YouTube', href: companyInfo.social_links?.youtube || 'https://youtube.com' },
+    { label: 'Facebook', href: companyInfo.social_links?.facebook || 'https://facebook.com' },
+    { label: 'WhatsApp', href: companyInfo.social_links?.whatsapp || 'https://wa.me/919876543210' }
+  ];
+
+  const navLinks = [
+    { label: 'Home', page: 'home' },
+    { label: 'About Us', page: 'about' },
+    { label: 'Services', page: 'services' },
+    { label: 'Clients', page: 'clients' },
+    { label: 'Careers', page: 'careers' },
+    { label: 'Contact', page: 'contact' }
+  ];
+
   return (
-    <footer className="bg-[#20252B] dark:bg-[#070B12] text-neutral-300 pt-16 pb-12 border-t border-neutral-800 dark:border-slate-800 transition-colors">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-10 pb-12 border-b border-neutral-800 dark:border-slate-800 text-sm">
-          
-          {/* Col 1 & 2: Company Brand, Owner Info & Social Links */}
-          <div className="lg:col-span-2 space-y-4">
-            <div className="flex items-center gap-3">
-              <div className="h-11 w-11 rounded-xl bg-white border border-neutral-700 shadow-2xs flex items-center justify-center p-1 shrink-0 overflow-hidden">
-                <img src="/logo_emblem.png" alt="Flash Solar Logo Emblem" className="w-full h-full object-contain" />
+    <footer className="bg-[#181D23] dark:bg-[#070B12] text-neutral-300 border-t border-white/10 transition-colors">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-14 pb-10">
+        {/* Main Footer Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-8 pb-12 border-b border-white/10">
+          {/* Brand Column */}
+          <div className="lg:col-span-5 space-y-5">
+            <button
+              type="button"
+              onClick={() => handleNav('home')}
+              className="flex items-center gap-3 text-left group focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E9A923] rounded-lg cursor-pointer"
+            >
+              <div className="h-10 w-10 rounded-lg bg-white p-1 flex items-center justify-center shrink-0">
+                <img
+                  src="/logo_emblem.png"
+                  alt="Flash Solar Logo"
+                  className="w-full h-full object-contain"
+                />
               </div>
               <div>
-                <span className="font-outfit font-extrabold text-sm sm:text-base text-[#38BDF8] tracking-wide block uppercase">
-                  SHAMSHER ALI
+                <span className="font-outfit font-bold text-lg text-white tracking-tight block leading-tight group-hover:text-[#F6C65B] transition-colors">
+                  Flash Solar
                 </span>
-                <span className="font-sans font-bold text-xs text-white uppercase tracking-tight block">
-                  FLASH SOLAR TECHNOLOGY PROJECT
-                </span>
-                <span className="text-[10px] font-semibold text-neutral-400 uppercase tracking-wider block">
-                  (OPC) PRIVATE LIMITED
+                <span className="text-xs text-neutral-400 block">
+                  Technology Projects (OPC) Pvt. Ltd.
                 </span>
               </div>
-            </div>
+            </button>
 
-            <div className="pt-2 flex flex-wrap gap-4 text-xs text-neutral-400">
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#E9A923]" />
-                <span>{companyInfo.total_installed_capacity} Installed</span>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <CheckCircle2 className="w-4 h-4 text-[#236B48]" />
-                <span>{companyInfo.safety_record_hours}</span>
-              </div>
-            </div>
+            <p className="text-sm text-neutral-400 leading-relaxed max-w-sm">
+              Turnkey industrial and commercial solar EPC engineering, procurement, and commissioning across India.
+            </p>
 
-            {/* Social Media Links */}
-            <div className="pt-2">
-              <span className="text-xs font-semibold text-neutral-400 block mb-2">Connect With Us:</span>
-              <div className="flex flex-wrap gap-2 text-xs">
-                <a
-                  href={companyInfo.social_links?.linkedin || 'https://linkedin.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-[#E9A923] hover:text-[#20252B] transition-colors text-neutral-300 font-medium"
-                >
-                  LinkedIn
-                </a>
-                <a
-                  href={companyInfo.social_links?.twitter || 'https://x.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-[#E9A923] hover:text-[#20252B] transition-colors text-neutral-300 font-medium"
-                >
-                  Twitter/X
-                </a>
-                <a
-                  href={companyInfo.social_links?.youtube || 'https://youtube.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-[#E9A923] hover:text-[#20252B] transition-colors text-neutral-300 font-medium"
-                >
-                  YouTube
-                </a>
-                <a
-                  href={companyInfo.social_links?.facebook || 'https://facebook.com'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1 rounded bg-neutral-800 hover:bg-[#E9A923] hover:text-[#20252B] transition-colors text-neutral-300 font-medium"
-                >
-                  Facebook
-                </a>
-                <a
-                  href={companyInfo.social_links?.whatsapp || 'https://wa.me/919876543210'}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="px-2.5 py-1 rounded bg-emerald-950 text-emerald-300 hover:bg-emerald-900 border border-emerald-800 transition-colors font-medium flex items-center gap-1"
-                >
-                  <MessageCircle className="w-3 h-3 text-emerald-400" />
-                  <span>WhatsApp</span>
-                </a>
-              </div>
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-2 text-xs text-neutral-400 pt-1">
+              {socialItems.map((item, idx) => (
+                <React.Fragment key={item.label}>
+                  <a
+                    href={item.href}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-[#F6C65B] transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded py-1"
+                  >
+                    {item.label}
+                  </a>
+                  {idx < socialItems.length - 1 && (
+                    <span aria-hidden="true" className="text-neutral-600">·</span>
+                  )}
+                </React.Fragment>
+              ))}
             </div>
           </div>
 
-          {/* Col 3: Quick Navigation */}
-          <div>
-            <h4 className="font-outfit font-semibold text-white uppercase tracking-wider text-xs mb-4">
-              EPC Solutions
-            </h4>
-            <ul className="space-y-2.5 text-xs text-neutral-400">
-              <li><a href="#services" className="hover:text-[#E9A923] transition-colors">Industrial Rooftop Solar</a></li>
-              <li><a href="#services" className="hover:text-[#E9A923] transition-colors">Ground-Mounted Plants</a></li>
-              <li><a href="#services" className="hover:text-[#E9A923] transition-colors">Solar Design & PVsyst</a></li>
-              <li><a href="#services" className="hover:text-[#E9A923] transition-colors">Substation & Grid Yards</a></li>
-              <li><a href="#services" className="hover:text-[#E9A923] transition-colors">Testing & Commissioning</a></li>
+          {/* Company Links */}
+          <div className="lg:col-span-2">
+            <h3 className="font-outfit font-semibold text-sm text-white mb-4">
+              Company
+            </h3>
+            <ul className="space-y-2.5 text-sm text-neutral-400">
+              {navLinks.map((link) => (
+                <li key={link.page}>
+                  <button
+                    type="button"
+                    onClick={() => handleNav(link.page)}
+                    className="hover:text-[#F6C65B] transition-colors text-left cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
+                  >
+                    {link.label}
+                  </button>
+                </li>
+              ))}
             </ul>
           </div>
 
-          {/* Col 4: Portals & Governance */}
-          <div>
-            <h4 className="font-outfit font-semibold text-white uppercase tracking-wider text-xs mb-4">
-              Portals & Administration
-            </h4>
-            <div className="space-y-3 text-xs">
-              <button 
-                onClick={onOpenEmployeeAuth} 
-                className="w-full text-left p-2.5 rounded-xl bg-neutral-900 border border-neutral-800 hover:border-[#E9A923] transition-all flex items-center justify-between group cursor-pointer"
-              >
-                <div className="flex items-center gap-2">
-                  <User className="w-4 h-4 text-[#E9A923]" />
-                  <div>
-                    <div className="text-white text-xs font-semibold">Employee Portal</div>
-                    <div className="text-[10px] text-neutral-400">Staff Attendance & Payroll</div>
-                  </div>
-                </div>
-                <ArrowUpRight className="w-3.5 h-3.5 text-neutral-400 group-hover:text-white" />
-              </button>
-
-              <ul className="pt-2 space-y-2 text-neutral-400">
-                <li><a href="#careers" className="hover:text-[#E9A923] transition-colors block">Current Job Openings</a></li>
+          {/* Portals & Governance */}
+          <div className="lg:col-span-2">
+            <h3 className="font-outfit font-semibold text-sm text-white mb-4">
+              Quick Access
+            </h3>
+            <ul className="space-y-2.5 text-sm text-neutral-400">
+              {onOpenQuoteModal && (
                 <li>
-                  <button onClick={onOpenTerms} className="hover:text-[#E9A923] transition-colors text-left block">
-                    Terms & Governance Policy
+                  <button
+                    type="button"
+                    onClick={onOpenQuoteModal}
+                    className="text-[#F6C65B] hover:text-white font-medium transition-colors text-left cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
+                  >
+                    Request a Quote
                   </button>
                 </li>
-                <li><a href="#about" className="hover:text-[#E9A923] transition-colors block">Quality & Safety Standards</a></li>
-              </ul>
-            </div>
+              )}
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenEmployeeAuth}
+                  className="hover:text-[#F6C65B] transition-colors text-left cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
+                >
+                  Employee Portal
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenManagerAuth}
+                  className="hover:text-[#F6C65B] transition-colors text-left cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
+                >
+                  Manager Login
+                </button>
+              </li>
+              <li>
+                <button
+                  type="button"
+                  onClick={onOpenTerms}
+                  className="hover:text-[#F6C65B] transition-colors text-left cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
+                >
+                  Terms &amp; Policy
+                </button>
+              </li>
+            </ul>
           </div>
 
-          {/* Col 5: Contact & Offices */}
-          <div className="space-y-3">
-            <h4 className="font-outfit font-semibold text-white uppercase tracking-wider text-xs mb-4">
-              Offices & Contact
-            </h4>
-            
-            <div className="text-xs space-y-1">
-              <span className="text-[10px] uppercase font-bold text-[#E9A923] block">Registered Office</span>
-              <div className="flex items-start gap-2 text-neutral-400">
-                <MapPin className="w-4 h-4 text-[#E9A923] shrink-0 mt-0.5" />
-                <span>{companyInfo.registered_office}</span>
-              </div>
-            </div>
-
-            <div className="text-xs space-y-1 pt-2 border-t border-neutral-800">
-              <span className="text-[10px] uppercase font-bold text-neutral-400 block">Corporate Office</span>
-              <p className="text-neutral-400 text-xs pl-6">{companyInfo.corporate_office}</p>
-            </div>
-
-            <div className="text-xs space-y-1.5 pt-2 border-t border-neutral-800">
-              <div className="flex items-center gap-2 text-neutral-400">
-                <Mail className="w-4 h-4 text-[#E9A923] shrink-0" />
-                <a href={`mailto:${companyInfo.primary_email}`} className="hover:text-white transition-colors">
-                  {companyInfo.primary_email}
+          {/* Contact Column */}
+          <div className="lg:col-span-3 space-y-4">
+            <h3 className="font-outfit font-semibold text-sm text-white">
+              Contact
+            </h3>
+            <ul className="space-y-3 text-sm text-neutral-400">
+              <li>
+                <a
+                  href={`mailto:${companyInfo.primary_email}`}
+                  className="inline-flex items-center gap-2.5 hover:text-white transition-colors break-all focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
+                >
+                  <Mail className="w-4 h-4 text-[#E9A923] shrink-0" />
+                  <span>{companyInfo.primary_email}</span>
                 </a>
-              </div>
-              <div className="flex items-center gap-2 text-neutral-400">
-                <Phone className="w-4 h-4 text-[#E9A923] shrink-0" />
-                <span>{companyInfo.primary_phone}</span>
-              </div>
-
-            </div>
+              </li>
+              <li>
+                <a
+                  href={phoneHref}
+                  className="inline-flex items-center gap-2.5 hover:text-white transition-colors tabular-nums focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
+                >
+                  <Phone className="w-4 h-4 text-[#E9A923] shrink-0" />
+                  <span>{companyInfo.primary_phone}</span>
+                </a>
+              </li>
+              {officeAddress && (
+                <li className="flex items-start gap-2.5 leading-relaxed">
+                  <MapPin className="w-4 h-4 text-[#E9A923] shrink-0 mt-0.5" />
+                  <span>{officeAddress}</span>
+                </li>
+              )}
+            </ul>
           </div>
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-500">
-          <div>
+        {/* Quiet Bottom Bar */}
+        <div className="pt-7 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-neutral-400">
+          <p className="text-center sm:text-left">
             © {new Date().getFullYear()} {companyInfo.company_name}. All rights reserved.
-          </div>
-          <div className="flex items-center gap-6">
-            <span className="text-neutral-400 font-mono">OPC Reg. Solar EPC</span>
-            <span aria-hidden="true">·</span>
-            <button 
-              onClick={onOpenManagerAuth} 
-              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-900/90 border border-neutral-800 text-neutral-400 hover:text-[#E9A923] hover:border-[#E9A923]/40 transition-colors cursor-pointer"
-              title="Authorized Corporate Management & ERP Console"
-            >
-              <Lock className="w-3 h-3 text-[#E9A923]" />
-              <span>Manager Login</span>
-            </button>
+          </p>
+          <div className="flex flex-wrap items-center justify-center gap-2 text-neutral-400">
+            {companyInfo.total_installed_capacity && (
+              <span>{companyInfo.total_installed_capacity} Installed</span>
+            )}
+            {companyInfo.total_installed_capacity && companyInfo.safety_record_hours && (
+              <span aria-hidden="true" className="text-neutral-600">·</span>
+            )}
+            {companyInfo.safety_record_hours && (
+              <span>{companyInfo.safety_record_hours}</span>
+            )}
           </div>
         </div>
       </div>
