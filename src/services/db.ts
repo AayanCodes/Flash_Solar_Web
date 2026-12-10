@@ -147,12 +147,81 @@ function loadStored<T>(key: string, fallback: T): T {
   }
 }
 
-function saveStored<T>(key: string, data: T): void {
+let memoryWebsiteMediaCache: WebsiteMediaItem[] | null = null;
+
+function isQuotaExceededError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const e = err as { name?: string; code?: number };
+  return (
+    e.name === 'QuotaExceededError' ||
+    e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+    e.code === 22 ||
+    e.code === 1014
+  );
+}
+
+function reclaimLocalStorageSpace(): void {
+  try {
+    // Trim bulky non-critical local caches first (older analytics events/pageviews)
+    const pvRaw = localStorage.getItem(STORAGE_KEYS.PAGE_VIEWS);
+    if (pvRaw && pvRaw.length > 100_000) {
+      const parsed = JSON.parse(pvRaw);
+      if (Array.isArray(parsed)) {
+        localStorage.setItem(STORAGE_KEYS.PAGE_VIEWS, JSON.stringify(parsed.slice(0, 100)));
+      }
+    }
+    const evRaw = localStorage.getItem(STORAGE_KEYS.ANALYTICS_EVENTS);
+    if (evRaw && evRaw.length > 100_000) {
+      const parsed = JSON.parse(evRaw);
+      if (Array.isArray(parsed)) {
+        localStorage.setItem(STORAGE_KEYS.ANALYTICS_EVENTS, JSON.stringify(parsed.slice(0, 100)));
+      }
+    }
+  } catch {
+    // Ignore cleanup errors
+  }
+}
+
+function saveStored<T>(key: string, data: T): boolean {
   try {
     localStorage.setItem(key, JSON.stringify(data));
+    return true;
   } catch (e) {
-    console.error(`Error saving ${key} to storage:`, e);
+    if (isQuotaExceededError(e)) {
+      reclaimLocalStorageSpace();
+      try {
+        localStorage.setItem(key, JSON.stringify(data));
+        return true;
+      } catch {
+        console.warn(`Storage quota reached while saving ${key}; using in-memory/cloud state.`);
+        return false;
+      }
+    }
+    console.warn(`Error saving ${key} to storage:`, e);
+    return false;
   }
+}
+
+function saveWebsiteMediaSafe(items: WebsiteMediaItem[]): void {
+  memoryWebsiteMediaCache = items;
+  if (saveStored(STORAGE_KEYS.WEBSITE_MEDIA, items)) {
+    return;
+  }
+
+  // If still tight on localStorage quota, prune oldest inline base64 items from localStorage copy
+  const compactList = [...items];
+  for (let i = compactList.length - 1; i >= 1; i--) {
+    if (compactList[i].url.startsWith('data:') && compactList[i].url.length > 50_000) {
+      compactList.splice(i, 1);
+      if (saveStored(STORAGE_KEYS.WEBSITE_MEDIA, compactList)) {
+        return;
+      }
+    }
+  }
+
+  // Final fallback: keep non-data URL items + newest item in localStorage
+  const minimal = items.filter((m, idx) => idx === 0 || !m.url.startsWith('data:'));
+  saveStored(STORAGE_KEYS.WEBSITE_MEDIA, minimal);
 }
 
 export interface UserSession {
@@ -164,7 +233,24 @@ export interface UserSession {
 }
 
 import { firebaseService } from '../firebase/firebaseService';
-import { testFirebaseConnection } from '../firebase/config';
+import { auth, testFirebaseConnection } from '../firebase/config';
+
+const FIRESTORE_ADMIN_EMAILS = new Set([
+  'aayanmalik3114@gmail.com',
+  'alishamsher1975@gmail.com',
+  'altaf8132@gmail.com',
+  'hr@flashsolar.in',
+  'projects@flashsolar.in',
+  'admin@flashsolar.in',
+  'manager@flashsolar.in',
+  'accounts@flashsolar.in'
+]);
+
+function hasVerifiedFirebaseAdminAuth(): boolean {
+  const user = auth.currentUser;
+  if (!user || !user.emailVerified || !user.email) return false;
+  return FIRESTORE_ADMIN_EMAILS.has(user.email.toLowerCase());
+}
 
 type Listener = () => void;
 const listeners: Set<Listener> = new Set();
@@ -648,7 +734,7 @@ if (typeof window !== 'undefined') {
 
   firebaseService.subscribeCollection<WebsiteMediaItem>('websiteMedia', (items) => {
     if (items && items.length > 0) {
-      saveStored(STORAGE_KEYS.WEBSITE_MEDIA, items);
+      saveWebsiteMediaSafe(items);
       notifyListeners();
     }
   });
@@ -1074,9 +1160,11 @@ export const db = {
 
     const list = this.getEmployees().filter(e => e.id !== targetDocId && e.employee_id !== id);
     saveStored(STORAGE_KEYS.EMPLOYEES, list);
-    firebaseService.deleteDocument('employees', targetDocId).catch((err) => {
-      console.warn(`Firestore employees/${targetDocId} delete warning:`, err instanceof Error ? err.message : err);
-    });
+    if (hasVerifiedFirebaseAdminAuth()) {
+      firebaseService.deleteDocument('employees', targetDocId).catch((err) => {
+        console.warn(`Firestore employees/${targetDocId} delete warning:`, err instanceof Error ? err.message : err);
+      });
+    }
     this.logAction('Manager', 'admin@flashsolar.in', 'EMPLOYEE_DELETED', 'EmployeeDetails', targetDocId, `Permanently removed employee record ${targetDocId}.`);
     notifyListeners();
   },
@@ -1388,13 +1476,15 @@ export const db = {
         correction_reason: reason
       };
       saveStored(STORAGE_KEYS.ATTENDANCE, list);
-      firebaseService.updateDocument('attendance', list[idx].id, {
-        ...safeUpdates,
-        is_corrected: true,
-        correction_reason: reason
-      }).catch((err) => {
-        console.warn('Attendance correction remote sync skipped:', err?.message);
-      });
+      if (hasVerifiedFirebaseAdminAuth()) {
+        firebaseService.updateDocument('attendance', list[idx].id, {
+          ...safeUpdates,
+          is_corrected: true,
+          correction_reason: reason
+        }).catch((err) => {
+          console.warn('Attendance correction remote sync skipped:', err?.message);
+        });
+      }
       this.logAction(managerName, 'admin@flashsolar.in', 'ATTENDANCE_CORRECTED', 'AttendanceRecord', id, `Corrected attendance for ${list[idx].employee_name}. Reason: ${reason}`);
       notifyListeners();
     }
@@ -1857,7 +1947,11 @@ export const db = {
   deleteProject(id: string): void {
     const list = this.getProjects().filter(p => p.id !== id);
     saveStored(STORAGE_KEYS.PROJECTS, list);
-    firebaseService.deleteDocument('projects', id);
+    if (hasVerifiedFirebaseAdminAuth()) {
+      firebaseService.deleteDocument('projects', id).catch((err) => {
+        console.warn('Firestore project delete skipped:', err instanceof Error ? err.message : err);
+      });
+    }
     notifyListeners();
   },
 
@@ -2372,10 +2466,12 @@ export const db = {
     saveStored(STORAGE_KEYS.WEBSITE_CONTENT, publishedPayload);
     saveStored(STORAGE_KEYS.WEBSITE_DRAFT, publishedPayload);
 
-    // Best-effort Firestore synchronization for live multi-device persistence
-    firebaseService
-      .setDocument('websiteContent', { id: 'corporate_web', ...publishedPayload })
-      .catch(err => console.warn('Firestore websiteContent sync skipped (offline or unauthenticated):', err));
+    // Sync to Firestore when manager is authenticated with verified Firebase Admin Auth
+    if (hasVerifiedFirebaseAdminAuth()) {
+      firebaseService
+        .setDocument('websiteContent', { id: 'corporate_web', ...publishedPayload })
+        .catch(err => console.warn('Firestore websiteContent sync skipped:', err));
+    }
 
     this.logAction(
       publisherName,
@@ -2397,28 +2493,35 @@ export const db = {
 
   // --- 16. WEBSITE MEDIA LIBRARY ---
   getWebsiteMedia(): WebsiteMediaItem[] {
+    if (memoryWebsiteMediaCache) {
+      return memoryWebsiteMediaCache;
+    }
     const stored = loadStored<WebsiteMediaItem[]>(STORAGE_KEYS.WEBSITE_MEDIA, initialWebsiteMedia);
     // Replace broken legacy external Unsplash placeholders if untouched
     const hasUnsplash = stored.some(m => m.url.includes('images.unsplash.com'));
     if (hasUnsplash && stored.length === initialWebsiteMedia.length && stored.every(m => m.id.startsWith('med-'))) {
-      saveStored(STORAGE_KEYS.WEBSITE_MEDIA, initialWebsiteMedia);
+      saveWebsiteMediaSafe(initialWebsiteMedia);
       return initialWebsiteMedia;
     }
+    memoryWebsiteMediaCache = stored;
     return stored;
   },
 
   addWebsiteMedia(item: Omit<WebsiteMediaItem, 'id' | 'uploaded_at'>): WebsiteMediaItem {
-    const list = this.getWebsiteMedia();
+    const list = [...this.getWebsiteMedia()];
     const newItem: WebsiteMediaItem = {
       ...item,
       id: `med-${Date.now()}`,
       uploaded_at: new Date().toISOString().split('T')[0]
     };
     list.unshift(newItem);
-    saveStored(STORAGE_KEYS.WEBSITE_MEDIA, list);
-    firebaseService
-      .setDocument('websiteMedia', newItem)
-      .catch(err => console.warn('Firestore websiteMedia sync skipped:', err));
+    saveWebsiteMediaSafe(list);
+    // Keep Firestore documents well below the 1 MB limit and require verified Firebase Admin Auth
+    if (hasVerifiedFirebaseAdminAuth() && newItem.url.length <= 750_000) {
+      firebaseService
+        .setDocument('websiteMedia', newItem)
+        .catch(err => console.warn('Firestore websiteMedia sync skipped:', err));
+    }
     this.logAction('Website Manager', 'admin@flashsolar.in', 'MEDIA_UPLOADED', 'WebsiteMedia', newItem.id, `Uploaded media asset: ${newItem.name}`);
     notifyListeners();
     return newItem;
@@ -2428,10 +2531,12 @@ export const db = {
     const list = this.getWebsiteMedia();
     const filtered = list.filter(m => m.id !== id);
     if (filtered.length !== list.length) {
-      saveStored(STORAGE_KEYS.WEBSITE_MEDIA, filtered);
-      firebaseService
-        .deleteDocument('websiteMedia', id)
-        .catch(err => console.warn('Firestore websiteMedia delete skipped:', err));
+      saveWebsiteMediaSafe(filtered);
+      if (hasVerifiedFirebaseAdminAuth()) {
+        firebaseService
+          .deleteDocument('websiteMedia', id)
+          .catch(err => console.warn('Firestore websiteMedia delete skipped:', err));
+      }
       notifyListeners();
       return true;
     }
@@ -2756,9 +2861,8 @@ export const db = {
     list[idx] = updated;
     saveStored(STORAGE_KEYS.LEAD_RECORDS, list);
 
-    // Only attempt Firestore update if an authorized admin session is active
-    const session = this.getSession();
-    if (session && session.user.role !== 'employee') {
+    // Only attempt Firestore update if verified Firebase Admin Auth is active
+    if (hasVerifiedFirebaseAdminAuth()) {
       firebaseService
         .updateDocument('leadRecords', leadId, {
           email_notification_status: updated.email_notification_status,
@@ -2809,16 +2913,18 @@ export const db = {
     list[idx] = updated;
     saveStored(STORAGE_KEYS.LEAD_RECORDS, list);
 
-    firebaseService
-      .updateDocument('leadRecords', leadId, {
-        status: normalizedNext,
-        status_history: nextHistory,
-        updated_at: now
-      })
-      .then(() => trackFirestoreQuotaDelta(0, 1))
-      .catch((err) => {
-        console.warn('Firestore lead status update sync skipped:', err instanceof Error ? err.message : err);
-      });
+    if (hasVerifiedFirebaseAdminAuth()) {
+      firebaseService
+        .updateDocument('leadRecords', leadId, {
+          status: normalizedNext,
+          status_history: nextHistory,
+          updated_at: now
+        })
+        .then(() => trackFirestoreQuotaDelta(0, 1))
+        .catch((err) => {
+          console.warn('Firestore lead status update sync skipped:', err instanceof Error ? err.message : err);
+        });
+    }
 
     this.logAction(
       managerName || session.user.full_name,
@@ -2866,15 +2972,17 @@ export const db = {
     list[idx] = updated;
     saveStored(STORAGE_KEYS.LEAD_RECORDS, list);
 
-    firebaseService
-      .updateDocument('leadRecords', leadId, {
-        notes: nextNotes,
-        updated_at: now
-      })
-      .then(() => trackFirestoreQuotaDelta(0, 1))
-      .catch((err) => {
-        console.warn('Firestore lead note update sync skipped:', err instanceof Error ? err.message : err);
-      });
+    if (hasVerifiedFirebaseAdminAuth()) {
+      firebaseService
+        .updateDocument('leadRecords', leadId, {
+          notes: nextNotes,
+          updated_at: now
+        })
+        .then(() => trackFirestoreQuotaDelta(0, 1))
+        .catch((err) => {
+          console.warn('Firestore lead note update sync skipped:', err instanceof Error ? err.message : err);
+        });
+    }
 
     this.logAction(
       managerName || session.user.full_name,
@@ -2902,12 +3010,14 @@ export const db = {
 
     const filtered = list.filter(l => l.id !== leadId);
     saveStored(STORAGE_KEYS.LEAD_RECORDS, filtered);
-    firebaseService
-      .deleteDocument('leadRecords', leadId)
-      .then(() => trackFirestoreQuotaDelta(0, 1))
-      .catch((err) => {
-        console.warn('Firestore lead delete sync skipped:', err instanceof Error ? err.message : err);
-      });
+    if (hasVerifiedFirebaseAdminAuth()) {
+      firebaseService
+        .deleteDocument('leadRecords', leadId)
+        .then(() => trackFirestoreQuotaDelta(0, 1))
+        .catch((err) => {
+          console.warn('Firestore lead delete sync skipped:', err instanceof Error ? err.message : err);
+        });
+    }
 
     this.logAction(
       managerName || session.user.full_name,
@@ -2988,9 +3098,11 @@ export const db = {
     saveStored(STORAGE_KEYS.PAGE_VIEWS, keptViews);
     saveStored(STORAGE_KEYS.ANALYTICS_EVENTS, keptEvents);
 
-    removedSessions.forEach(s => firebaseService.deleteDocument('visitorSessions', s.id).catch(() => {}));
-    removedViews.forEach(v => firebaseService.deleteDocument('pageViews', v.id).catch(() => {}));
-    removedEvents.forEach(e => firebaseService.deleteDocument('analyticsEvents', e.id).catch(() => {}));
+    if (hasVerifiedFirebaseAdminAuth()) {
+      removedSessions.forEach(s => firebaseService.deleteDocument('visitorSessions', s.id).catch(() => {}));
+      removedViews.forEach(v => firebaseService.deleteDocument('pageViews', v.id).catch(() => {}));
+      removedEvents.forEach(e => firebaseService.deleteDocument('analyticsEvents', e.id).catch(() => {}));
+    }
 
     const updatedConfig: AnalyticsRetentionConfig = {
       ...config,

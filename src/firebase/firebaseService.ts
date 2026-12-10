@@ -67,6 +67,8 @@ function stripUndefined<T>(value: T): T {
   return clean as T;
 }
 
+let firebaseStorageUnavailable = false;
+
 export const firebaseService = {
   // Bounded real-time listener helper for any Firestore collection
   subscribeCollection<T>(collectionName: string, callback: (data: T[]) => void): () => void {
@@ -301,21 +303,43 @@ export const firebaseService = {
     }
   },
 
-  // Upload file to Firebase Storage
-  async uploadFile(folder: string, file: File | Blob, fileName: string): Promise<string> {
+  // Upload file to Firebase Storage (returns null gracefully if Storage bucket is not enabled)
+  async uploadFile(folder: string, file: File | Blob, fileName: string): Promise<string | null> {
+    if (firebaseStorageUnavailable) {
+      return null;
+    }
     try {
-      const storageRef = ref(storage, `${folder}/${Date.now()}_${fileName}`);
+      const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storageRef = ref(storage, `${folder}/${Date.now()}_${safeName}`);
       const snapshot = await uploadBytes(storageRef, file);
       const downloadUrl = await getDownloadURL(snapshot.ref);
       return downloadUrl;
     } catch (error) {
-      console.error(`Firebase Storage Upload Error (${folder}/${fileName}):`, error);
-      throw error;
+      const code =
+        typeof error === 'object' && error !== null && 'code' in error
+          ? String((error as { code?: unknown }).code || '')
+          : '';
+      if (
+        code === 'storage/unknown' ||
+        code === 'storage/bucket-not-found' ||
+        code === 'storage/project-not-found' ||
+        code === 'storage/unauthorized' ||
+        code === 'storage/unauthenticated'
+      ) {
+        firebaseStorageUnavailable = true;
+      }
+      console.warn(
+        `Firebase Storage unavailable for ${folder}/${fileName}; using compressed local/Firestore asset instead.`
+      );
+      return null;
     }
   },
 
   // Delete file from Firebase Storage
   async deleteFile(fileUrl: string): Promise<void> {
+    if (!fileUrl || fileUrl.startsWith('data:') || fileUrl.startsWith('/')) {
+      return;
+    }
     try {
       const fileRef = ref(storage, fileUrl);
       await deleteObject(fileRef);

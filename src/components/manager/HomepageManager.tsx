@@ -29,6 +29,7 @@ import {
 } from 'lucide-react';
 import { db } from '../../services/db';
 import { firebaseService } from '../../firebase/firebaseService';
+import { compressImageFile } from '../../services/imageUtils';
 import {
   WebsiteContent,
   WebsiteHomepageConfig,
@@ -176,7 +177,7 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
     showNotice('success', 'Draft discarded and reset to currently published homepage.');
   };
 
-  // Validated image upload helper (Firebase Storage with DataURL fallback + Media Library registration)
+  // Validated & compressed image upload helper (web-optimized compression + optional Firebase Storage + Media Library)
   const processImageFile = async (
     file: File,
     category: WebsiteMediaItem['category'],
@@ -188,35 +189,37 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
       return;
     }
     if (file.size > MAX_IMAGE_SIZE_BYTES) {
-      showNotice('error', 'Image exceeds 5 MB limit. Please compress the image before uploading.');
+      showNotice('error', 'Image exceeds 5 MB limit. Please choose a smaller image.');
       return;
     }
 
     setUploadingKey(uploadId);
     try {
-      let resolvedUrl: string;
-      try {
-        resolvedUrl = await firebaseService.uploadFile(`homepage/${category.toLowerCase()}`, file, file.name);
-      } catch {
-        // Fallback to resized DataURL for local/offline mode
-        resolvedUrl = await new Promise<string>((resolve, reject) => {
-          const reader = new FileReader();
-          reader.onload = () => resolve(String(reader.result));
-          reader.onerror = () => reject(new Error('Failed to read image file.'));
-          reader.readAsDataURL(file);
-        });
-      }
+      const isLogo = category === 'Clients' || category === 'Icons' || category === 'General';
+      const compressed = await compressImageFile(file, {
+        maxWidth: isLogo ? 720 : 1280,
+        maxHeight: isLogo ? 720 : 900,
+        maxDataUrlChars: isLogo ? 140_000 : 220_000,
+        preserveTransparency: isLogo
+      });
 
-      const sizeKB = Math.round(file.size / 1024);
+      const uploadedUrl = await firebaseService.uploadFile(
+        `homepage/${category.toLowerCase()}`,
+        compressed.blob,
+        file.name
+      );
+      const resolvedUrl = uploadedUrl || compressed.dataUrl;
+
       db.addWebsiteMedia({
         name: file.name.replace(/\.[^/.]+$/, ''),
         category,
         url: resolvedUrl,
-        file_size: sizeKB > 1024 ? `${(sizeKB / 1024).toFixed(2)} MB` : `${sizeKB} KB`
+        file_size: `${compressed.sizeKB} KB`,
+        dimensions: `${compressed.width}x${compressed.height}`
       });
 
       onSuccess(resolvedUrl, file.name);
-      showNotice('success', `Uploaded "${file.name}" and added to Media Library.`);
+      showNotice('success', `Uploaded "${file.name}" (${compressed.sizeKB} KB) and added to Media Library.`);
     } catch (err: any) {
       showNotice('error', err?.message || 'Image upload failed.');
     } finally {
