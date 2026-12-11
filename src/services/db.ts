@@ -421,18 +421,28 @@ function sanitizeVisitorSessionPayload(session: VisitorSession): VisitorSession 
     session.device_category === 'desktop'
       ? session.device_category
       : 'desktop';
+  const rawApprox = clampString(session.approx_location || '', 160);
+  const cleanApprox =
+    rawApprox &&
+    rawApprox.toLowerCase() !== 'unavailable' &&
+    rawApprox.toLowerCase() !== 'approximate location unavailable'
+      ? rawApprox
+      : '';
   return {
     id: sanitizeSafeId(session.id, 'sess'),
-    visitor_id: sanitizeSafeId(session.visitor_id, 'vis'),
+    visitor_id: sanitizeSafeId(session.visitor_id, 'VIS'),
     first_visit_at: clampString(session.first_visit_at || new Date().toISOString(), 64),
     last_visit_at: clampString(session.last_visit_at || new Date().toISOString(), 64),
-    approx_location: clampString(session.approx_location || 'Unavailable', 160),
+    approx_location: cleanApprox,
     city: clampString(session.city || '', 80),
     country: clampString(session.country || '', 80),
+    timezone: clampString(session.timezone || '', 80) || undefined,
+    screen_resolution: clampString(session.screen_resolution || '', 32) || undefined,
+    language: clampString(session.language || '', 32) || undefined,
     device_category: validDevice,
     browser: clampString(session.browser || 'Unknown', 80) || 'Unknown',
     os: clampString(session.os || 'Unknown', 80) || 'Unknown',
-    referrer: clampString(session.referrer || 'Direct', 256),
+    referrer: clampString(session.referrer || 'Direct Visit', 256) || 'Direct Visit',
     pages_visited: pages,
     page_count: Math.max(0, Math.min(500, Math.round(Number(session.page_count) || 0))),
     duration_seconds: Math.max(0, Math.min(86400, Math.round(Number(session.duration_seconds) || 0))),
@@ -2604,12 +2614,19 @@ export const db = {
       const merged: VisitorSession = sanitizeVisitorSessionPayload({
         ...prev,
         last_visit_at: clean.last_visit_at,
-        pages_visited: clean.pages_visited,
-        page_count: clean.page_count,
-        duration_seconds: clean.duration_seconds,
+        pages_visited: clean.pages_visited.length > 0 ? clean.pages_visited : prev.pages_visited,
+        page_count: Math.max(clean.page_count, prev.page_count || 0),
+        duration_seconds: Math.max(clean.duration_seconds, prev.duration_seconds || 0),
         approx_location: clean.approx_location || prev.approx_location,
         city: clean.city || prev.city,
         country: clean.country || prev.country,
+        timezone: clean.timezone || prev.timezone,
+        screen_resolution: clean.screen_resolution || prev.screen_resolution,
+        language: clean.language || prev.language,
+        device_category: clean.device_category || prev.device_category,
+        browser: clean.browser !== 'Unknown' ? clean.browser : prev.browser,
+        os: clean.os !== 'Unknown' ? clean.os : prev.os,
+        referrer: clean.referrer || prev.referrer,
         consent_granted: clean.consent_granted
       });
       list[existingIdx] = merged;
@@ -2622,6 +2639,46 @@ export const db = {
     saveStored(STORAGE_KEYS.VISITOR_SESSIONS, list.slice(0, 500));
     notifyListeners();
     return clean;
+  },
+
+  deleteVisitorSession(sessionId: string): boolean {
+    const session = this.getSession();
+    if (!session || session.user.role === 'employee') return false;
+    const list = loadStored<VisitorSession[]>(STORAGE_KEYS.VISITOR_SESSIONS, []);
+    const next = list.filter(s => s.id !== sessionId);
+    if (next.length === list.length) return false;
+    saveStored(STORAGE_KEYS.VISITOR_SESSIONS, next);
+
+    const views = loadStored<PageViewRecord[]>(STORAGE_KEYS.PAGE_VIEWS, []);
+    const nextViews = views.filter(v => v.session_id !== sessionId);
+    if (nextViews.length !== views.length) {
+      saveStored(STORAGE_KEYS.PAGE_VIEWS, nextViews);
+    }
+
+    if (hasVerifiedFirebaseAdminAuth()) {
+      firebaseService.deleteDocument('visitorSessions', sessionId).catch(() => {});
+    }
+    notifyListeners();
+    return true;
+  },
+
+  clearVisitorSessions(managerName: string): number {
+    const session = this.getSession();
+    if (!session || session.user.role === 'employee') return 0;
+    const list = loadStored<VisitorSession[]>(STORAGE_KEYS.VISITOR_SESSIONS, []);
+    const count = list.length;
+    saveStored(STORAGE_KEYS.VISITOR_SESSIONS, []);
+    saveStored(STORAGE_KEYS.PAGE_VIEWS, []);
+    this.logAction(
+      managerName || session.user.full_name,
+      session.user.email,
+      'CLEAR_LOCAL_VISITOR_LOG',
+      'VisitorSessions',
+      'local_sessions',
+      `Cleared ${count} local visitor session record(s).`
+    );
+    notifyListeners();
+    return count;
   },
 
   getPageViews(): PageViewRecord[] {

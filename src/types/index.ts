@@ -894,6 +894,9 @@ export interface VisitorSession {
   approx_location: string;
   city: string;
   country: string;
+  timezone?: string;
+  screen_resolution?: string;
+  language?: string;
   device_category: DeviceCategory;
   browser: string;
   os: string;

@@ -38,6 +38,9 @@ interface ActiveTrackerState {
   approxLocation: string;
   city: string;
   country: string;
+  timezone: string;
+  screenResolution: string;
+  language: string;
   deviceCategory: DeviceCategory;
   browser: string;
   os: string;
@@ -55,13 +58,16 @@ const state: ActiveTrackerState = {
   pageCount: 0,
   currentPageViewId: null,
   currentPageEnteredAtMs: Date.now(),
-  approxLocation: 'Approximate location unavailable',
+  approxLocation: '',
   city: '',
   country: '',
+  timezone: '',
+  screenResolution: '',
+  language: '',
   deviceCategory: 'desktop',
   browser: 'Unknown',
   os: 'Unknown',
-  referrer: 'Direct',
+  referrer: 'Direct Visit',
   isReturning: false,
   initialized: false,
   geoFetched: false
@@ -73,6 +79,73 @@ function generateId(prefix: string): string {
       ? crypto.randomUUID().replace(/-/g, '').slice(0, 12)
       : Math.random().toString(36).slice(2, 12);
   return `${prefix}_${Date.now()}_${rand}`;
+}
+
+function generateCompactVisitorId(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let code = '';
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const bytes = new Uint8Array(10);
+    crypto.getRandomValues(bytes);
+    for (let i = 0; i < bytes.length; i++) {
+      code += alphabet[bytes[i] % alphabet.length];
+    }
+  } else {
+    for (let i = 0; i < 10; i++) {
+      code += alphabet[Math.floor(Math.random() * alphabet.length)];
+    }
+  }
+  return `VIS_${code}`;
+}
+
+function detectTimezone(): string {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    return '';
+  }
+}
+
+function detectScreenResolution(): string {
+  if (typeof window === 'undefined') return '';
+  const w = Math.round(window.innerWidth || window.screen?.width || 0);
+  const h = Math.round(window.innerHeight || window.screen?.height || 0);
+  return w > 0 && h > 0 ? `${w}×${h}` : '';
+}
+
+function detectLanguage(): string {
+  if (typeof navigator === 'undefined') return '';
+  return (navigator.language || (Array.isArray(navigator.languages) ? navigator.languages[0] : '') || '').slice(0, 32);
+}
+
+export function deriveLocationFromTimezone(tz: string): { city: string; country: string; label: string } {
+  const clean = (tz || '').trim();
+  if (!clean) return { city: '', country: '', label: '' };
+  const exactMap: Record<string, { city: string; country: string; label: string }> = {
+    'Asia/Calcutta': { city: '', country: 'India', label: 'India (IST)' },
+    'Asia/Kolkata': { city: '', country: 'India', label: 'India (IST)' },
+    'Asia/Dubai': { city: 'Dubai', country: 'UAE', label: 'Dubai, UAE' },
+    'Asia/Riyadh': { city: 'Riyadh', country: 'Saudi Arabia', label: 'Riyadh, Saudi Arabia' },
+    'Asia/Singapore': { city: 'Singapore', country: 'Singapore', label: 'Singapore' },
+    'Asia/Dhaka': { city: 'Dhaka', country: 'Bangladesh', label: 'Dhaka, Bangladesh' },
+    'Asia/Kathmandu': { city: 'Kathmandu', country: 'Nepal', label: 'Kathmandu, Nepal' },
+    'Asia/Colombo': { city: 'Colombo', country: 'Sri Lanka', label: 'Colombo, Sri Lanka' },
+    'Europe/London': { city: 'London', country: 'UK', label: 'London, UK' },
+    'Europe/Berlin': { city: 'Berlin', country: 'Germany', label: 'Berlin, Germany' },
+    'America/New_York': { city: 'New York', country: 'USA', label: 'New York, USA' },
+    'America/Los_Angeles': { city: 'Los Angeles', country: 'USA', label: 'Los Angeles, USA' },
+    'America/Chicago': { city: 'Chicago', country: 'USA', label: 'Chicago, USA' },
+    'Australia/Sydney': { city: 'Sydney', country: 'Australia', label: 'Sydney, Australia' }
+  };
+  if (exactMap[clean]) return exactMap[clean];
+
+  const parts = clean.split('/');
+  if (parts.length >= 2) {
+    const cityPart = parts[parts.length - 1].replace(/_/g, ' ');
+    const continent = parts[0].replace(/_/g, ' ');
+    return { city: cityPart, country: continent, label: `${cityPart} (${continent})` };
+  }
+  return { city: '', country: '', label: clean };
 }
 
 function detectDeviceCategory(): DeviceCategory {
@@ -111,15 +184,15 @@ function detectOS(): string {
 }
 
 function getSafeReferrer(): string {
-  if (typeof document === 'undefined' || !document.referrer) return 'Direct';
+  if (typeof document === 'undefined' || !document.referrer) return 'Direct Visit';
   try {
     const refUrl = new URL(document.referrer);
     if (typeof window !== 'undefined' && refUrl.hostname === window.location.hostname) {
-      return 'Internal Navigation';
+      return 'Direct Visit';
     }
-    return refUrl.hostname.slice(0, 200);
+    return refUrl.hostname.replace(/^www\./i, '').slice(0, 200) || 'Direct Visit';
   } catch {
-    return 'Direct';
+    return 'Direct Visit';
   }
 }
 
@@ -130,7 +203,7 @@ function isDoNotTrackEnabled(): boolean {
 
 function getOrCreateAnonymousIds(): { visitorId: string; sessionId: string; isReturning: boolean } {
   if (typeof window === 'undefined') {
-    return { visitorId: 'vis_ssr', sessionId: 'sess_ssr', isReturning: false };
+    return { visitorId: 'VIS_SSR0000000', sessionId: 'sess_ssr', isReturning: false };
   }
 
   let visitorId = localStorage.getItem(VISITOR_ID_KEY);
@@ -138,7 +211,7 @@ function getOrCreateAnonymousIds(): { visitorId: string; sessionId: string; isRe
   let isReturning = visitedBefore;
 
   if (!visitorId) {
-    visitorId = generateId('vis');
+    visitorId = generateCompactVisitorId();
     localStorage.setItem(VISITOR_ID_KEY, visitorId);
     isReturning = false;
   }
@@ -159,14 +232,23 @@ function getOrCreateAnonymousIds(): { visitorId: string; sessionId: string; isRe
 function buildCurrentSessionPayload(): VisitorSession {
   const nowIso = new Date().toISOString();
   const durationSeconds = Math.max(0, Math.min(86400, Math.round((Date.now() - state.startedAtMs) / 1000)));
+  const currentScreen = detectScreenResolution() || state.screenResolution;
+  if (currentScreen) state.screenResolution = currentScreen;
+
+  const tzFallback = deriveLocationFromTimezone(state.timezone);
+  const resolvedApprox = state.approxLocation || tzFallback.label || state.timezone || 'Local Session';
+
   return {
     id: state.sessionId,
     visitor_id: state.visitorId,
     first_visit_at: new Date(state.startedAtMs).toISOString(),
     last_visit_at: nowIso,
-    approx_location: state.approxLocation,
-    city: state.city,
-    country: state.country,
+    approx_location: resolvedApprox,
+    city: state.city || tzFallback.city,
+    country: state.country || tzFallback.country,
+    timezone: state.timezone || undefined,
+    screen_resolution: state.screenResolution || undefined,
+    language: state.language || undefined,
     device_category: state.deviceCategory,
     browser: state.browser,
     os: state.os,
@@ -183,23 +265,32 @@ async function fetchApproximateGeoOnce(): Promise<void> {
   if (state.geoFetched || typeof fetch === 'undefined') return;
   state.geoFetched = true;
   try {
-    // Strictly proxy-header approximate location only — never requests precise GPS for website visitors
+    // Privacy-safe server approximate geo (proxy headers / cached IP geo) — never requests GPS
     const res = await fetch('/api/analytics/geo', { method: 'GET' });
     if (!res.ok) return;
     const data = await res.json();
     if (data && data.ok) {
-      state.city = typeof data.city === 'string' ? data.city.slice(0, 80) : '';
-      state.country = typeof data.country === 'string' ? data.country.slice(0, 80) : '';
-      state.approxLocation =
-        typeof data.approx_location === 'string' && data.approx_location.trim()
-          ? data.approx_location.slice(0, 160)
-          : 'Approximate location unavailable';
+      const serverCity = typeof data.city === 'string' ? data.city.trim().slice(0, 80) : '';
+      const serverCountry = typeof data.country === 'string' ? data.country.trim().slice(0, 80) : '';
+      const serverTz = typeof data.timezone === 'string' ? data.timezone.trim().slice(0, 80) : '';
+      const serverApprox = typeof data.approx_location === 'string' ? data.approx_location.trim().slice(0, 160) : '';
+
+      if (serverCity) state.city = serverCity;
+      if (serverCountry) state.country = serverCountry;
+      if (serverTz && !state.timezone) state.timezone = serverTz;
+      if (
+        serverApprox &&
+        serverApprox.toLowerCase() !== 'unavailable' &&
+        serverApprox.toLowerCase() !== 'approximate location unavailable'
+      ) {
+        state.approxLocation = serverApprox;
+      }
       if (state.initialized) {
         db.upsertVisitorSession(buildCurrentSessionPayload());
       }
     }
   } catch {
-    // Graceful fallback when running without backend proxy headers
+    // Graceful fallback: timezone-derived location is already populated
   }
 }
 
@@ -231,6 +322,13 @@ export const visitorAnalytics = {
     state.browser = detectBrowser();
     state.os = detectOS();
     state.referrer = getSafeReferrer();
+    state.timezone = detectTimezone();
+    state.screenResolution = detectScreenResolution();
+    state.language = detectLanguage();
+    const tzFallback = deriveLocationFromTimezone(state.timezone);
+    state.city = tzFallback.city;
+    state.country = tzFallback.country;
+    state.approxLocation = tzFallback.label;
     state.initialized = true;
 
     db.upsertVisitorSession(buildCurrentSessionPayload());

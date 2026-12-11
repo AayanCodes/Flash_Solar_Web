@@ -29,12 +29,19 @@ import {
   Database,
   Gauge,
   Globe,
-  RotateCcw
+  RotateCcw,
+  Smartphone,
+  Monitor,
+  Tablet,
+  Link2,
+  Languages,
+  UserCheck
 } from 'lucide-react';
 import { GoogleAuthProvider, onAuthStateChanged, signInWithPopup, signOut } from 'firebase/auth';
 import { auth, formatFirebaseAuthError } from '../../firebase/config';
 import { db } from '../../services/db';
 import {
+  deriveLocationFromTimezone,
   getAdminRequestHeaders,
   requestServerAdminSession
 } from '../../services/analytics';
@@ -104,7 +111,8 @@ function formatDateTime(iso: string | undefined): string {
     month: 'short',
     year: 'numeric',
     hour: '2-digit',
-    minute: '2-digit'
+    minute: '2-digit',
+    hour12: true
   });
 }
 
@@ -114,6 +122,70 @@ function formatDuration(seconds: number): string {
   const mins = Math.floor(s / 60);
   const rem = s % 60;
   return `${mins}m ${rem}s`;
+}
+
+function formatVisitorCodes(rawId: string | undefined): { badgeId: string; rawCode: string } {
+  const cleaned = (rawId || 'VIS_UNKNOWN').trim();
+  const parts = cleaned.split(/[_-]+/).filter(Boolean);
+  let suffix = cleaned;
+  if (parts.length >= 2 && parts[0].toLowerCase() === 'vis') {
+    suffix = parts[parts.length - 1];
+  } else if (cleaned.toLowerCase().startsWith('vis')) {
+    suffix = cleaned.slice(3).replace(/^[_-]+/, '');
+  }
+  const compact = suffix.replace(/[^a-zA-Z0-9]/g, '').toUpperCase().slice(0, 12) || 'SESSION';
+  return {
+    badgeId: `VIS-${compact}`,
+    rawCode: `VIS_${compact}`
+  };
+}
+
+function formatCheckedSectionLabel(rawPath: string): string {
+  const trimmed = (rawPath || '/').trim();
+  if (!trimmed || trimmed === '/' || trimmed === '#') return '#home';
+  const stripped = trimmed.replace(/^[#/]+/, '').split(/[?#]/)[0];
+  if (!stripped) return '#home';
+  return `#${stripped.toLowerCase()}`;
+}
+
+function resolveVisitorLocationLabel(session: VisitorSession): string {
+  const approx = (session.approx_location || '').trim();
+  const isGenericBad =
+    !approx ||
+    approx.toLowerCase() === 'unavailable' ||
+    approx.toLowerCase() === 'approximate location unavailable';
+  if (!isGenericBad) return approx;
+
+  const city = (session.city || '').trim();
+  const country = (session.country || '').trim();
+  if (city && country) return `${city}, ${country}`;
+  if (country) return country;
+
+  if (session.timezone) {
+    const derived = deriveLocationFromTimezone(session.timezone);
+    if (derived.label) return derived.label;
+  }
+  return 'Local Region';
+}
+
+function formatVisitorSource(referrer: string | undefined): string {
+  const raw = (referrer || '').trim();
+  if (
+    !raw ||
+    raw.toLowerCase() === 'direct' ||
+    raw.toLowerCase() === 'direct visit' ||
+    raw.toLowerCase() === 'internal navigation'
+  ) {
+    return 'Direct Visit';
+  }
+  return raw.replace(/^https?:\/\//i, '').replace(/^www\./i, '').split('/')[0] || 'Direct Visit';
+}
+
+function formatDeviceOsLabel(category: VisitorSession['device_category'], os: string | undefined): string {
+  const dev = category === 'mobile' ? 'Mobile' : category === 'tablet' ? 'Tablet' : 'Desktop';
+  const cleanOs = (os || '').trim();
+  if (!cleanOs || cleanOs.toLowerCase() === 'unknown') return dev;
+  return `${dev} · ${cleanOs}`;
 }
 
 function normalizePhoneDigits(phone: string): string {
@@ -260,6 +332,12 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
   const [selectedLeadId, setSelectedLeadId] = useState<string | null>(initialLeadId || null);
   const [newNoteText, setNewNoteText] = useState('');
   const [confirmDeleteLeadId, setConfirmDeleteLeadId] = useState<string | null>(null);
+
+  // Website Visitors tab filters & pagination
+  const [visitorSearchQuery, setVisitorSearchQuery] = useState('');
+  const [visitorDeviceFilter, setVisitorDeviceFilter] = useState<'all' | 'mobile' | 'desktop' | 'tablet'>('all');
+  const [visitorPage, setVisitorPage] = useState<number>(1);
+  const [confirmClearVisitors, setConfirmClearVisitors] = useState(false);
 
   // Firebase Auth state for Firestore Admin Sync
   const [firebaseAdminEmail, setFirebaseAdminEmail] = useState<string | null>(
@@ -418,6 +496,96 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
       totalNotes
     };
   }, [leads]);
+
+  // Executive Overview metrics (Top Form/Service, Today's Visits, Latest Activity)
+  const overviewHighlights = useMemo(() => {
+    const serviceCounts = new Map<string, number>();
+    leads.forEach(l => {
+      const label =
+        (l.project_type || '').trim() ||
+        (l.enquiry_type === 'quote' ? 'Solar EPC Quote Request' : 'General Project Enquiry');
+      serviceCounts.set(label, (serviceCounts.get(label) || 0) + 1);
+    });
+    let topServiceName = 'No enquiries yet';
+    let topServiceCount = 0;
+    for (const [name, count] of serviceCounts.entries()) {
+      if (count > topServiceCount) {
+        topServiceName = name;
+        topServiceCount = count;
+      }
+    }
+
+    const now = new Date();
+    const startOfTodayMs = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+    const visitsToday = localSessions.filter(s => {
+      const ts = Date.parse(s.last_visit_at || s.first_visit_at || '');
+      return Number.isFinite(ts) && ts >= startOfTodayMs;
+    }).length;
+
+    const latestSession = localSessions[0] || null;
+    const latestLead = leads[0] || null;
+    const latestSessionTs = latestSession ? Date.parse(latestSession.last_visit_at || '') : 0;
+    const latestLeadTs = latestLead ? Date.parse(latestLead.submitted_at || '') : 0;
+
+    let latestActivityTime = 'No activity yet';
+    let latestActivityMeta = 'Waiting for first visit';
+
+    if (latestSession && latestSessionTs >= latestLeadTs) {
+      latestActivityTime = formatDateTime(latestSession.last_visit_at);
+      const devLabel =
+        latestSession.device_category === 'mobile'
+          ? 'Mobile'
+          : latestSession.device_category === 'tablet'
+            ? 'Tablet'
+            : 'Desktop';
+      latestActivityMeta = `${devLabel} (${latestSession.browser || 'Browser'})`;
+    } else if (latestLead) {
+      latestActivityTime = formatDateTime(latestLead.submitted_at);
+      latestActivityMeta = `${latestLead.customer_name} · ${latestLead.enquiry_type === 'quote' ? 'Quote' : 'Contact'}`;
+    }
+
+    return {
+      topServiceName,
+      topServiceCount,
+      visitsToday,
+      latestActivityTime,
+      latestActivityMeta
+    };
+  }, [leads, localSessions]);
+
+  // Filtered Website Visitors
+  const filteredVisitorSessions = useMemo(() => {
+    const q = visitorSearchQuery.trim().toLowerCase();
+    return localSessions.filter(s => {
+      if (visitorDeviceFilter !== 'all' && s.device_category !== visitorDeviceFilter) return false;
+      if (!q) return true;
+      const codes = formatVisitorCodes(s.visitor_id);
+      const loc = resolveVisitorLocationLabel(s).toLowerCase();
+      const src = formatVisitorSource(s.referrer).toLowerCase();
+      const pages = (s.pages_visited || []).map(formatCheckedSectionLabel).join(' ').toLowerCase();
+      return (
+        codes.badgeId.toLowerCase().includes(q) ||
+        codes.rawCode.toLowerCase().includes(q) ||
+        (s.visitor_id || '').toLowerCase().includes(q) ||
+        loc.includes(q) ||
+        (s.timezone || '').toLowerCase().includes(q) ||
+        (s.browser || '').toLowerCase().includes(q) ||
+        (s.os || '').toLowerCase().includes(q) ||
+        (s.language || '').toLowerCase().includes(q) ||
+        (s.screen_resolution || '').toLowerCase().includes(q) ||
+        src.includes(q) ||
+        pages.includes(q)
+      );
+    });
+  }, [localSessions, visitorSearchQuery, visitorDeviceFilter]);
+
+  const VISITOR_PAGE_SIZE = 20;
+  const totalVisitorPages = Math.max(1, Math.ceil(filteredVisitorSessions.length / VISITOR_PAGE_SIZE));
+  const safeVisitorPage = Math.min(visitorPage, totalVisitorPages);
+  const paginatedVisitorSessions = useMemo(() => {
+    const start = (safeVisitorPage - 1) * VISITOR_PAGE_SIZE;
+    return filteredVisitorSessions.slice(start, start + VISITOR_PAGE_SIZE);
+  }, [filteredVisitorSessions, safeVisitorPage]);
 
   // Filtered Leads
   const filteredLeads = useMemo(() => {
@@ -957,6 +1125,22 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
     }
   };
 
+  const handleDeleteVisitorSession = (sessionId: string) => {
+    const ok = db.deleteVisitorSession(sessionId);
+    if (ok && onToast) {
+      onToast('Visitor session removed from local log.');
+    }
+  };
+
+  const handleClearAllVisitorSessions = () => {
+    const count = db.clearVisitorSessions(managerName);
+    setConfirmClearVisitors(false);
+    setVisitorPage(1);
+    if (onToast) {
+      onToast(`Cleared ${count} local visitor session(s).`);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Free-Tier Quota Warning Banner (renders automatically at >= 75% usage) */}
@@ -1076,76 +1260,70 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
         </div>
       )}
 
-      {/* 5 Core Lead KPI Cards */}
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
-        <div className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-2xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
-            Total Leads
+      {/* Top 4 Executive Summary Cards — Flash Solar Corporate Theme */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="p-4 sm:p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 hover:border-[#E9A923]/60 transition-colors">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
+            Total Inquiries
           </span>
-          <div className="font-outfit font-extrabold text-2xl text-[#20252B] dark:text-white mt-1 tabular-nums">
+          <div className="font-outfit font-extrabold text-2xl sm:text-3xl text-[#20252B] dark:text-white mt-1.5 tabular-nums">
             {kpis.total}
           </div>
-          <span className="text-[11px] text-neutral-500 dark:text-slate-400">
-            {kpis.quoteCount} quotes · {kpis.contactCount} contacts
-          </span>
+          <div className="text-xs font-semibold text-[#B47B09] dark:text-[#F6C65B] mt-1 tabular-nums">
+            {kpis.newCount} new unread
+            <span className="text-neutral-400 dark:text-slate-500 font-normal">
+              {' '}· {kpis.convertedCount} converted
+            </span>
+          </div>
         </div>
 
-        <div className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-2xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
-            New Leads
+        <div className="p-4 sm:p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 hover:border-[#E9A923]/60 transition-colors">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
+            Top Form / Service
           </span>
-          <div className="font-outfit font-extrabold text-2xl text-amber-600 dark:text-amber-400 mt-1 tabular-nums">
-            {kpis.newCount}
+          <div
+            className="font-outfit font-bold text-base sm:text-lg text-[#20252B] dark:text-white mt-2 truncate"
+            title={overviewHighlights.topServiceName}
+          >
+            {overviewHighlights.topServiceName}
           </div>
-          <span className="text-[11px] text-neutral-500 dark:text-slate-400">
-            Awaiting first response
-          </span>
+          <div className="text-xs font-semibold text-[#0274B3] dark:text-sky-400 mt-1 tabular-nums">
+            {overviewHighlights.topServiceCount} inquiry(s)
+          </div>
         </div>
 
-        <div className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-2xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
-            Follow-Up Leads
+        <div className="p-4 sm:p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 hover:border-[#E9A923]/60 transition-colors">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
+            Website Visits
           </span>
-          <div className="font-outfit font-extrabold text-2xl text-sky-600 dark:text-sky-400 mt-1 tabular-nums">
-            {kpis.followUpCount}
+          <div className="font-outfit font-extrabold text-2xl sm:text-3xl text-[#20252B] dark:text-white mt-1.5 tabular-nums">
+            {localSessions.length}
           </div>
-          <span className="text-[11px] text-neutral-500 dark:text-slate-400">
-            Active discussions &amp; surveys
-          </span>
+          <div className="text-xs font-semibold text-[#236B48] dark:text-emerald-400 mt-1 tabular-nums">
+            {overviewHighlights.visitsToday} today
+          </div>
         </div>
 
-        <div className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-2xs">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
-            Converted Leads
+        <div className="p-4 sm:p-5 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 hover:border-[#E9A923]/60 transition-colors">
+          <span className="text-[11px] font-bold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
+            Latest Activity
           </span>
-          <div className="font-outfit font-extrabold text-2xl text-[#236B48] dark:text-emerald-400 mt-1 tabular-nums">
-            {kpis.convertedCount}
+          <div className="font-outfit font-bold text-base sm:text-lg text-[#20252B] dark:text-white mt-2 tabular-nums truncate">
+            {overviewHighlights.latestActivityTime}
           </div>
-          <span className="text-[11px] text-emerald-700 dark:text-emerald-400 font-semibold">
-            {kpis.conversionPct}% conversion rate
-          </span>
-        </div>
-
-        <div className="p-4 bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 shadow-2xs col-span-2 lg:col-span-1">
-          <span className="text-[11px] font-semibold uppercase tracking-wider text-neutral-500 dark:text-slate-400">
-            Lost Leads
-          </span>
-          <div className="font-outfit font-extrabold text-2xl text-neutral-600 dark:text-slate-300 mt-1 tabular-nums">
-            {kpis.lostCount}
+          <div className="text-xs font-semibold text-[#0274B3] dark:text-sky-400 mt-1 truncate">
+            {overviewHighlights.latestActivityMeta}
           </div>
-          <span className="text-[11px] text-neutral-500 dark:text-slate-400">
-            Closed / disqualified
-          </span>
         </div>
       </div>
 
       {/* Sub-Navigation Tabs */}
       <div className="flex flex-wrap items-center gap-2 border-b border-neutral-200 dark:border-slate-800 pb-3">
         {[
-          { key: 'leads' as const, label: 'Lead Dashboard', icon: <FileText className="w-4 h-4" />, count: leads.length },
+          { key: 'leads' as const, label: 'Form Inquiries', icon: <FileText className="w-4 h-4" />, count: leads.length },
+          { key: 'local_activity' as const, label: 'Website Visitors', icon: <Users className="w-4 h-4" />, count: localSessions.length },
           { key: 'analytics' as const, label: 'Lead Analytics', icon: <BarChart3 className="w-4 h-4" /> },
-          { key: 'system_quota' as const, label: 'Resend Email & Quota Monitor', icon: <Gauge className="w-4 h-4" /> },
-          { key: 'local_activity' as const, label: 'Local Session Log', icon: <Activity className="w-4 h-4" />, count: localSessions.length }
+          { key: 'system_quota' as const, label: 'Resend & Quota', icon: <Gauge className="w-4 h-4" /> }
         ].map(tab => {
           const isActive = activeTab === tab.key;
           return (
@@ -1153,9 +1331,9 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
               key={tab.key}
               type="button"
               onClick={() => setActiveTab(tab.key)}
-              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+              className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition-colors cursor-pointer ${
                 isActive
-                  ? 'bg-[#20252B] dark:bg-[#E9A923] text-white dark:text-[#20252B] shadow-xs'
+                  ? 'bg-[#20252B] dark:bg-[#E9A923] text-white dark:text-[#20252B] border border-[#20252B] dark:border-[#E9A923]'
                   : 'bg-white dark:bg-[#131B2B] text-neutral-600 dark:text-slate-300 border border-neutral-200 dark:border-slate-800 hover:border-[#E9A923]'
               }`}
             >
@@ -1163,10 +1341,10 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
               <span>{tab.label}</span>
               {tab.count !== undefined && (
                 <span
-                  className={`px-1.5 py-0.5 rounded-full text-[10px] font-mono ${
+                  className={`px-1.5 py-0.5 rounded-md text-[10px] font-mono tabular-nums ${
                     isActive
-                      ? 'bg-white/20 dark:bg-[#20252B]/20'
-                      : 'bg-neutral-100 dark:bg-slate-800 text-neutral-600 dark:text-slate-300'
+                      ? 'bg-[#E9A923] text-[#20252B] dark:bg-[#20252B] dark:text-[#F6C65B]'
+                      : 'bg-neutral-100 dark:bg-slate-800 text-neutral-700 dark:text-slate-300'
                   }`}
                 >
                   {tab.count}
@@ -1178,10 +1356,40 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
       </div>
 
       {/* ================================================================= */}
-      {/* TAB 1: LEAD DASHBOARD (RECENT ENQUIRIES + FILTERED PAGINATED LIST) */}
+      {/* TAB 1: FORM INQUIRIES (PIPELINE STRIP + RECENT + DIRECTORY TABLE) */}
       {/* ================================================================= */}
       {activeTab === 'leads' && (
         <div className="space-y-6">
+          {/* Compact Pipeline Breakdown Strip */}
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
+            <div className="px-4 py-3 rounded-xl bg-white dark:bg-[#131B2B] border border-neutral-200 dark:border-slate-800 flex items-center justify-between">
+              <span className="font-semibold text-neutral-500 dark:text-slate-400">New</span>
+              <span className="font-outfit font-extrabold text-lg text-amber-600 dark:text-amber-400 tabular-nums">
+                {kpis.newCount}
+              </span>
+            </div>
+            <div className="px-4 py-3 rounded-xl bg-white dark:bg-[#131B2B] border border-neutral-200 dark:border-slate-800 flex items-center justify-between">
+              <span className="font-semibold text-neutral-500 dark:text-slate-400">Follow-Up</span>
+              <span className="font-outfit font-extrabold text-lg text-[#0274B3] dark:text-sky-400 tabular-nums">
+                {kpis.followUpCount}
+              </span>
+            </div>
+            <div className="px-4 py-3 rounded-xl bg-white dark:bg-[#131B2B] border border-neutral-200 dark:border-slate-800 flex items-center justify-between">
+              <span className="font-semibold text-neutral-500 dark:text-slate-400">
+                Converted <span className="text-[10px] text-[#236B48] dark:text-emerald-400">({kpis.conversionPct}%)</span>
+              </span>
+              <span className="font-outfit font-extrabold text-lg text-[#236B48] dark:text-emerald-400 tabular-nums">
+                {kpis.convertedCount}
+              </span>
+            </div>
+            <div className="px-4 py-3 rounded-xl bg-white dark:bg-[#131B2B] border border-neutral-200 dark:border-slate-800 flex items-center justify-between">
+              <span className="font-semibold text-neutral-500 dark:text-slate-400">Lost</span>
+              <span className="font-outfit font-extrabold text-lg text-neutral-600 dark:text-slate-300 tabular-nums">
+                {kpis.lostCount}
+              </span>
+            </div>
+          </div>
+
           {/* Recent Enquiries Strip */}
           {recentLeads.length > 0 && (
             <div className="bg-white dark:bg-[#131B2B] rounded-2xl border border-neutral-200 dark:border-slate-800 p-4 sm:p-5 space-y-3">
@@ -2238,90 +2446,300 @@ export const VisitorAnalyticsManager: React.FC<VisitorAnalyticsManagerProps> = (
       )}
 
       {/* ================================================================= */}
-      {/* TAB 4: LOCAL BROWSER SESSION LOG (ZERO FIRESTORE WRITES)          */}
+      {/* TAB 2: WEBSITE VISITORS (RICH FLASH SOLAR VISITOR CARDS)          */}
       {/* ================================================================= */}
       {activeTab === 'local_activity' && (
-        <div className="bg-white dark:bg-[#131B2B] rounded-2xl border border-neutral-200 dark:border-slate-800 p-5 space-y-4">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <h3 className="font-outfit font-bold text-base text-[#20252B] dark:text-white">
-                Local Browser Session Summary (Zero Cloud Writes)
-              </h3>
-              <p className="text-xs text-neutral-500 dark:text-slate-400">
-                Kept exclusively in local browser storage so browsing activity never consumes Firestore quota or creates leads.
-              </p>
-            </div>
-            <div className="flex items-center gap-2 text-xs">
-              <select
-                value={retentionConfig.retention_days}
-                onChange={e => db.setAnalyticsRetentionDays(Number(e.target.value) as 30 | 90 | 180 | 365)}
-                className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
-              >
-                <option value={30}>Retain 30 Days</option>
-                <option value={90}>Retain 90 Days</option>
-                <option value={180}>Retain 180 Days</option>
-                <option value={365}>Retain 365 Days</option>
-              </select>
-              <button
-                type="button"
-                onClick={handlePurgeLocalActivity}
-                className="px-3 py-1.5 rounded-lg bg-neutral-100 dark:bg-slate-800 hover:bg-[#E9A923] hover:text-[#20252B] font-bold text-neutral-700 dark:text-slate-200 transition-colors"
-              >
-                Purge Expired
-              </button>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-xs">
-            <div className="p-3 rounded-xl bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-700">
-              <div className="text-neutral-500 dark:text-slate-400">Local Sessions</div>
-              <div className="font-outfit font-extrabold text-xl text-neutral-900 dark:text-white mt-0.5">
-                {localSessions.length}
+        <div className="space-y-4">
+          {/* Visitors Filter & Retention Toolbar */}
+          <div className="bg-white dark:bg-[#131B2B] rounded-2xl border border-neutral-200 dark:border-slate-800 p-4 sm:p-5 space-y-4">
+            <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+              <div>
+                <h3 className="font-outfit font-bold text-base text-[#20252B] dark:text-white">
+                  Website Visitors &amp; Session Activity
+                </h3>
+                <p className="text-xs text-neutral-500 dark:text-slate-400 mt-0.5">
+                  Showing {filteredVisitorSessions.length} of {localSessions.length} tracked visit{localSessions.length === 1 ? '' : 's'} ({localPageViews.length} page views · 0 Firestore writes used).
+                </p>
               </div>
-            </div>
-            <div className="p-3 rounded-xl bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-700">
-              <div className="text-neutral-500 dark:text-slate-400">Local Page Views</div>
-              <div className="font-outfit font-extrabold text-xl text-neutral-900 dark:text-white mt-0.5">
-                {localPageViews.length}
-              </div>
-            </div>
-            <div className="p-3 rounded-xl bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-700 col-span-2 sm:col-span-1">
-              <div className="text-neutral-500 dark:text-slate-400">Firestore Writes Used</div>
-              <div className="font-outfit font-extrabold text-xl text-[#236B48] dark:text-emerald-400 mt-0.5">
-                0
-              </div>
-            </div>
-          </div>
-
-          {localSessions.length > 0 && (
-            <div className="overflow-x-auto">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-neutral-50 dark:bg-[#0D1320] text-neutral-500 dark:text-slate-400 uppercase text-[10px] tracking-wider border-b border-neutral-200 dark:border-slate-800">
-                  <tr>
-                    <th className="px-3 py-2.5 font-bold">Anonymous ID</th>
-                    <th className="px-3 py-2.5 font-bold">Last Seen</th>
-                    <th className="px-3 py-2.5 font-bold">Approx. Location</th>
-                    <th className="px-3 py-2.5 font-bold">Pages Viewed</th>
-                    <th className="px-3 py-2.5 font-bold text-right">Duration</th>
-                  </tr>
-                </thead>
-                <tbody className="divide-y divide-neutral-100 dark:divide-slate-800/80">
-                  {localSessions.slice(0, 15).map(s => (
-                    <tr key={s.id}>
-                      <td className="px-3 py-2.5 font-mono text-[11px]">{s.visitor_id}</td>
-                      <td className="px-3 py-2.5">{formatDateTime(s.last_visit_at)}</td>
-                      <td className="px-3 py-2.5 inline-flex items-center gap-1 text-neutral-600 dark:text-slate-300">
-                        <Globe className="w-3 h-3 text-neutral-400" />
-                        <span>{s.approx_location}</span>
-                      </td>
-                      <td className="px-3 py-2.5 font-mono text-[11px] text-neutral-500 dark:text-slate-400">
-                        {(s.pages_visited || []).join(', ') || '/'}
-                      </td>
-                      <td className="px-3 py-2.5 text-right font-mono">{formatDuration(s.duration_seconds)}</td>
-                    </tr>
+              <div className="flex flex-wrap items-center gap-2 text-xs">
+                <select
+                  value={retentionConfig.retention_days}
+                  onChange={e => db.setAnalyticsRetentionDays(Number(e.target.value) as 30 | 90 | 180 | 365)}
+                  className="px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
+                >
+                  <option value={30}>Retain 30 Days</option>
+                  <option value={90}>Retain 90 Days</option>
+                  <option value={180}>Retain 180 Days</option>
+                  <option value={365}>Retain 365 Days</option>
+                </select>
+                <button
+                  type="button"
+                  onClick={handlePurgeLocalActivity}
+                  className="px-3 py-1.5 rounded-lg bg-neutral-100 dark:bg-slate-800 hover:bg-[#E9A923] hover:text-[#20252B] font-bold text-neutral-700 dark:text-slate-200 transition-colors cursor-pointer"
+                >
+                  Purge Expired
+                </button>
+                {localSessions.length > 0 &&
+                  (confirmClearVisitors ? (
+                    <div className="inline-flex items-center gap-1.5 px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/50 border border-red-200 dark:border-red-800">
+                      <span className="text-[11px] font-semibold text-red-700 dark:text-red-300">Clear all?</span>
+                      <button
+                        type="button"
+                        onClick={handleClearAllVisitorSessions}
+                        className="px-2 py-0.5 rounded bg-red-600 text-white text-[11px] font-bold cursor-pointer"
+                      >
+                        Yes
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setConfirmClearVisitors(false)}
+                        className="px-2 py-0.5 rounded bg-neutral-200 dark:bg-slate-700 text-neutral-700 dark:text-slate-200 text-[11px] font-semibold cursor-pointer"
+                      >
+                        No
+                      </button>
+                    </div>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => setConfirmClearVisitors(true)}
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-red-200 dark:border-red-900/70 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/40 font-semibold transition-colors cursor-pointer"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                      <span>Clear Log</span>
+                    </button>
                   ))}
-                </tbody>
-              </table>
+              </div>
+            </div>
+
+            {/* Search & Device Filter Row */}
+            <div className="flex flex-col sm:flex-row gap-2.5 text-xs">
+              <div className="relative flex-1">
+                <Search className="w-3.5 h-3.5 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2" />
+                <input
+                  type="text"
+                  value={visitorSearchQuery}
+                  onChange={e => {
+                    setVisitorSearchQuery(e.target.value);
+                    setVisitorPage(1);
+                  }}
+                  placeholder="Search Visitor ID, location, timezone, browser, source, or #section..."
+                  className="w-full pl-9 pr-3 py-2 rounded-lg border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 focus:border-[#E9A923] focus:outline-none"
+                />
+              </div>
+              <div className="flex items-center gap-1.5 shrink-0">
+                {(['all', 'mobile', 'desktop', 'tablet'] as const).map(dev => (
+                  <button
+                    key={dev}
+                    type="button"
+                    onClick={() => {
+                      setVisitorDeviceFilter(dev);
+                      setVisitorPage(1);
+                    }}
+                    className={`px-3 py-2 rounded-lg font-bold capitalize transition-colors cursor-pointer ${
+                      visitorDeviceFilter === dev
+                        ? 'bg-[#20252B] dark:bg-[#E9A923] text-white dark:text-[#20252B]'
+                        : 'bg-neutral-100 dark:bg-[#1A2438] text-neutral-600 dark:text-slate-300 hover:bg-neutral-200 dark:hover:bg-slate-800'
+                    }`}
+                  >
+                    {dev === 'all' ? 'All Devices' : dev}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* Visitor Cards Feed (Screenshot-inspired structure in Flash Solar corporate styling) */}
+          {paginatedVisitorSessions.length === 0 ? (
+            <div className="bg-white dark:bg-[#131B2B] rounded-2xl border border-neutral-200 dark:border-slate-800 p-10 text-center space-y-2">
+              <Users className="w-8 h-8 text-[#E9A923] mx-auto" />
+              <h4 className="font-outfit font-bold text-sm text-[#20252B] dark:text-white">
+                {localSessions.length === 0
+                  ? 'No website visitor sessions logged yet'
+                  : 'No visitor sessions match your search filter'}
+              </h4>
+              <p className="text-xs text-neutral-500 dark:text-slate-400 max-w-md mx-auto">
+                {localSessions.length === 0
+                  ? 'Browse any public Flash Solar page to see live visitor telemetry including device, browser, location, timezone, screen size, and sections checked.'
+                  : 'Try clearing your search text or switching back to All Devices.'}
+              </p>
+              {(visitorSearchQuery || visitorDeviceFilter !== 'all') && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setVisitorSearchQuery('');
+                    setVisitorDeviceFilter('all');
+                    setVisitorPage(1);
+                  }}
+                  className="mt-2 inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-[#20252B] dark:bg-[#E9A923] text-white dark:text-[#20252B] text-xs font-bold cursor-pointer"
+                >
+                  <RotateCcw className="w-3.5 h-3.5" />
+                  <span>Reset Visitor Filters</span>
+                </button>
+              )}
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {paginatedVisitorSessions.map(s => {
+                const { badgeId, rawCode } = formatVisitorCodes(s.visitor_id);
+                const locationLabel = resolveVisitorLocationLabel(s);
+                const sourceLabel = formatVisitorSource(s.referrer);
+                const deviceOsLabel = formatDeviceOsLabel(s.device_category, s.os);
+                const checkedSections = (s.pages_visited && s.pages_visited.length > 0 ? s.pages_visited : ['/']).map(
+                  formatCheckedSectionLabel
+                );
+                const uniqueChecked = Array.from(new Set(checkedSections));
+                const DeviceIcon =
+                  s.device_category === 'mobile'
+                    ? Smartphone
+                    : s.device_category === 'tablet'
+                      ? Tablet
+                      : Monitor;
+
+                return (
+                  <div
+                    key={s.id}
+                    className="bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 hover:border-[#E9A923]/60 p-4 sm:p-5 space-y-3 transition-colors"
+                  >
+                    {/* Row 1: Visitor ID, Device·OS, Browser Chips + Duration & Delete */}
+                    <div className="flex flex-wrap items-center justify-between gap-2.5">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#20252B] text-[#F6C65B] dark:bg-[#E9A923]/15 dark:text-[#F6C65B] border border-[#20252B] dark:border-[#E9A923]/35 text-[11px] font-bold font-mono">
+                          <UserCheck className="w-3.5 h-3.5 shrink-0" />
+                          <span>Visitor ID: {badgeId}</span>
+                        </span>
+
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-emerald-50 dark:bg-emerald-950/50 text-[#236B48] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800/70 text-[11px] font-bold">
+                          <DeviceIcon className="w-3.5 h-3.5 shrink-0" />
+                          <span>{deviceOsLabel}</span>
+                        </span>
+
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-sky-50 dark:bg-sky-950/50 text-[#0274B3] dark:text-sky-300 border border-sky-200 dark:border-sky-800/70 text-[11px] font-bold">
+                          <Globe className="w-3.5 h-3.5 shrink-0" />
+                          <span>{s.browser || 'Web Browser'}</span>
+                        </span>
+
+                        {s.is_returning && (
+                          <span className="text-[11px] font-semibold text-[#B47B09] dark:text-[#F6C65B]">
+                            · Returning Visitor
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="flex items-center gap-2.5 shrink-0">
+                        {s.duration_seconds > 0 && (
+                          <span className="text-[11px] font-mono text-neutral-500 dark:text-slate-400 tabular-nums">
+                            {formatDuration(s.duration_seconds)}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteVisitorSession(s.id)}
+                          title="Delete visitor session"
+                          aria-label={`Delete visitor ${badgeId}`}
+                          className="w-8 h-8 rounded-lg border border-red-200 dark:border-red-900/70 bg-red-50/70 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-600 hover:text-white dark:hover:bg-red-600 dark:hover:text-white flex items-center justify-center transition-colors cursor-pointer"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Row 2: Telemetry Details (ID, Timestamp, Location, Timezone, Source, Screen, Lang) */}
+                    <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-neutral-600 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1.5">
+                        <Activity className="w-3.5 h-3.5 text-[#E9A923] shrink-0" />
+                        <span>ID:</span>
+                        <strong className="font-mono text-[#20252B] dark:text-white">{rawCode}</strong>
+                      </span>
+
+                      <span className="inline-flex items-center gap-1.5 tabular-nums">
+                        <Clock className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                        <span>{formatDateTime(s.last_visit_at || s.first_visit_at)}</span>
+                      </span>
+
+                      <span className="inline-flex items-center gap-1.5">
+                        <MapPin className="w-3.5 h-3.5 text-[#236B48] dark:text-emerald-400 shrink-0" />
+                        <span>Location:</span>
+                        <strong className="text-[#20252B] dark:text-white">{locationLabel}</strong>
+                      </span>
+
+                      {s.timezone && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Globe className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                          <span>Timezone:</span>
+                          <strong className="text-[#20252B] dark:text-white font-mono text-[11px]">{s.timezone}</strong>
+                        </span>
+                      )}
+
+                      <span className="inline-flex items-center gap-1.5">
+                        <Link2 className="w-3.5 h-3.5 text-[#0274B3] dark:text-sky-400 shrink-0" />
+                        <span>Source:</span>
+                        <strong className="text-[#0274B3] dark:text-sky-400">{sourceLabel}</strong>
+                      </span>
+
+                      {s.screen_resolution && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Monitor className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                          <span>Screen:</span>
+                          <strong className="font-mono text-[#20252B] dark:text-slate-200 tabular-nums">
+                            {s.screen_resolution}
+                          </strong>
+                        </span>
+                      )}
+
+                      {s.language && (
+                        <span className="inline-flex items-center gap-1.5">
+                          <Languages className="w-3.5 h-3.5 text-neutral-400 shrink-0" />
+                          <span>Lang:</span>
+                          <strong className="font-mono text-[#20252B] dark:text-slate-200">{s.language}</strong>
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Row 3: Checked Sections / Pages Viewed */}
+                    <div className="pt-2 border-t border-neutral-100 dark:border-slate-800/80 flex flex-wrap items-center gap-2">
+                      {uniqueChecked.map(sec => (
+                        <span
+                          key={`${s.id}-${sec}`}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-neutral-50 dark:bg-[#1A2438] border border-neutral-200 dark:border-slate-700/80 text-[11px] font-semibold text-[#20252B] dark:text-slate-200"
+                        >
+                          <Eye className="w-3 h-3 text-[#236B48] dark:text-[#E9A923] shrink-0" />
+                          <span>Checked {sec}</span>
+                        </span>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Pagination Footer for Visitor Cards */}
+          {totalVisitorPages > 1 && (
+            <div className="flex items-center justify-between bg-white dark:bg-[#131B2B] rounded-xl border border-neutral-200 dark:border-slate-800 px-4 py-3 text-xs">
+              <span className="text-neutral-500 dark:text-slate-400 tabular-nums">
+                Page <strong className="text-[#20252B] dark:text-white">{safeVisitorPage}</strong> of{' '}
+                <strong className="text-[#20252B] dark:text-white">{totalVisitorPages}</strong>
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={safeVisitorPage <= 1}
+                  onClick={() => setVisitorPage(p => Math.max(1, p - 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 disabled:opacity-40 text-neutral-700 dark:text-slate-200 font-semibold cursor-pointer"
+                >
+                  <ChevronLeft className="w-3.5 h-3.5" />
+                  <span>Prev</span>
+                </button>
+                <button
+                  type="button"
+                  disabled={safeVisitorPage >= totalVisitorPages}
+                  onClick={() => setVisitorPage(p => Math.min(totalVisitorPages, p + 1))}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg border border-neutral-300 dark:border-slate-700 disabled:opacity-40 text-neutral-700 dark:text-slate-200 font-semibold cursor-pointer"
+                >
+                  <span>Next</span>
+                  <ChevronRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
             </div>
           )}
         </div>

@@ -209,10 +209,37 @@ async function verifyAdminRequest(
   return { authorized: false };
 }
 
-function extractApproximateGeo(req: Request): { city: string; country: string; label: string } {
+interface GeoResult {
+  city: string;
+  region: string;
+  country: string;
+  timezone: string;
+  label: string;
+}
+
+const geoCache = new Map<string, { data: GeoResult; expiresAt: number }>();
+const GEO_CACHE_TTL_MS = 30 * 60 * 1000;
+
+function isPrivateOrLoopbackIp(ip: string): boolean {
+  const clean = ip.replace(/^::ffff:/, '').trim();
+  if (!clean || clean === 'unknown' || clean === '::1' || clean === 'localhost') return true;
+  if (clean.startsWith('127.') || clean.startsWith('10.') || clean.startsWith('192.168.') || clean.startsWith('169.254.')) {
+    return true;
+  }
+  if (/^172\.(1[6-9]|2\d|3[0-1])\./.test(clean)) return true;
+  if (clean.startsWith('fc') || clean.startsWith('fd') || clean.startsWith('fe80:')) return true;
+  return false;
+}
+
+async function resolveApproximateGeo(req: Request): Promise<GeoResult> {
   const getHeader = (name: string): string => {
     const val = req.headers[name];
-    return typeof val === 'string' ? decodeURIComponent(val).trim().slice(0, 80) : '';
+    if (typeof val !== 'string') return '';
+    try {
+      return decodeURIComponent(val).trim().slice(0, 80);
+    } catch {
+      return val.trim().slice(0, 80);
+    }
   };
 
   const country =
@@ -222,6 +249,12 @@ function extractApproximateGeo(req: Request): { city: string; country: string; l
     getHeader('x-country-code') ||
     '';
 
+  const region =
+    getHeader('cf-region') ||
+    getHeader('x-vercel-ip-country-region') ||
+    getHeader('x-appengine-region') ||
+    '';
+
   const city =
     getHeader('cf-ipcity') ||
     getHeader('x-vercel-ip-city') ||
@@ -229,13 +262,74 @@ function extractApproximateGeo(req: Request): { city: string; country: string; l
     getHeader('x-city') ||
     '';
 
+  const timezone =
+    getHeader('cf-timezone') ||
+    getHeader('x-vercel-ip-timezone') ||
+    '';
+
   if (city && country && country !== 'XX') {
-    return { city, country, label: `${city}, ${country}` };
+    const label = region && region.toLowerCase() !== city.toLowerCase()
+      ? `${city}, ${region}, ${country}`
+      : `${city}, ${country}`;
+    return { city, region, country, timezone, label };
   }
   if (country && country !== 'XX') {
-    return { city: '', country, label: country };
+    return { city: '', region, country, timezone, label: region ? `${region}, ${country}` : country };
   }
-  return { city: '', country: '', label: 'Unavailable' };
+
+  // Fallback: approximate city/country from public client IP via HTTPS lookup (cached 30m, 2.5s timeout)
+  const rawIp = getClientIp(req).replace(/^::ffff:/, '').trim();
+  if (!isPrivateOrLoopbackIp(rawIp)) {
+    const cached = geoCache.get(rawIp);
+    if (cached && cached.expiresAt > Date.now()) {
+      return cached.data;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 2500);
+    try {
+      const resp = await fetch(`https://ipwho.is/${encodeURIComponent(rawIp)}`, {
+        signal: controller.signal,
+        headers: { Accept: 'application/json' },
+      });
+      if (resp.ok) {
+        const data = (await resp.json().catch(() => null)) as {
+          success?: boolean;
+          city?: string;
+          region?: string;
+          country?: string;
+          timezone?: { id?: string };
+        } | null;
+        if (data && data.success) {
+          const resolvedCity = cleanString(data.city, 80);
+          const resolvedRegion = cleanString(data.region, 80);
+          const resolvedCountry = cleanString(data.country, 80);
+          const resolvedTz = cleanString(data.timezone?.id, 80);
+          const parts = [resolvedCity, resolvedRegion, resolvedCountry].filter(
+            (v, idx, arr) => v.length > 0 && arr.findIndex((x) => x.toLowerCase() === v.toLowerCase()) === idx
+          );
+          const result: GeoResult = {
+            city: resolvedCity,
+            region: resolvedRegion,
+            country: resolvedCountry,
+            timezone: resolvedTz,
+            label: parts.join(', '),
+          };
+          geoCache.set(rawIp, { data: result, expiresAt: Date.now() + GEO_CACHE_TTL_MS });
+          if (geoCache.size > 500) {
+            const oldestKey = geoCache.keys().next().value;
+            if (oldestKey) geoCache.delete(oldestKey);
+          }
+          return result;
+        }
+      }
+    } catch {
+      // Graceful fallback — client will resolve region from browser timezone
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+
+  return { city: '', region: '', country: '', timezone: '', label: '' };
 }
 
 async function handleLeadNotification(req: Request, res: Response) {
@@ -383,17 +477,19 @@ async function startServer() {
     });
   });
 
-  // Privacy-conscious approximate geo lookup from proxy headers only (no GPS, no IP exposed)
-  app.get('/api/analytics/geo', (req: Request, res: Response) => {
+  // Privacy-conscious approximate geo lookup from proxy headers or cached IP geo (no GPS, no IP exposed)
+  app.get('/api/analytics/geo', async (req: Request, res: Response) => {
     const ip = getClientIp(req);
     if (isRateLimited(`geo:${ip}`, 60, 15 * 60 * 1000)) {
       return res.status(429).json({ ok: false, error: 'Too many requests.' });
     }
-    const geo = extractApproximateGeo(req);
+    const geo = await resolveApproximateGeo(req);
     return res.json({
       ok: true,
       city: geo.city,
+      region: geo.region,
       country: geo.country,
+      timezone: geo.timezone,
       approx_location: geo.label,
     });
   });
