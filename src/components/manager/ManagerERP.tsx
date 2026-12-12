@@ -49,7 +49,8 @@ import {
   ExternalLink,
   RotateCcw,
   Sparkles,
-  ArrowRight
+  ArrowRight,
+  Receipt
 } from 'lucide-react';
 import { db, UserSession } from '../../services/db';
 import { getFirebaseStatus } from '../../firebase/config';
@@ -89,6 +90,9 @@ import { DeleteEmployeeModal } from './DeleteEmployeeModal';
 import { AttendanceLocationModal } from './AttendanceLocationModal';
 import { ProjectEditorModal } from './ProjectEditorModal';
 import { IndiaMapManager } from './IndiaMapManager';
+import { InvoiceManagementModule } from './documents/InvoiceManagementModule';
+import { OfferLetterManagementModule } from './documents/OfferLetterManagementModule';
+import { documentService } from '../../services/documentService';
 import { isValidCoordinate } from '../../services/projectGeo';
 import { formatCoordinates, buildGoogleMapsDirectionsUrl } from '../../services/geolocation';
 import { ThemeToggle } from '../ui/ThemeToggle';
@@ -113,6 +117,8 @@ type MainModule =
   | 'employee_mgmt'
   | 'homepage_mgmt'
   | 'india_map_mgmt'
+  | 'invoice_mgmt'
+  | 'offer_letter_mgmt'
   | 'website_mgmt'
   | 'visitor_analytics'
   | 'recruitment_mgmt'
@@ -148,6 +154,9 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   const validInitialModule: MainModule =
     initialModule === 'visitor_analytics' ||
     initialModule === 'homepage_mgmt' ||
+    initialModule === 'india_map_mgmt' ||
+    initialModule === 'invoice_mgmt' ||
+    initialModule === 'offer_letter_mgmt' ||
     initialModule === 'website_mgmt' ||
     initialModule === 'recruitment_mgmt' ||
     initialModule === 'project_mgmt' ||
@@ -171,7 +180,12 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   };
 
   useEffect(() => {
-    return db.subscribe(() => setRefreshKey(k => k + 1));
+    const unsubDb = db.subscribe(() => setRefreshKey(k => k + 1));
+    const unsubDocs = documentService.subscribe(() => setRefreshKey(k => k + 1));
+    return () => {
+      unsubDb();
+      unsubDocs();
+    };
   }, []);
 
   // Live Database Queries
@@ -194,6 +208,8 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   const projects = db.getProjects();
   const indiaMapEntries = db.getIndiaMapEntries();
   const publishedIndiaMapCount = indiaMapEntries.filter(e => e.visibility_status === 'Published').length;
+  const invoicesCount = documentService.getInvoices().length;
+  const offerLettersCount = documentService.getOfferLetters().length;
   const projectAssignments = db.getProjectAssignments();
   const policies = db.getPolicies();
   const announcements = db.getAnnouncements();
@@ -879,6 +895,50 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               </span>
             </button>
 
+            {/* Module 1: Invoice Management */}
+            <button
+              onClick={() => { setActiveModule('invoice_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'invoice_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <Receipt className={`w-4 h-4 shrink-0 ${activeModule === 'invoice_mgmt' ? 'text-[#20252B]' : 'text-emerald-400'}`} />
+                <span className="truncate">Invoice Management</span>
+              </div>
+              <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded shrink-0 ${
+                activeModule === 'invoice_mgmt'
+                  ? 'bg-[#20252B] text-[#F6C65B]'
+                  : 'bg-neutral-800 text-neutral-300'
+              }`}>
+                {invoicesCount}
+              </span>
+            </button>
+
+            {/* Module 2: Offer Letter Management */}
+            <button
+              onClick={() => { setActiveModule('offer_letter_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'offer_letter_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <FileCheck className={`w-4 h-4 shrink-0 ${activeModule === 'offer_letter_mgmt' ? 'text-[#20252B]' : 'text-emerald-400'}`} />
+                <span className="truncate">Offer Letter Management</span>
+              </div>
+              <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded shrink-0 ${
+                activeModule === 'offer_letter_mgmt'
+                  ? 'bg-[#20252B] text-[#F6C65B]'
+                  : 'bg-neutral-800 text-neutral-300'
+              }`}>
+                {offerLettersCount}
+              </span>
+            </button>
+
             {/* 3. Website Management */}
             <button
               onClick={() => { setActiveModule('website_mgmt'); setSidebarOpen(false); }}
@@ -1020,6 +1080,8 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 {activeModule === 'employee_mgmt' && `Employee Management · ${employeeSubSections.find(s => s.key === employeeSubSection)?.label}`}
                 {activeModule === 'homepage_mgmt' && 'Homepage Management Control Center'}
                 {activeModule === 'india_map_mgmt' && 'India Map Manager · Homepage Presence Control'}
+                {activeModule === 'invoice_mgmt' && 'Invoice Management · Corporate Billing & Tax Invoices'}
+                {activeModule === 'offer_letter_mgmt' && 'Offer Letter Management · Confidential HR Documents'}
                 {activeModule === 'website_mgmt' && 'Website Management & CMS Engine'}
                 {activeModule === 'visitor_analytics' && 'Lead Management & Analytics'}
                 {activeModule === 'recruitment_mgmt' && 'Talent Recruitment & Enrolment Pipeline'}
@@ -2240,6 +2302,34 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               entries={indiaMapEntries}
               existingProjects={projects}
               managerName={managerName}
+              onToast={showToast}
+            />
+          )}
+
+          {/* ======================================================== */}
+          {/* MODULE 1: INVOICE MANAGEMENT                             */}
+          {/* ======================================================== */}
+          {activeModule === 'invoice_mgmt' && (
+            <InvoiceManagementModule
+              managerName={managerName}
+              managerEmail={session.user.email}
+              managerRole={managerRole}
+              onToast={showToast}
+            />
+          )}
+
+          {/* ======================================================== */}
+          {/* MODULE 2: OFFER LETTER MANAGEMENT                        */}
+          {/* ======================================================== */}
+          {activeModule === 'offer_letter_mgmt' && (
+            <OfferLetterManagementModule
+              managerName={managerName}
+              managerEmail={session.user.email}
+              managerRole={managerRole}
+              employees={employees}
+              applications={applications}
+              departments={departments}
+              designations={designations}
               onToast={showToast}
             />
           )}

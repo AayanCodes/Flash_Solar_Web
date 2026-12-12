@@ -551,5 +551,167 @@ service cloud.firestore {
         ]);
       allow delete: if isAdmin() && isValidId(entryId);
     }
+
+    // =========================================================================
+    // COLLECTION: documentSettings (Manager-Only Letterhead & Numbering Config)
+    // =========================================================================
+    match /documentSettings/{settingId} {
+      function isValidDocumentSettings() {
+        let d = request.resource.data;
+        return isValidId(settingId)
+          && d.keys().hasAll(['id', 'company', 'numbering', 'updated_at'])
+          && d.keys().hasOnly([
+            'id', 'company', 'numbering',
+            'default_invoice_payment_terms', 'default_invoice_notes',
+            'updated_at', 'updated_by'
+          ])
+          && d.id == settingId
+          && d.company is map
+          && d.numbering is map
+          && (!('default_invoice_payment_terms' in d) || isBoundedString(d.default_invoice_payment_terms, 0, 160))
+          && (!('default_invoice_notes' in d) || isBoundedString(d.default_invoice_notes, 0, 1500))
+          && isBoundedString(d.updated_at, 10, 64)
+          && (!('updated_by' in d) || isBoundedString(d.updated_by, 0, 120));
+      }
+
+      allow get: if isAdmin() && isValidId(settingId);
+      allow list: if isAdmin() && isBoundedQuery(20);
+      allow create, update: if isAdmin() && isValidDocumentSettings();
+      allow delete: if false;
+    }
+
+    // =========================================================================
+    // COLLECTION: invoices (Confidential Client Invoices — Strictly Admin-Only)
+    // =========================================================================
+    match /invoices/{invoiceId} {
+      function isValidInvoice() {
+        let d = request.resource.data;
+        return isValidId(invoiceId)
+          && d.keys().hasAll([
+            'id', 'invoice_number', 'invoice_date', 'due_date', 'invoice_type',
+            'document_status', 'payment_status', 'company', 'gst_applicable',
+            'gst_confirmed_by_admin', 'gst_mode', 'gst_rate', 'place_of_supply',
+            'payment_terms', 'client', 'project', 'items', 'discount_type',
+            'discount_value', 'subtotal', 'discount_amount', 'taxable_amount',
+            'cgst_rate', 'sgst_rate', 'igst_rate', 'cgst_amount', 'sgst_amount',
+            'igst_amount', 'total_gst_amount', 'grand_total', 'amount_paid',
+            'balance_due', 'amount_in_words', 'notes', 'payments', 'history',
+            'revision_number', 'created_by', 'created_at', 'updated_at'
+          ])
+          && d.keys().hasOnly([
+            'id', 'invoice_number', 'invoice_date', 'due_date', 'invoice_type',
+            'document_status', 'payment_status', 'company', 'gst_applicable',
+            'gst_confirmed_by_admin', 'gst_mode', 'gst_rate', 'place_of_supply',
+            'payment_terms', 'client', 'project', 'items', 'discount_type',
+            'discount_value', 'subtotal', 'discount_amount', 'taxable_amount',
+            'cgst_rate', 'sgst_rate', 'igst_rate', 'cgst_amount', 'sgst_amount',
+            'igst_amount', 'total_gst_amount', 'grand_total', 'amount_paid',
+            'balance_due', 'amount_in_words', 'notes', 'payments', 'history',
+            'revision_number', 'duplicated_from_number', 'created_by',
+            'created_at', 'updated_at', 'finalized_at'
+          ])
+          && d.id == invoiceId
+          && isBoundedString(d.invoice_number, 1, 64)
+          && isBoundedString(d.invoice_date, 8, 32)
+          && isBoundedString(d.due_date, 0, 32)
+          && d.invoice_type in ['Tax Invoice', 'Work Invoice', 'Proforma Invoice']
+          && d.document_status in ['Draft', 'Finalized']
+          && d.payment_status in ['Unpaid', 'Partially Paid', 'Paid']
+          && d.company is map
+          && d.gst_applicable is bool
+          && d.gst_confirmed_by_admin is bool
+          && d.gst_mode in ['intra_state', 'inter_state']
+          && d.gst_rate is number && d.gst_rate >= 0 && d.gst_rate <= 100
+          && isBoundedString(d.place_of_supply, 0, 100)
+          && isBoundedString(d.payment_terms, 0, 160)
+          && d.client is map
+          && d.project is map
+          && d.items is list && d.items.size() >= 1 && d.items.size() <= 100
+          && d.items[0] is map
+          && d.discount_type in ['flat', 'percent']
+          && d.discount_value is number && d.discount_value >= 0
+          && d.subtotal is number && d.subtotal >= 0
+          && d.discount_amount is number && d.discount_amount >= 0
+          && d.taxable_amount is number && d.taxable_amount >= 0
+          && d.cgst_rate is number && d.cgst_rate >= 0 && d.cgst_rate <= 50
+          && d.sgst_rate is number && d.sgst_rate >= 0 && d.sgst_rate <= 50
+          && d.igst_rate is number && d.igst_rate >= 0 && d.igst_rate <= 100
+          && d.cgst_amount is number && d.cgst_amount >= 0
+          && d.sgst_amount is number && d.sgst_amount >= 0
+          && d.igst_amount is number && d.igst_amount >= 0
+          && d.total_gst_amount is number && d.total_gst_amount >= 0
+          && d.grand_total is number && d.grand_total >= 0
+          && d.amount_paid is number && d.amount_paid >= 0
+          && d.balance_due is number && d.balance_due >= 0
+          && isBoundedString(d.amount_in_words, 0, 400)
+          && isBoundedString(d.notes, 0, 2000)
+          && d.payments is list && d.payments.size() <= 50
+          && (d.payments.size() == 0 || d.payments[0] is map)
+          && d.history is list && d.history.size() <= 50
+          && (d.history.size() == 0 || d.history[0] is map)
+          && d.revision_number is number && d.revision_number >= 1 && d.revision_number <= 1000
+          && (!('duplicated_from_number' in d) || isBoundedString(d.duplicated_from_number, 0, 64))
+          && isBoundedString(d.created_by, 1, 120)
+          && isBoundedString(d.created_at, 10, 64)
+          && isBoundedString(d.updated_at, 10, 64)
+          && (!('finalized_at' in d) || isBoundedString(d.finalized_at, 10, 64));
+      }
+
+      allow get: if isAdmin() && isValidId(invoiceId);
+      allow list: if isAdmin() && isBoundedQuery(500);
+      allow create: if isAdmin() && isValidInvoice();
+      allow update: if isAdmin()
+        && isValidInvoice()
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.created_at == resource.data.created_at;
+      allow delete: if isAdmin() && isValidId(invoiceId);
+    }
+
+    // =========================================================================
+    // COLLECTION: offerLetters (Confidential HR Salary Offers — Strictly Admin-Only)
+    // =========================================================================
+    match /offerLetters/{offerId} {
+      function isValidOfferLetter() {
+        let d = request.resource.data;
+        return isValidId(offerId)
+          && d.keys().hasAll([
+            'id', 'offer_number', 'status', 'company', 'employee',
+            'employment', 'salary', 'sections', 'history',
+            'revision_number', 'created_by', 'created_at', 'updated_at'
+          ])
+          && d.keys().hasOnly([
+            'id', 'offer_number', 'status', 'company', 'employee',
+            'employment', 'salary', 'sections', 'history',
+            'revision_number', 'duplicated_from_number', 'created_by',
+            'created_at', 'updated_at', 'finalized_at', 'sent_at'
+          ])
+          && d.id == offerId
+          && isBoundedString(d.offer_number, 1, 64)
+          && d.status in ['Draft', 'Finalized', 'Sent', 'Accepted', 'Rejected']
+          && d.company is map
+          && d.employee is map
+          && d.employment is map
+          && d.salary is map
+          && d.sections is map
+          && d.history is list && d.history.size() <= 50
+          && (d.history.size() == 0 || d.history[0] is map)
+          && d.revision_number is number && d.revision_number >= 1 && d.revision_number <= 1000
+          && (!('duplicated_from_number' in d) || isBoundedString(d.duplicated_from_number, 0, 64))
+          && isBoundedString(d.created_by, 1, 120)
+          && isBoundedString(d.created_at, 10, 64)
+          && isBoundedString(d.updated_at, 10, 64)
+          && (!('finalized_at' in d) || isBoundedString(d.finalized_at, 10, 64))
+          && (!('sent_at' in d) || isBoundedString(d.sent_at, 10, 64));
+      }
+
+      allow get: if isAdmin() && isValidId(offerId);
+      allow list: if isAdmin() && isBoundedQuery(500);
+      allow create: if isAdmin() && isValidOfferLetter();
+      allow update: if isAdmin()
+        && isValidOfferLetter()
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.created_at == resource.data.created_at;
+      allow delete: if isAdmin() && isValidId(offerId);
+    }
   }
 }

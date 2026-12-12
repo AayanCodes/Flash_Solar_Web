@@ -1046,3 +1046,6 @@ export interface IndiaMapEntry {
   created_at: string;
   updated_at: string;
 }
+
+export * from './documents';
+

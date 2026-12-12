@@ -263,6 +263,120 @@
         "created_at",
         "updated_at"
       ]
+    },
+    "DocumentSuiteSettings": {
+      "title": "DocumentSuiteSettings",
+      "description": "Manager-only corporate letterhead, branding, and sequential numbering configuration for Invoices and Offer Letters",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "company": { "type": "object" },
+        "numbering": { "type": "object" },
+        "default_invoice_payment_terms": { "type": "string", "maxLength": 160 },
+        "default_invoice_notes": { "type": "string", "maxLength": 1500 },
+        "updated_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updated_by": { "type": "string", "maxLength": 120 }
+      },
+      "required": ["id", "company", "numbering", "updated_at"]
+    },
+    "InvoiceRecord": {
+      "title": "InvoiceRecord",
+      "description": "Confidential corporate invoice with GST calculations, line items, payment tracking, and revision audit history (strictly Manager/Admin only)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "invoice_number": { "type": "string", "maxLength": 64 },
+        "invoice_date": { "type": "string", "maxLength": 32 },
+        "due_date": { "type": "string", "maxLength": 32 },
+        "invoice_type": { "type": "string", "enum": ["Tax Invoice", "Work Invoice", "Proforma Invoice"] },
+        "document_status": { "type": "string", "enum": ["Draft", "Finalized"] },
+        "payment_status": { "type": "string", "enum": ["Unpaid", "Partially Paid", "Paid"] },
+        "company": { "type": "object" },
+        "gst_applicable": { "type": "boolean" },
+        "gst_confirmed_by_admin": { "type": "boolean" },
+        "gst_mode": { "type": "string", "enum": ["intra_state", "inter_state"] },
+        "gst_rate": { "type": "number" },
+        "place_of_supply": { "type": "string", "maxLength": 100 },
+        "payment_terms": { "type": "string", "maxLength": 160 },
+        "client": { "type": "object" },
+        "project": { "type": "object" },
+        "items": { "type": "array" },
+        "discount_type": { "type": "string", "enum": ["flat", "percent"] },
+        "discount_value": { "type": "number" },
+        "subtotal": { "type": "number" },
+        "discount_amount": { "type": "number" },
+        "taxable_amount": { "type": "number" },
+        "cgst_rate": { "type": "number" },
+        "sgst_rate": { "type": "number" },
+        "igst_rate": { "type": "number" },
+        "cgst_amount": { "type": "number" },
+        "sgst_amount": { "type": "number" },
+        "igst_amount": { "type": "number" },
+        "total_gst_amount": { "type": "number" },
+        "grand_total": { "type": "number" },
+        "amount_paid": { "type": "number" },
+        "balance_due": { "type": "number" },
+        "amount_in_words": { "type": "string", "maxLength": 400 },
+        "notes": { "type": "string", "maxLength": 2000 },
+        "payments": { "type": "array" },
+        "history": { "type": "array" },
+        "revision_number": { "type": "number" },
+        "duplicated_from_number": { "type": "string", "maxLength": 64 },
+        "created_by": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updated_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "finalized_at": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "invoice_number",
+        "invoice_date",
+        "invoice_type",
+        "document_status",
+        "payment_status",
+        "company",
+        "client",
+        "items",
+        "grand_total",
+        "balance_due",
+        "created_at",
+        "updated_at"
+      ]
+    },
+    "OfferLetterRecord": {
+      "title": "OfferLetterRecord",
+      "description": "Confidential employee offer letter with salary structure, customizable clauses, and offer status history (strictly Manager/Admin only)",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "offer_number": { "type": "string", "maxLength": 64 },
+        "status": { "type": "string", "enum": ["Draft", "Finalized", "Sent", "Accepted", "Rejected"] },
+        "company": { "type": "object" },
+        "employee": { "type": "object" },
+        "employment": { "type": "object" },
+        "salary": { "type": "object" },
+        "sections": { "type": "object" },
+        "history": { "type": "array" },
+        "revision_number": { "type": "number" },
+        "duplicated_from_number": { "type": "string", "maxLength": 64 },
+        "created_by": { "type": "string", "maxLength": 120 },
+        "created_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updated_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "finalized_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "sent_at": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "offer_number",
+        "status",
+        "company",
+        "employee",
+        "employment",
+        "salary",
+        "sections",
+        "created_at",
+        "updated_at"
+      ]
     }
   },
   "firestore": {
@@ -301,6 +415,18 @@
     "/indiaMapEntries/{entryId}": {
       "schema": { "$ref": "#/entities/IndiaMapEntry" },
       "description": "Independent homepage India solar map locations managed via India Map Manager"
+    },
+    "/documentSettings/{settingId}": {
+      "schema": { "$ref": "#/entities/DocumentSuiteSettings" },
+      "description": "Manager-only letterhead branding and sequential document numbering settings"
+    },
+    "/invoices/{invoiceId}": {
+      "schema": { "$ref": "#/entities/InvoiceRecord" },
+      "description": "Confidential client invoices and payment ledgers (strictly Manager/Admin only)"
+    },
+    "/offerLetters/{offerId}": {
+      "schema": { "$ref": "#/entities/OfferLetterRecord" },
+      "description": "Confidential employee offer letters and compensation records (strictly Manager/Admin only)"
     }
   }
 }
