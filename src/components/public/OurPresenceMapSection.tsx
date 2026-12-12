@@ -1,6 +1,6 @@
-import React, { useMemo, useState, useRef, useEffect } from 'react';
+import React, { useMemo, useState, useRef, useEffect, useCallback } from 'react';
 import { geoMercator, geoPath, type GeoPermissibleObjects } from 'd3-geo';
-import india2023Low from '@amcharts/amcharts5-geodata/india2023Low';
+import india2023High from '@amcharts/amcharts5-geodata/india2023High';
 import {
   MapPin,
   ArrowUpRight,
@@ -92,27 +92,52 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
     return linkedId;
   };
 
-  // Build D3 Mercator projection fitted cleanly to India 2023 official boundaries (36 States & UTs)
-  const { projection, stateFeatures, graticulePaths } = useMemo(() => {
-    const geoCollection = india2023Low as unknown as GeoJSON.FeatureCollection;
+  // Build D3 Mercator projection fitted cleanly to India 2023 High-Resolution official boundaries (36 States & UTs)
+  const { projection, stateFeatures, graticulePaths, maritimeLabels } = useMemo(() => {
+    const geoCollection = india2023High as unknown as GeoJSON.FeatureCollection;
     const proj = geoMercator().fitExtent(
       [
-        [36, 26],
-        [VIEWBOX_WIDTH - 36, VIEWBOX_HEIGHT - 26]
+        [28, 22],
+        [VIEWBOX_WIDTH - 28, VIEWBOX_HEIGHT - 22]
       ],
       geoCollection
     );
     const pathGen = geoPath().projection(proj);
 
+    // Subtle visual centroid nudges for irregularly shaped states so labels sit cleanly inside borders
+    const labelOffsets: Record<string, [number, number]> = {
+      'IN-WB': [-4, 14],
+      'IN-AP': [-14, 22],
+      'IN-AS': [-10, 2],
+      'IN-KL': [-5, 0],
+      'IN-MH': [-4, 4],
+      'IN-GJ': [-4, 2],
+      'IN-JK': [-2, 4],
+      'IN-LK': [2, 6]
+    };
+
     const features = (geoCollection.features as unknown as IndiaFeature[]).map(feat => {
+      const featureId = feat.id || feat.properties?.id || '';
       const stateName = feat.properties?.name || '';
       const normName = normalizeIndianState(stateName);
-      const d = pathGen(feat as unknown as GeoPermissibleObjects) || '';
+      const geoObj = feat as unknown as GeoPermissibleObjects;
+      const d = pathGen(geoObj) || '';
+      const area = pathGen.area(geoObj) || 0;
+      const rawCentroid = pathGen.centroid(geoObj);
+      const [dx, dy] = labelOffsets[featureId] || [0, 0];
+      const cx = Number.isFinite(rawCentroid[0]) ? rawCentroid[0] + dx : 0;
+      const cy = Number.isFinite(rawCentroid[1]) ? rawCentroid[1] + dy : 0;
+      const shortCode = featureId.startsWith('IN-') ? featureId.slice(3) : stateName.slice(0, 2).toUpperCase();
+
       return {
-        id: feat.id || feat.properties?.id || stateName,
+        id: featureId || stateName,
+        code: shortCode,
         name: stateName,
         normalizedName: normName,
-        d
+        d,
+        area,
+        cx,
+        cy
       };
     });
 
@@ -141,10 +166,19 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
       };
     });
 
+    const arabianPt = proj([69.5, 16.2]);
+    const bengalPt = proj([87.6, 15.8]);
+    const oceanPt = proj([77.5, 6.9]);
+
     return {
       projection: proj,
       stateFeatures: features,
-      graticulePaths: { latLines, lngLines }
+      graticulePaths: { latLines, lngLines },
+      maritimeLabels: [
+        { text: 'ARABIAN SEA', x: arabianPt?.[0] ?? 120, y: arabianPt?.[1] ?? 570 },
+        { text: 'BAY OF BENGAL', x: bengalPt?.[0] ?? 520, y: bengalPt?.[1] ?? 575 },
+        { text: 'INDIAN OCEAN', x: oceanPt?.[0] ?? 300, y: oceanPt?.[1] ?? 790 }
+      ]
     };
   }, []);
 
@@ -189,13 +223,73 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
   const [zoom, setZoom] = useState<number>(1);
   const [pan, setPan] = useState<{ x: number; y: number }>({ x: 0, y: 0 });
   const [isDragging, setIsDragging] = useState(false);
-  const dragStartRef = useRef<{ clientX: number; clientY: number; panX: number; panY: number } | null>(null);
+  const [isGesturing, setIsGesturing] = useState(false);
+
+  const zoomRef = useRef<number>(1);
+  const panRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
   const svgRef = useRef<SVGSVGElement | null>(null);
+  const mouseDragRef = useRef<{
+    pointerId: number;
+    clientX: number;
+    clientY: number;
+    panX: number;
+    panY: number;
+    moved: boolean;
+  } | null>(null);
+  const touchPinchRef = useRef<{
+    startDist: number;
+    startMidSvg: { x: number; y: number };
+    startZoom: number;
+    startPan: { x: number; y: number };
+  } | null>(null);
+  const touchPanRef = useRef<{
+    startClientX: number;
+    startClientY: number;
+    startPan: { x: number; y: number };
+    moved: boolean;
+  } | null>(null);
+  const lastTapRef = useRef<{ time: number; x: number; y: number } | null>(null);
+  const suppressClickUntilRef = useRef<number>(0);
+  const wheelEndTimerRef = useRef<number | null>(null);
 
   // Hover & Selection states
   const [hoveredClusterId, setHoveredClusterId] = useState<string | null>(null);
   const [hoveredStateName, setHoveredStateName] = useState<string | null>(null);
   const [selectedClusterId, setSelectedClusterId] = useState<string | null>(null);
+
+  // Keep refs mirrored with latest camera values for lag-free native gesture listeners
+  const setCamera = useCallback((nextZoom: number, nextPan: { x: number; y: number }) => {
+    zoomRef.current = nextZoom;
+    panRef.current = nextPan;
+    setZoom(nextZoom);
+    setPan(nextPan);
+  }, []);
+
+  // Convert viewport client coordinates to exact SVG viewBox coordinates (accounting for xMidYMid meet)
+  const getSvgMetrics = useCallback(() => {
+    const svg = svgRef.current;
+    if (!svg) return null;
+    const rect = svg.getBoundingClientRect();
+    if (!rect.width || !rect.height) return null;
+    const scale = Math.min(rect.width / VIEWBOX_WIDTH, rect.height / VIEWBOX_HEIGHT);
+    const renderedWidth = VIEWBOX_WIDTH * scale;
+    const renderedHeight = VIEWBOX_HEIGHT * scale;
+    const offsetX = rect.left + (rect.width - renderedWidth) / 2;
+    const offsetY = rect.top + (rect.height - renderedHeight) / 2;
+    return { scale, offsetX, offsetY };
+  }, []);
+
+  const clientToSvg = useCallback(
+    (clientX: number, clientY: number): { x: number; y: number } | null => {
+      const m = getSvgMetrics();
+      if (!m) return null;
+      return {
+        x: (clientX - m.offsetX) / m.scale,
+        y: (clientY - m.offsetY) / m.scale
+      };
+    },
+    [getSvgMetrics]
+  );
 
   // Intelligent proximity clustering (threshold scales inversely with zoom)
   const clusters = useMemo<MapCluster[]>(() => {
@@ -258,50 +352,79 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
     }
   }, [selectedClusterId, selectedCluster]);
 
-  const clampPan = (nx: number, ny: number, targetZoom: number) => {
-    const maxOffsetX = ((targetZoom - 1) * VIEWBOX_WIDTH) / 2 + 80;
-    const maxOffsetY = ((targetZoom - 1) * VIEWBOX_HEIGHT) / 2 + 80;
+  const clampPan = useCallback((nx: number, ny: number, targetZoom: number) => {
+    if (targetZoom <= 1.001) return { x: 0, y: 0 };
+    const extra = Math.min(72, (targetZoom - 1) * 180);
+    const maxOffsetX = ((targetZoom - 1) * VIEWBOX_WIDTH) / 2 + extra;
+    const maxOffsetY = ((targetZoom - 1) * VIEWBOX_HEIGHT) / 2 + extra;
     return {
       x: Math.max(-maxOffsetX, Math.min(maxOffsetX, nx)),
       y: Math.max(-maxOffsetY, Math.min(maxOffsetY, ny))
     };
-  };
+  }, []);
+
+  // Anchor-preserving zoom: keeps the map coordinate under focalSvg glued to targetSvg
+  const zoomAroundSvgPoint = useCallback(
+    (
+      nextZoomRaw: number,
+      baseZoom: number,
+      basePan: { x: number; y: number },
+      focalSvg: { x: number; y: number },
+      targetSvg: { x: number; y: number } = focalSvg
+    ) => {
+      const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, nextZoomRaw));
+      if (nextZoom <= 1.01) {
+        setCamera(1, { x: 0, y: 0 });
+        return;
+      }
+      const cx = VIEWBOX_WIDTH / 2;
+      const cy = VIEWBOX_HEIGHT / 2;
+      const ratio = nextZoom / baseZoom;
+      const rawPanX = targetSvg.x - cx - ratio * (focalSvg.x - cx - basePan.x);
+      const rawPanY = targetSvg.y - cy - ratio * (focalSvg.y - cy - basePan.y);
+      setCamera(nextZoom, clampPan(rawPanX, rawPanY, nextZoom));
+    },
+    [clampPan, setCamera]
+  );
 
   const handleZoomIn = () => {
-    setZoom(prev => {
-      const next = Math.min(MAX_ZOOM, Number((prev * 1.45).toFixed(2)));
-      setPan(p => clampPan(p.x, p.y, next));
-      return next;
-    });
+    const prev = zoomRef.current;
+    const next = Math.min(MAX_ZOOM, Number((prev * 1.45).toFixed(2)));
+    const ratio = next / prev;
+    setCamera(next, clampPan(panRef.current.x * ratio, panRef.current.y * ratio, next));
   };
 
   const handleZoomOut = () => {
-    setZoom(prev => {
-      const next = Math.max(MIN_ZOOM, Number((prev / 1.45).toFixed(2)));
-      if (next <= 1.02) {
-        setPan({ x: 0, y: 0 });
-        return 1;
-      }
-      setPan(p => clampPan(p.x, p.y, next));
-      return next;
-    });
+    const prev = zoomRef.current;
+    const next = Math.max(MIN_ZOOM, Number((prev / 1.45).toFixed(2)));
+    if (next <= 1.02) {
+      setCamera(1, { x: 0, y: 0 });
+      return;
+    }
+    const ratio = next / prev;
+    setCamera(next, clampPan(panRef.current.x * ratio, panRef.current.y * ratio, next));
   };
 
   const handleResetView = () => {
-    setZoom(1);
-    setPan({ x: 0, y: 0 });
+    setCamera(1, { x: 0, y: 0 });
     setSelectedClusterId(null);
   };
 
-  const focusPoint = (svgX: number, svgY: number, targetZoom: number) => {
-    const clampedZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, targetZoom));
-    const cx = VIEWBOX_WIDTH / 2;
-    const cy = VIEWBOX_HEIGHT / 2;
-    const targetPanX = (cx - svgX) * clampedZoom;
-    const targetPanY = (cy - svgY) * clampedZoom;
-    setZoom(clampedZoom);
-    setPan(clampPan(targetPanX, targetPanY, clampedZoom));
-  };
+  const focusPoint = useCallback(
+    (svgX: number, svgY: number, targetZoom: number) => {
+      const clampedZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, targetZoom));
+      if (clampedZoom <= 1.01) {
+        setCamera(1, { x: 0, y: 0 });
+        return;
+      }
+      const cx = VIEWBOX_WIDTH / 2;
+      const cy = VIEWBOX_HEIGHT / 2;
+      const targetPanX = (cx - svgX) * clampedZoom;
+      const targetPanY = (cy - svgY) * clampedZoom;
+      setCamera(clampedZoom, clampPan(targetPanX, targetPanY, clampedZoom));
+    },
+    [clampPan, setCamera]
+  );
 
   const handleFocusCity = (city: string, state: string) => {
     const matching = projectedEntries.filter(
@@ -323,32 +446,283 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
     focusPoint(avgX, avgY, matching.length > 1 ? 2.8 : 2.1);
   };
 
+  // Native non-passive touch (pinch-to-zoom, 2-finger pan, 1-finger pan when zoomed, double-tap zoom)
+  // & trackpad pinch / Ctrl+wheel zoom listeners directly on the map SVG
+  useEffect(() => {
+    const svg = svgRef.current;
+    if (!svg) return;
+
+    const startPinch = (touches: TouchList) => {
+      const t0 = touches[0];
+      const t1 = touches[1];
+      const dist = Math.max(12, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+      const mid = clientToSvg((t0.clientX + t1.clientX) / 2, (t0.clientY + t1.clientY) / 2);
+      if (!mid) return;
+      touchPanRef.current = null;
+      touchPinchRef.current = {
+        startDist: dist,
+        startMidSvg: mid,
+        startZoom: zoomRef.current,
+        startPan: { ...panRef.current }
+      };
+      setIsGesturing(true);
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        // Two-finger pinch-to-zoom & pan works from any zoom level (including 100%)
+        e.preventDefault();
+        startPinch(e.touches);
+        return;
+      }
+
+      if (e.touches.length === 1) {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('[data-map-marker="true"]')) return;
+        const t = e.touches[0];
+
+        if (zoomRef.current > 1.01) {
+          touchPanRef.current = {
+            startClientX: t.clientX,
+            startClientY: t.clientY,
+            startPan: { ...panRef.current },
+            moved: false
+          };
+          setIsGesturing(true);
+        } else {
+          // Track single tap at 1x for double-tap-to-zoom without blocking vertical page scroll
+          touchPanRef.current = {
+            startClientX: t.clientX,
+            startClientY: t.clientY,
+            startPan: { ...panRef.current },
+            moved: false
+          };
+        }
+      }
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        e.preventDefault();
+        if (!touchPinchRef.current) {
+          startPinch(e.touches);
+          return;
+        }
+        const t0 = e.touches[0];
+        const t1 = e.touches[1];
+        const currDist = Math.max(12, Math.hypot(t1.clientX - t0.clientX, t1.clientY - t0.clientY));
+        const currMidSvg = clientToSvg(
+          (t0.clientX + t1.clientX) / 2,
+          (t0.clientY + t1.clientY) / 2
+        );
+        if (!currMidSvg) return;
+
+        const pinch = touchPinchRef.current;
+        const scaleFactor = currDist / pinch.startDist;
+        const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, pinch.startZoom * scaleFactor));
+        suppressClickUntilRef.current = Date.now() + 280;
+        zoomAroundSvgPoint(nextZoom, pinch.startZoom, pinch.startPan, pinch.startMidSvg, currMidSvg);
+        return;
+      }
+
+      if (e.touches.length === 1 && touchPanRef.current) {
+        const t = e.touches[0];
+        const dxClient = t.clientX - touchPanRef.current.startClientX;
+        const dyClient = t.clientY - touchPanRef.current.startClientY;
+        if (Math.hypot(dxClient, dyClient) > 6) {
+          touchPanRef.current.moved = true;
+        }
+
+        if (zoomRef.current > 1.01) {
+          e.preventDefault();
+          const metrics = getSvgMetrics();
+          if (!metrics) return;
+          const nextPan = clampPan(
+            touchPanRef.current.startPan.x + dxClient / metrics.scale,
+            touchPanRef.current.startPan.y + dyClient / metrics.scale,
+            zoomRef.current
+          );
+          suppressClickUntilRef.current = Date.now() + 220;
+          setCamera(zoomRef.current, nextPan);
+        }
+      }
+    };
+
+    const onTouchEnd = (e: TouchEvent) => {
+      if (e.touches.length >= 2) {
+        startPinch(e.touches);
+        return;
+      }
+
+      // Smooth handoff when lifting 1 of 2 fingers while zoomed in
+      if (e.touches.length === 1 && touchPinchRef.current) {
+        touchPinchRef.current = null;
+        if (zoomRef.current > 1.01) {
+          const t = e.touches[0];
+          touchPanRef.current = {
+            startClientX: t.clientX,
+            startClientY: t.clientY,
+            startPan: { ...panRef.current },
+            moved: true
+          };
+          return;
+        }
+      }
+
+      const endedPan = touchPanRef.current;
+      const wasPinching = Boolean(touchPinchRef.current);
+      touchPinchRef.current = null;
+      touchPanRef.current = null;
+      setIsGesturing(false);
+
+      // Snap cleanly back to 100% if pinched very close to 1x
+      if (wasPinching && zoomRef.current <= 1.04) {
+        setCamera(1, { x: 0, y: 0 });
+        return;
+      }
+
+      // Double-tap on map background to zoom in around tapped point (or reset when deep zoomed)
+      if (!wasPinching && endedPan && !endedPan.moved && e.changedTouches.length === 1) {
+        const target = e.target as HTMLElement | null;
+        if (target?.closest('[data-map-marker="true"]')) return;
+        const t = e.changedTouches[0];
+        const now = Date.now();
+        const prevTap = lastTapRef.current;
+
+        if (
+          prevTap &&
+          now - prevTap.time < 320 &&
+          Math.hypot(t.clientX - prevTap.x, t.clientY - prevTap.y) < 40
+        ) {
+          lastTapRef.current = null;
+          e.preventDefault();
+          suppressClickUntilRef.current = now + 260;
+          const tapSvg = clientToSvg(t.clientX, t.clientY);
+          if (tapSvg) {
+            const currentZoom = zoomRef.current;
+            if (currentZoom >= 4) {
+              setCamera(1, { x: 0, y: 0 });
+            } else {
+              const targetZoom = currentZoom < 1.8 ? 2.4 : Math.min(MAX_ZOOM, currentZoom * 1.8);
+              zoomAroundSvgPoint(targetZoom, currentZoom, panRef.current, tapSvg);
+            }
+          }
+        } else {
+          lastTapRef.current = { time: now, x: t.clientX, y: t.clientY };
+        }
+      }
+    };
+
+    const onWheel = (e: WheelEvent) => {
+      // Laptop trackpad pinch emits wheel with ctrlKey=true; also support Ctrl/Cmd + scroll,
+      // and smooth scroll zoom when already zoomed in (>100%)
+      const isPinchOrModifier = e.ctrlKey || e.metaKey;
+      const isAlreadyZoomed = zoomRef.current > 1.02;
+      if (!isPinchOrModifier && !isAlreadyZoomed) return;
+
+      e.preventDefault();
+      const focalSvg = clientToSvg(e.clientX, e.clientY);
+      if (!focalSvg) return;
+
+      setIsGesturing(true);
+      if (wheelEndTimerRef.current !== null) {
+        window.clearTimeout(wheelEndTimerRef.current);
+      }
+      wheelEndTimerRef.current = window.setTimeout(() => {
+        setIsGesturing(false);
+        wheelEndTimerRef.current = null;
+      }, 140);
+
+      // Exponential zoom curve feels equally responsive for trackpad pinch and mouse wheel clicks
+      const sensitivity = e.ctrlKey ? 0.01 : 0.0025;
+      const delta = -e.deltaY;
+      const zoomFactor = Math.exp(delta * sensitivity);
+      const nextZoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoomRef.current * zoomFactor));
+      zoomAroundSvgPoint(nextZoom, zoomRef.current, panRef.current, focalSvg);
+    };
+
+    const preventSafariGesture = (e: Event) => {
+      e.preventDefault();
+    };
+
+    svg.addEventListener('touchstart', onTouchStart, { passive: false });
+    svg.addEventListener('touchmove', onTouchMove, { passive: false });
+    svg.addEventListener('touchend', onTouchEnd, { passive: false });
+    svg.addEventListener('touchcancel', onTouchEnd, { passive: false });
+    svg.addEventListener('wheel', onWheel, { passive: false });
+    svg.addEventListener('gesturestart', preventSafariGesture, { passive: false });
+    svg.addEventListener('gesturechange', preventSafariGesture, { passive: false });
+
+    return () => {
+      svg.removeEventListener('touchstart', onTouchStart);
+      svg.removeEventListener('touchmove', onTouchMove);
+      svg.removeEventListener('touchend', onTouchEnd);
+      svg.removeEventListener('touchcancel', onTouchEnd);
+      svg.removeEventListener('wheel', onWheel);
+      svg.removeEventListener('gesturestart', preventSafariGesture);
+      svg.removeEventListener('gesturechange', preventSafariGesture);
+      if (wheelEndTimerRef.current !== null) {
+        window.clearTimeout(wheelEndTimerRef.current);
+      }
+    };
+  }, [clampPan, clientToSvg, getSvgMetrics, setCamera, zoomAroundSvgPoint]);
+
+  // Desktop mouse click-and-drag pan (touch is handled by native multi-touch listeners above)
   const handlePointerDown = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (zoom <= 1) return;
+    if (e.pointerType === 'touch') return;
+    if (zoomRef.current <= 1.01) return;
     if ((e.target as HTMLElement).closest('[data-map-marker="true"]')) return;
     setIsDragging(true);
-    dragStartRef.current = {
+    mouseDragRef.current = {
+      pointerId: e.pointerId,
       clientX: e.clientX,
       clientY: e.clientY,
-      panX: pan.x,
-      panY: pan.y
+      panX: panRef.current.x,
+      panY: panRef.current.y,
+      moved: false
     };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
 
   const handlePointerMove = (e: React.PointerEvent<SVGSVGElement>) => {
-    if (!isDragging || !dragStartRef.current || !svgRef.current) return;
-    const rect = svgRef.current.getBoundingClientRect();
-    const scaleX = VIEWBOX_WIDTH / rect.width;
-    const scaleY = VIEWBOX_HEIGHT / rect.height;
-    const dx = (e.clientX - dragStartRef.current.clientX) * scaleX;
-    const dy = (e.clientY - dragStartRef.current.clientY) * scaleY;
-    setPan(clampPan(dragStartRef.current.panX + dx, dragStartRef.current.panY + dy, zoom));
+    if (e.pointerType === 'touch') return;
+    if (!mouseDragRef.current) return;
+    const metrics = getSvgMetrics();
+    if (!metrics) return;
+    const dxClient = e.clientX - mouseDragRef.current.clientX;
+    const dyClient = e.clientY - mouseDragRef.current.clientY;
+    if (Math.hypot(dxClient, dyClient) > 5) {
+      mouseDragRef.current.moved = true;
+      suppressClickUntilRef.current = Date.now() + 200;
+    }
+    const nextPan = clampPan(
+      mouseDragRef.current.panX + dxClient / metrics.scale,
+      mouseDragRef.current.panY + dyClient / metrics.scale,
+      zoomRef.current
+    );
+    setCamera(zoomRef.current, nextPan);
   };
 
-  const handlePointerUp = () => {
+  const handlePointerUp = (e?: React.PointerEvent<SVGSVGElement>) => {
+    if (e && e.pointerType === 'touch') return;
+    if (e && mouseDragRef.current && e.currentTarget.hasPointerCapture(mouseDragRef.current.pointerId)) {
+      e.currentTarget.releasePointerCapture(mouseDragRef.current.pointerId);
+    }
     setIsDragging(false);
-    dragStartRef.current = null;
+    mouseDragRef.current = null;
+  };
+
+  const handleDoubleClick = (e: React.MouseEvent<SVGSVGElement>) => {
+    if ((e.target as HTMLElement).closest('[data-map-marker="true"]')) return;
+    const clickSvg = clientToSvg(e.clientX, e.clientY);
+    if (!clickSvg) return;
+    const currentZoom = zoomRef.current;
+    if (currentZoom >= 4.5) {
+      setCamera(1, { x: 0, y: 0 });
+    } else {
+      const targetZoom = currentZoom < 1.5 ? 2.2 : Math.min(MAX_ZOOM, currentZoom * 1.75);
+      zoomAroundSvgPoint(targetZoom, currentZoom, panRef.current, clickSvg);
+    }
   };
 
   const handleViewLinkedProject = (linkedProjectId: string) => {
@@ -460,7 +834,7 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                   onClick={handleZoomIn}
                   disabled={zoom >= MAX_ZOOM}
                   aria-label="Zoom in map"
-                  className="p-2.5 text-[#0F172A] hover:bg-slate-50 disabled:opacity-35 transition-colors cursor-pointer border-b border-slate-200"
+                  className="min-w-[42px] min-h-[42px] flex items-center justify-center text-[#0F172A] hover:bg-slate-50 disabled:opacity-35 transition-colors cursor-pointer border-b border-slate-200"
                   title="Zoom In"
                 >
                   <ZoomIn className="w-4 h-4" />
@@ -470,7 +844,7 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                   onClick={handleZoomOut}
                   disabled={zoom <= MIN_ZOOM}
                   aria-label="Zoom out map"
-                  className="p-2.5 text-[#0F172A] hover:bg-slate-50 disabled:opacity-35 transition-colors cursor-pointer border-b border-slate-200"
+                  className="min-w-[42px] min-h-[42px] flex items-center justify-center text-[#0F172A] hover:bg-slate-50 disabled:opacity-35 transition-colors cursor-pointer border-b border-slate-200"
                   title="Zoom Out"
                 >
                   <ZoomOut className="w-4 h-4" />
@@ -479,7 +853,7 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                   type="button"
                   onClick={handleResetView}
                   aria-label="Reset map view"
-                  className="p-2.5 text-[#0F172A] hover:bg-slate-50 transition-colors cursor-pointer"
+                  className="min-w-[42px] min-h-[42px] flex items-center justify-center text-[#0F172A] hover:bg-slate-50 transition-colors cursor-pointer"
                   title="Reset View"
                 >
                   <RotateCcw className="w-4 h-4" />
@@ -490,7 +864,7 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
               </div>
             </div>
 
-            {/* State Hover Readout (Bottom Left on Desktop) */}
+            {/* State Hover Readout & Gesture Guide (Bottom Left) */}
             <div className="hidden sm:flex absolute bottom-5 left-6 z-20 items-center gap-4">
               <div className="bg-white/95 backdrop-blur-sm border border-slate-200 rounded-sm px-3.5 py-2 shadow-sm flex items-center gap-4 text-[11px] text-slate-600">
                 <span className="inline-flex items-center gap-1.5">
@@ -500,6 +874,9 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-3 h-3 rounded-sm bg-[#DCFCE7] border border-[#86EFAC]" />
                   <span>Active State</span>
+                </span>
+                <span className="pl-3 border-l border-slate-200 text-slate-500">
+                  Pinch or double-click to zoom · Drag to pan
                 </span>
                 {hoveredStateName && (
                   <span className="pl-3 border-l border-slate-200 font-semibold text-[#0F172A]">
@@ -512,6 +889,13 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
               </div>
             </div>
 
+            {/* Mobile Touch Gesture Hint */}
+            <div className="sm:hidden absolute bottom-2.5 left-1/2 -translate-x-1/2 z-20 pointer-events-none">
+              <span className="text-[11px] font-medium text-slate-500 bg-white/90 backdrop-blur-sm px-2.5 py-1 border border-slate-200 rounded-sm whitespace-nowrap">
+                {zoom > 1.02 ? 'Drag to pan · Pinch to zoom' : 'Pinch with 2 fingers or double-tap to zoom'}
+              </span>
+            </div>
+
             {/* Interactive SVG India Map — Large Architectural Viewport */}
             <div className="w-full flex items-center justify-center px-2 sm:px-6 lg:px-10 py-6 sm:py-8">
               <svg
@@ -522,31 +906,41 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                 onPointerDown={handlePointerDown}
                 onPointerMove={handlePointerMove}
                 onPointerUp={handlePointerUp}
-                onPointerLeave={() => {
-                  handlePointerUp();
+                onPointerCancel={handlePointerUp}
+                onPointerLeave={(e) => {
+                  handlePointerUp(e);
                   setHoveredStateName(null);
                 }}
+                onDoubleClick={handleDoubleClick}
                 onClick={(e) => {
+                  if (Date.now() < suppressClickUntilRef.current) return;
                   if (!(e.target as HTMLElement).closest('[data-map-marker="true"]')) {
                     setSelectedClusterId(null);
                   }
                 }}
-                className={`w-full max-w-[920px] h-[480px] sm:h-[620px] lg:h-[740px] select-none touch-none ${
-                  zoom > 1 ? (isDragging ? 'cursor-grabbing' : 'cursor-grab') : 'cursor-default'
+                className={`w-full max-w-[920px] h-[480px] sm:h-[620px] lg:h-[740px] select-none ${
+                  zoom > 1.02
+                    ? `touch-none ${isDragging ? 'cursor-grabbing' : 'cursor-grab'}`
+                    : 'touch-pan-y cursor-default'
                 }`}
               >
                 <defs>
                   <filter id="markerShadow" x="-40%" y="-40%" width="180%" height="180%">
-                    <feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#0F172A" floodOpacity="0.22" />
+                    <feDropShadow dx="0" dy="2" stdDeviation="2.2" floodColor="#0F172A" floodOpacity="0.24" />
                   </filter>
                   <filter id="mapDropShadow" x="-10%" y="-10%" width="120%" height="120%">
-                    <feDropShadow dx="0" dy="8" stdDeviation="10" floodColor="#0F172A" floodOpacity="0.06" />
+                    <feDropShadow dx="0" dy="8" stdDeviation="11" floodColor="#0F172A" floodOpacity="0.11" />
                   </filter>
                 </defs>
 
                 <g
                   transform={mapTransform}
-                  style={{ transition: isDragging ? 'none' : 'transform 320ms cubic-bezier(0.22, 1, 0.36, 1)' }}
+                  style={{
+                    transition:
+                      isDragging || isGesturing
+                        ? 'none'
+                        : 'transform 260ms cubic-bezier(0.22, 1, 0.36, 1)'
+                  }}
                 >
                   {/* Subtle Engineering Lat/Lng Grid */}
                   <g aria-hidden="true">
@@ -557,15 +951,15 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                           x2={VIEWBOX_WIDTH}
                           y1={line.y}
                           y2={line.y}
-                          stroke="#E2E8F0"
-                          strokeWidth={0.75 / zoom}
+                          stroke="#CBD5E1"
+                          strokeWidth={0.7 / zoom}
                           strokeDasharray={`${3 / zoom} ${5 / zoom}`}
-                          opacity={0.75}
+                          opacity={0.7}
                         />
                         <text
                           x={14}
                           y={line.y - 4 / zoom}
-                          fill="#94A3B8"
+                          fill="#64748B"
                           fontSize={9 / zoom}
                           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                         >
@@ -580,15 +974,15 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                           x2={line.x}
                           y1={0}
                           y2={VIEWBOX_HEIGHT}
-                          stroke="#E2E8F0"
-                          strokeWidth={0.75 / zoom}
+                          stroke="#CBD5E1"
+                          strokeWidth={0.7 / zoom}
                           strokeDasharray={`${3 / zoom} ${5 / zoom}`}
-                          opacity={0.75}
+                          opacity={0.7}
                         />
                         <text
                           x={line.x + 4 / zoom}
                           y={VIEWBOX_HEIGHT - 12}
-                          fill="#94A3B8"
+                          fill="#64748B"
                           fontSize={9 / zoom}
                           fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
                         >
@@ -598,25 +992,69 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                     ))}
                   </g>
 
-                  {/* India 36 Official States & UTs */}
-                  <g filter="url(#mapDropShadow)">
+                  {/* Restrained Maritime Water Labels */}
+                  <g aria-hidden="true" pointerEvents="none">
+                    {maritimeLabels.map(ml => (
+                      <text
+                        key={ml.text}
+                        x={ml.x}
+                        y={ml.y}
+                        textAnchor="middle"
+                        fill="#94A3B8"
+                        opacity={0.8}
+                        fontSize={9.5 / Math.pow(zoom, 0.55)}
+                        fontStyle="italic"
+                        fontWeight={600}
+                        letterSpacing={`${2.4 / Math.pow(zoom, 0.4)}px`}
+                        fontFamily="ui-sans-serif, system-ui, sans-serif"
+                      >
+                        {ml.text}
+                      </text>
+                    ))}
+                  </g>
+
+                  {/* Layer 1: Bold Dark Outer National Border Silhouette (Unbroken Crisp India Perimeter) */}
+                  <g filter="url(#mapDropShadow)" aria-hidden="true" pointerEvents="none">
+                    {stateFeatures.map(state => (
+                      <path
+                        key={`outer-${state.id}`}
+                        d={state.d}
+                        fill="#0F172A"
+                        stroke="#0F172A"
+                        strokeWidth={4.2 / zoom}
+                        strokeLinejoin="round"
+                        strokeLinecap="round"
+                        shapeRendering="geometricPrecision"
+                      />
+                    ))}
+                  </g>
+
+                  {/* Layer 2: High-Resolution 36 Indian States & UTs with Crisp Dark Internal State Borders */}
+                  <g>
                     {stateFeatures.map(state => {
                       const hasProjects = stateAggregates.has(state.normalizedName);
                       const isHovered = hoveredStateName === state.normalizedName;
                       const isSelectedState = selectedStateNames.has(state.normalizedName);
 
-                      let fill = '#EDF2F7';
-                      let stroke = '#FFFFFF';
+                      let fill = '#F4F7FA';
+                      let stroke = '#1E293B';
+                      let strokeWidth = 1.15 / zoom;
+                      let strokeOpacity = 0.88;
+
                       if (hasProjects) {
                         fill = isSelectedState
                           ? '#BBF7D0'
                           : isHovered
                           ? '#C7F2D4'
-                          : '#E3F6EA';
-                        stroke = isSelectedState || isHovered ? '#15803D' : '#9FD8B4';
+                          : '#DCFCE7';
+                        stroke = isSelectedState || isHovered ? '#0F172A' : '#14532D';
+                        strokeWidth = (isSelectedState || isHovered ? 1.65 : 1.35) / zoom;
+                        strokeOpacity = 1;
                       } else if (isHovered) {
                         fill = '#E2E8F0';
-                        stroke = '#CBD5E1';
+                        stroke = '#0F172A';
+                        strokeWidth = 1.45 / zoom;
+                        strokeOpacity = 1;
                       }
 
                       return (
@@ -625,12 +1063,43 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                           d={state.d}
                           fill={fill}
                           stroke={stroke}
-                          strokeWidth={(hasProjects && (isSelectedState || isHovered) ? 1.35 : 0.95) / zoom}
+                          strokeWidth={strokeWidth}
+                          strokeOpacity={strokeOpacity}
                           strokeLinejoin="round"
+                          strokeLinecap="round"
+                          shapeRendering="geometricPrecision"
                           onMouseEnter={() => setHoveredStateName(state.normalizedName || state.name)}
                           onMouseLeave={() => setHoveredStateName(null)}
-                          className="transition-colors duration-200"
+                          className="transition-colors duration-200 cursor-pointer"
                         />
+                      );
+                    })}
+                  </g>
+
+                  {/* Layer 3: Subtle Architectural State Labels (Codes at 1x, Full Names when Zoomed In) */}
+                  <g aria-hidden="true" pointerEvents="none">
+                    {stateFeatures.map(state => {
+                      const showAtCurrentZoom = zoom >= 2.1 ? state.area >= 480 : state.area >= 1700;
+                      if (!showAtCurrentZoom || !state.cx || !state.cy) return null;
+                      const hasProjects = stateAggregates.has(state.normalizedName);
+                      const labelText = zoom >= 2.3 ? state.normalizedName || state.name : state.code;
+
+                      return (
+                        <text
+                          key={`lbl-${state.id}`}
+                          x={state.cx}
+                          y={state.cy}
+                          textAnchor="middle"
+                          dominantBaseline="central"
+                          fill={hasProjects ? '#14532D' : '#334155'}
+                          fillOpacity={hasProjects ? 0.92 : 0.72}
+                          fontSize={(zoom >= 2.3 ? 10 : 8.5) / Math.pow(zoom, 0.58)}
+                          fontWeight={hasProjects ? 700 : 600}
+                          letterSpacing={zoom >= 2.3 ? '0.02em' : '0.08em'}
+                          fontFamily="ui-sans-serif, system-ui, sans-serif"
+                        >
+                          {labelText}
+                        </text>
                       );
                     })}
                   </g>
@@ -662,6 +1131,7 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                           onBlur={() => setHoveredClusterId(prev => (prev === cluster.id ? null : prev))}
                           onClick={(e) => {
                             e.stopPropagation();
+                            if (Date.now() < suppressClickUntilRef.current) return;
                             setSelectedClusterId(cluster.id);
                           }}
                           onKeyDown={(e) => {
@@ -672,6 +1142,8 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                           }}
                           className="cursor-pointer outline-none"
                         >
+                          {/* Generous invisible finger touch target */}
+                          <circle r={isCluster ? 24 : 20} fill="transparent" />
                           {(isSelected || isHovered) && (
                             <circle
                               r={isCluster ? 23 : 17}
