@@ -2289,6 +2289,7 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
                     websiteContent={draft}
                     services={services}
                     projects={projects}
+                    indiaMapEntries={db.getPublishedIndiaMapEntries()}
                     onNavigate={() => {}}
                     onOpenQuoteModal={() => {}}
                     isPreview

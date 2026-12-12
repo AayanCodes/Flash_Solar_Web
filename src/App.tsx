@@ -1,5 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { db, UserSession } from './services/db';
+import { isProjectPubliclyVisible } from './services/projectGeo';
 import { visitorAnalytics } from './services/analytics';
 import { Navbar } from './components/layout/Navbar';
 import { Footer } from './components/layout/Footer';
@@ -24,6 +25,7 @@ export default function App() {
   const [currentSession, setCurrentSession] = useState<UserSession | null>(db.getSession());
   const [activeView, setActiveView] = useState<'home' | 'employee-portal' | 'manager-erp'>('home');
   const [activePublicPage, setActivePublicPage] = useState<string>('home');
+  const [highlightedProjectId, setHighlightedProjectId] = useState<string | null>(null);
   const [managerDeepLink, setManagerDeepLink] = useState<{ module?: string; leadId?: string }>({});
 
   // Modals
@@ -39,6 +41,7 @@ export default function App() {
   const [companyInfo, setCompanyInfo] = useState(db.getCompanyInfo());
   const [executives, setExecutives] = useState(db.getExecutives());
   const [projects, setProjects] = useState(db.getProjects());
+  const [indiaMapEntries, setIndiaMapEntries] = useState(db.getIndiaMapEntries());
   const [services, setServices] = useState(db.getServices());
   const [departments, setDepartments] = useState(db.getDepartments());
   const [latestTerms, setLatestTerms] = useState(db.getLatestTerms());
@@ -51,12 +54,13 @@ export default function App() {
     return () => window.removeEventListener('gmp-quota-exceeded', handleQuota);
   }, []);
 
-  // Support deep links from lead notification emails: /?portal=manager&module=visitor_analytics&lead=<id>
+  // Support deep links from lead notification emails & direct ?project=<id> project links
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
     const portal = params.get('portal');
     const moduleParam = params.get('module') || undefined;
     const leadParam = params.get('lead') || undefined;
+    const projectParam = params.get('project') || undefined;
     if (portal === 'manager') {
       setManagerDeepLink({ module: moduleParam, leadId: leadParam });
       const existingSession = db.getSession();
@@ -65,6 +69,9 @@ export default function App() {
       } else {
         setManagerLoginOpen(true);
       }
+    } else if (projectParam) {
+      setHighlightedProjectId(projectParam);
+      setActivePublicPage('gallery');
     }
   }, []);
 
@@ -105,9 +112,40 @@ export default function App() {
     return () => window.removeEventListener('popstate', handlePopState);
   }, [activeView, employeeLoginOpen, employeeRegisterOpen, managerLoginOpen, termsModalOpen, quoteModalOpen]);
 
+  const publicProjects = useMemo(
+    () => projects.filter(isProjectPubliclyVisible),
+    [projects]
+  );
+
+  const clearProjectQueryParam = () => {
+    try {
+      const url = new URL(window.location.href);
+      if (url.searchParams.has('project')) {
+        url.searchParams.delete('project');
+        window.history.replaceState({}, '', url.pathname + url.search + url.hash);
+      }
+    } catch {
+      // ignore URL edge cases
+    }
+  };
+
   const handleSelectPublicPage = (page: string) => {
-    setActivePublicPage(page === 'projects' ? 'services' : page);
+    setHighlightedProjectId(null);
+    clearProjectQueryParam();
+    setActivePublicPage(page === 'projects' ? 'gallery' : page);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const handleViewProjectFromMap = (projectId: string) => {
+    setHighlightedProjectId(projectId);
+    setActivePublicPage('gallery');
+    try {
+      const url = new URL(window.location.href);
+      url.searchParams.set('project', projectId);
+      window.history.replaceState({}, '', url.pathname + url.search);
+    } catch {
+      // ignore URL edge cases
+    }
   };
 
   const navigateToView = (view: 'home' | 'employee-portal' | 'manager-erp') => {
@@ -123,6 +161,7 @@ export default function App() {
       setCompanyInfo(db.getCompanyInfo());
       setExecutives(db.getExecutives());
       setProjects(db.getProjects());
+      setIndiaMapEntries(db.getIndiaMapEntries());
       setServices(db.getServices());
       setDepartments(db.getDepartments());
       setLatestTerms(db.getLatestTerms());
@@ -218,9 +257,11 @@ export default function App() {
           <HomePage
             websiteContent={websiteContent}
             services={services}
-            projects={projects}
+            projects={publicProjects}
+            indiaMapEntries={indiaMapEntries}
             onNavigate={handleSelectPublicPage}
             onOpenQuoteModal={() => setQuoteModalOpen(true)}
+            onViewProject={handleViewProjectFromMap}
           />
         )}
 
@@ -284,7 +325,7 @@ export default function App() {
               </div>
             </div>
             <WhyChooseUsSection companyInfo={companyInfo} />
-            <ProjectsSection projects={projects} />
+            <ProjectsSection projects={publicProjects} />
           </div>
         )}
 
@@ -303,7 +344,14 @@ export default function App() {
                 </p>
               </div>
             </div>
-            <ProjectsSection projects={projects} />
+            <ProjectsSection
+              projects={publicProjects}
+              highlightedProjectId={highlightedProjectId}
+              onClearHighlight={() => {
+                setHighlightedProjectId(null);
+                clearProjectQueryParam();
+              }}
+            />
           </div>
         )}
 

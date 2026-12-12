@@ -27,6 +27,7 @@ import {
   XCircle,
   AlertTriangle,
   Eye,
+  EyeOff,
   LogOut,
   Save,
   Shield,
@@ -86,6 +87,9 @@ import { VisitorAnalyticsManager } from './VisitorAnalyticsManager';
 import { EditEmployeeModal } from './EditEmployeeModal';
 import { DeleteEmployeeModal } from './DeleteEmployeeModal';
 import { AttendanceLocationModal } from './AttendanceLocationModal';
+import { ProjectEditorModal } from './ProjectEditorModal';
+import { IndiaMapManager } from './IndiaMapManager';
+import { isValidCoordinate } from '../../services/projectGeo';
 import { formatCoordinates, buildGoogleMapsDirectionsUrl } from '../../services/geolocation';
 import { ThemeToggle } from '../ui/ThemeToggle';
 import { ExportButtons } from '../ui/ExportImportToolbar';
@@ -108,6 +112,7 @@ type MainModule =
   | 'overview'
   | 'employee_mgmt'
   | 'homepage_mgmt'
+  | 'india_map_mgmt'
   | 'website_mgmt'
   | 'visitor_analytics'
   | 'recruitment_mgmt'
@@ -187,6 +192,8 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   const departments = db.getDepartments();
   const designations = db.getDesignations();
   const projects = db.getProjects();
+  const indiaMapEntries = db.getIndiaMapEntries();
+  const publishedIndiaMapCount = indiaMapEntries.filter(e => e.visibility_status === 'Published').length;
   const projectAssignments = db.getProjectAssignments();
   const policies = db.getPolicies();
   const announcements = db.getAnnouncements();
@@ -209,7 +216,9 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
   const [enrollingApp, setEnrollingApp] = useState<JobApplication | null>(null);
   const [schedulingInterviewApp, setSchedulingInterviewApp] = useState<JobApplication | null>(null);
   const [showAddEmployeeModal, setShowAddEmployeeModal] = useState(false);
-  const [showAddProjectModal, setShowAddProjectModal] = useState(false);
+  const [editingProject, setEditingProject] = useState<CompanyProject | null>(null);
+  const [isNewProject, setIsNewProject] = useState(false);
+  const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState<string | null>(null);
   const [showAssignSiteModal, setShowAssignSiteModal] = useState(false);
   const [showNewTermsModal, setShowNewTermsModal] = useState(false);
   const [previewPayslip, setPreviewPayslip] = useState<PayslipRecord | null>(null);
@@ -848,6 +857,28 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
               <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-neutral-800 text-neutral-300">Home</span>
             </button>
 
+            {/* Independent India Map Manager */}
+            <button
+              onClick={() => { setActiveModule('india_map_mgmt'); setSidebarOpen(false); }}
+              className={`w-full flex items-center justify-between px-3 py-2 rounded-lg transition-colors ${
+                activeModule === 'india_map_mgmt'
+                  ? 'bg-[#E9A923] text-[#20252B] font-bold shadow-xs'
+                  : 'text-neutral-400 hover:text-white hover:bg-neutral-800/60'
+              }`}
+            >
+              <div className="flex items-center gap-2.5 truncate">
+                <MapPin className={`w-4 h-4 shrink-0 ${activeModule === 'india_map_mgmt' ? 'text-[#20252B]' : 'text-emerald-400'}`} />
+                <span className="truncate">India Map Manager</span>
+              </div>
+              <span className={`text-[10px] font-mono px-1.5 py-0.2 rounded shrink-0 ${
+                activeModule === 'india_map_mgmt'
+                  ? 'bg-[#20252B] text-[#F6C65B]'
+                  : 'bg-neutral-800 text-emerald-300'
+              }`}>
+                {publishedIndiaMapCount}/{indiaMapEntries.length}
+              </span>
+            </button>
+
             {/* 3. Website Management */}
             <button
               onClick={() => { setActiveModule('website_mgmt'); setSidebarOpen(false); }}
@@ -988,6 +1019,7 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                 {activeModule === 'overview' && 'Executive Operations Dashboard'}
                 {activeModule === 'employee_mgmt' && `Employee Management · ${employeeSubSections.find(s => s.key === employeeSubSection)?.label}`}
                 {activeModule === 'homepage_mgmt' && 'Homepage Management Control Center'}
+                {activeModule === 'india_map_mgmt' && 'India Map Manager · Homepage Presence Control'}
                 {activeModule === 'website_mgmt' && 'Website Management & CMS Engine'}
                 {activeModule === 'visitor_analytics' && 'Lead Management & Analytics'}
                 {activeModule === 'recruitment_mgmt' && 'Talent Recruitment & Enrolment Pipeline'}
@@ -2201,6 +2233,18 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
           )}
 
           {/* ======================================================== */}
+          {/* INDEPENDENT INDIA MAP MANAGER                            */}
+          {/* ======================================================== */}
+          {activeModule === 'india_map_mgmt' && (
+            <IndiaMapManager
+              entries={indiaMapEntries}
+              existingProjects={projects}
+              managerName={managerName}
+              onToast={showToast}
+            />
+          )}
+
+          {/* ======================================================== */}
           {/* 3. WEBSITE MANAGEMENT (15 SUBSECTIONS) */}
           {/* ======================================================== */}
           {activeModule === 'website_mgmt' && (
@@ -2308,35 +2352,189 @@ export const ManagerERP: React.FC<ManagerERPProps> = ({
                     Industrial Solar EPC Project Management
                   </h3>
                   <p className="text-xs text-neutral-600 dark:text-slate-400">
-                    Flagship client installations, inverter architectures, capacities, and site allocations.
+                    Manage industrial solar EPC projects, capacities, inverter architectures, and site allocations for the Projects portfolio.
                   </p>
                 </div>
-                <ExportButtons report={buildProjectsReport()} onToast={showToast} size="sm" />
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsNewProject(true);
+                      setEditingProject({
+                        id: `proj_${Date.now()}`,
+                        title: '',
+                        client: '',
+                        capacity: '',
+                        location: '',
+                        city: '',
+                        state: '',
+                        country: 'India',
+                        latitude: undefined,
+                        longitude: undefined,
+                        is_published: true,
+                        type: 'Industrial Rooftop',
+                        status: 'Commissioned',
+                        completion_year: String(new Date().getFullYear()),
+                        image_url: '/assets/images/project_factory_rooftop_array_1794194811641.jpg',
+                        description: '',
+                        inverter_spec: 'Tier-1 String Inverter'
+                      });
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#0F172A] hover:bg-[#1E293B] text-white text-xs font-semibold rounded-lg transition-colors cursor-pointer"
+                  >
+                    <Plus className="w-3.5 h-3.5 text-[#E9A923]" />
+                    Add New Project
+                  </button>
+                  <ExportButtons report={buildProjectsReport()} onToast={showToast} size="sm" />
+                </div>
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                {projects.map(p => (
-                  <div key={p.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 space-y-3 text-xs flex flex-col justify-between">
-                    <div>
-                      <div className="flex justify-between items-start gap-2">
-                        <div>
-                          <h4 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50">{p.title}</h4>
-                          <span className="text-neutral-500 dark:text-slate-400 text-[11px] block">Client: {p.client} · Location: {p.location}</span>
-                        </div>
-                        <span className="font-bold text-xs text-[#E9A923] bg-[#FFF9EB] dark:bg-[#E9A923]/15 px-2 py-0.5 rounded border border-[#E9A923]/30 shrink-0">
-                          {p.capacity}
-                        </span>
-                      </div>
-                      <p className="text-neutral-600 dark:text-slate-300 mt-2 line-clamp-2">{p.description}</p>
-                    </div>
+                {projects.map(p => {
+                  const isPublished = p.is_published !== false;
+                  const hasCoords = isValidCoordinate(p.latitude, p.longitude);
+                  const cityState = [p.city, p.state].filter(Boolean).join(', ') || p.location;
 
-                    <div className="pt-2 border-t border-neutral-100 dark:border-slate-800 flex justify-between items-center text-[11px]">
-                      <span className="text-neutral-500 dark:text-slate-400">Inverter: {p.inverter_spec || 'Tier-1 String Inverter'}</span>
-                      <span className="font-bold text-[#236B48] dark:text-emerald-400">{p.status}</span>
+                  return (
+                    <div
+                      key={p.id}
+                      className={`p-4 rounded-xl border bg-white dark:bg-[#1A2438]/60 space-y-3 text-xs flex flex-col justify-between transition-colors ${
+                        isPublished
+                          ? 'border-neutral-200 dark:border-slate-800'
+                          : 'border-dashed border-amber-300 dark:border-amber-700/60 bg-amber-50/20 dark:bg-amber-950/10'
+                      }`}
+                    >
+                      <div>
+                        <div className="flex justify-between items-start gap-2">
+                          <div className="min-w-0">
+                            <div className="flex flex-wrap items-center gap-2">
+                              <h4 className="font-outfit font-bold text-base text-[#20252B] dark:text-slate-50 truncate">
+                                {p.title}
+                              </h4>
+                              <span
+                                className={`inline-flex items-center gap-1 px-2 py-0.5 rounded text-[10px] font-semibold ${
+                                  isPublished
+                                    ? 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/50 dark:text-emerald-300 dark:border-emerald-800'
+                                    : 'bg-amber-50 text-amber-800 border border-amber-200 dark:bg-amber-950/50 dark:text-amber-300 dark:border-amber-800'
+                                }`}
+                              >
+                                {isPublished ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                                {isPublished ? 'Published' : 'Draft / Hidden'}
+                              </span>
+                            </div>
+                            <span className="text-neutral-500 dark:text-slate-400 text-[11px] block mt-0.5">
+                              Client: {p.client} · {cityState}
+                            </span>
+                            {hasCoords ? (
+                              <span className="inline-flex items-center gap-1 text-[10px] font-mono text-emerald-700 dark:text-emerald-400 mt-1">
+                                <MapPin className="w-3 h-3" />
+                                {p.latitude!.toFixed(4)}°N, {p.longitude!.toFixed(4)}°E
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 text-[10px] text-amber-600 dark:text-amber-400 mt-1">
+                                <AlertTriangle className="w-3 h-3" />
+                                Missing map coordinates
+                              </span>
+                            )}
+                          </div>
+                          <span className="font-bold text-xs text-[#E9A923] bg-[#FFF9EB] dark:bg-[#E9A923]/15 px-2 py-0.5 rounded border border-[#E9A923]/30 shrink-0">
+                            {p.capacity}
+                          </span>
+                        </div>
+                        <p className="text-neutral-600 dark:text-slate-300 mt-2 line-clamp-2">{p.description}</p>
+                      </div>
+
+                      <div className="pt-2.5 border-t border-neutral-100 dark:border-slate-800 flex flex-wrap justify-between items-center gap-2 text-[11px]">
+                        <div className="flex items-center gap-2">
+                          <span className="font-bold text-[#236B48] dark:text-emerald-400">{p.status}</span>
+                          <span className="text-neutral-400">·</span>
+                          <span className="text-neutral-500 dark:text-slate-400">{p.type}</span>
+                        </div>
+
+                        {confirmDeleteProjectId === p.id ? (
+                          <div className="flex items-center gap-1.5">
+                            <span className="text-[11px] font-semibold text-red-600 dark:text-red-400">Delete?</span>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                db.deleteProject(p.id);
+                                setConfirmDeleteProjectId(null);
+                                showToast(`Deleted "${p.title}" from Projects.`);
+                              }}
+                              className="px-2 py-1 rounded bg-red-600 hover:bg-red-700 text-white text-[11px] font-semibold cursor-pointer"
+                            >
+                              Confirm
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteProjectId(null)}
+                              className="px-2 py-1 rounded border border-neutral-300 dark:border-slate-700 text-neutral-600 dark:text-slate-300 text-[11px] font-medium cursor-pointer"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        ) : (
+                          <div className="flex items-center gap-1.5">
+                            <button
+                              type="button"
+                              onClick={() => {
+                                db.updateProject({ ...p, is_published: !isPublished });
+                                showToast(
+                                  !isPublished
+                                    ? `"${p.title}" published to Projects page.`
+                                    : `"${p.title}" moved to Draft.`
+                                );
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-neutral-200 dark:border-slate-700 text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800 font-medium cursor-pointer"
+                              title={isPublished ? 'Unpublish (Hide from map)' : 'Publish to map'}
+                            >
+                              {isPublished ? <EyeOff className="w-3 h-3" /> : <Eye className="w-3 h-3" />}
+                              {isPublished ? 'Unpublish' : 'Publish'}
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setIsNewProject(false);
+                                setEditingProject({ ...p });
+                              }}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-neutral-200 dark:border-slate-700 text-neutral-700 dark:text-slate-200 hover:bg-neutral-50 dark:hover:bg-slate-800 font-medium cursor-pointer"
+                            >
+                              <Edit2 className="w-3 h-3" />
+                              Edit
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setConfirmDeleteProjectId(p.id)}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded border border-red-200 dark:border-red-900/50 text-red-600 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 font-medium cursor-pointer"
+                              title="Delete project"
+                            >
+                              <Trash2 className="w-3 h-3" />
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
+
+              {editingProject && (
+                <ProjectEditorModal
+                  project={editingProject}
+                  isNew={isNewProject}
+                  onToast={showToast}
+                  onSave={(savedProject) => {
+                    db.updateProject(savedProject);
+                    setEditingProject(null);
+                    showToast(
+                      isNewProject
+                        ? `Created "${savedProject.title}"${savedProject.is_published !== false ? ' in Projects.' : ' (saved as Draft).'}`
+                        : `Updated "${savedProject.title}" in Projects.`
+                    );
+                  }}
+                  onCancel={() => setEditingProject(null)}
+                />
+              )}
             </div>
           )}
 

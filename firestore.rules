@@ -496,5 +496,60 @@ service cloud.firestore {
         ]);
       allow delete: if isAdmin() && isValidId(leadId);
     }
+
+    // =========================================================================
+    // COLLECTION: indiaMapEntries (Independent India Map Manager)
+    // Public visitors can read ONLY Published entries; admins manage all CRUD.
+    // =========================================================================
+    match /indiaMapEntries/{entryId} {
+      function isValidIndiaMapEntry() {
+        let d = request.resource.data;
+        return isValidId(entryId)
+          && d.keys().hasAll([
+            'id', 'project_name', 'city', 'state', 'country',
+            'latitude', 'longitude', 'installed_capacity',
+            'photo_url', 'visibility_status', 'created_at', 'updated_at'
+          ])
+          && d.keys().hasOnly([
+            'id', 'project_name', 'client_name', 'city', 'state', 'country',
+            'latitude', 'longitude', 'installed_capacity', 'project_type',
+            'installation_status', 'completion_year', 'photo_url', 'summary',
+            'visibility_status', 'linked_project_id', 'created_at', 'updated_at'
+          ])
+          && d.id == entryId
+          && isBoundedString(d.project_name, 1, 200)
+          && (!('client_name' in d) || isBoundedString(d.client_name, 0, 160))
+          && isBoundedString(d.city, 1, 100)
+          && isBoundedString(d.state, 1, 100)
+          && isBoundedString(d.country, 1, 80)
+          && d.latitude is number && d.latitude >= -90.0 && d.latitude <= 90.0
+          && d.longitude is number && d.longitude >= -180.0 && d.longitude <= 180.0
+          && isBoundedString(d.installed_capacity, 1, 64)
+          && (!('project_type' in d) || d.project_type in ['Industrial Rooftop', 'Ground-Mounted', 'Solar Carport', 'Hybrid EPC'])
+          && (!('installation_status' in d) || d.installation_status in ['Commissioned', 'Under Construction', 'Ongoing'])
+          && (!('completion_year' in d) || isBoundedString(d.completion_year, 0, 16))
+          && isBoundedString(d.photo_url, 1, 500000)
+          && (!('summary' in d) || isBoundedString(d.summary, 0, 800))
+          && d.visibility_status in ['Published', 'Draft', 'Hidden']
+          && (!('linked_project_id' in d) || isValidId(d.linked_project_id))
+          && isBoundedString(d.created_at, 10, 64)
+          && isBoundedString(d.updated_at, 10, 64);
+      }
+
+      allow get: if isValidId(entryId) && (isAdmin() || (resource != null && resource.data.visibility_status == 'Published'));
+      allow list: if isBoundedQuery(500) && (isAdmin() || resource.data.visibility_status == 'Published');
+      allow create: if isAdmin() && isValidIndiaMapEntry();
+      allow update: if isAdmin()
+        && isValidIndiaMapEntry()
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'project_name', 'client_name', 'city', 'state', 'country',
+          'latitude', 'longitude', 'installed_capacity', 'project_type',
+          'installation_status', 'completion_year', 'photo_url', 'summary',
+          'visibility_status', 'linked_project_id', 'updated_at'
+        ]);
+      allow delete: if isAdmin() && isValidId(entryId);
+    }
   }
 }

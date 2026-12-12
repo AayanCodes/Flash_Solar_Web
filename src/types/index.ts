@@ -432,6 +432,12 @@ export interface CompanyProject {
   client: string;
   capacity: string; // "6 MW", "1808 kWp"
   location: string;
+  city?: string;
+  state?: string;
+  country?: string;
+  latitude?: number;
+  longitude?: number;
+  is_published?: boolean;
   status: 'Commissioned' | 'Ongoing' | 'Under Execution' | 'Engineering Phase';
   type: 'Industrial Rooftop' | 'Ground-Mounted' | 'Solar Carport' | 'Hybrid Microgrid';
   image_url: string;
@@ -1015,4 +1021,28 @@ export interface AnalyticsRetentionConfig {
   last_purged_at?: string;
 }
 
+// ==========================================
+// INDEPENDENT INDIA MAP MANAGER MODULE
+// ==========================================
+export type IndiaMapEntryStatus = 'Published' | 'Draft' | 'Hidden';
 
+export interface IndiaMapEntry {
+  id: string;
+  project_name: string;
+  client_name?: string;
+  city: string;
+  state: string;
+  country: string;
+  latitude: number;
+  longitude: number;
+  installed_capacity: string; // e.g., "1808 kWp", "6 MW"
+  project_type?: 'Industrial Rooftop' | 'Ground-Mounted' | 'Solar Carport' | 'Hybrid EPC';
+  installation_status?: 'Commissioned' | 'Under Construction' | 'Ongoing';
+  completion_year?: string;
+  photo_url: string;
+  summary?: string;
+  visibility_status: IndiaMapEntryStatus; // Only 'Published' entries appear on the homepage map
+  linked_project_id?: string; // Optional manual link to an existing project on the Projects page
+  created_at: string;
+  updated_at: string;
+}

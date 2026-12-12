@@ -97,6 +97,12 @@
         "client": { "type": "string", "maxLength": 200 },
         "capacity": { "type": "string", "maxLength": 64 },
         "location": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 100 },
+        "state": { "type": "string", "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 80 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "is_published": { "type": "boolean" },
         "status": { "type": "string" },
         "type": { "type": "string" },
         "image_url": { "type": "string", "maxLength": 512 }
@@ -218,6 +224,45 @@
         "email_notification_status",
         "dedup_hash"
       ]
+    },
+    "IndiaMapEntry": {
+      "title": "IndiaMapEntry",
+      "description": "Manually managed solar installation location for the homepage India presence map, independent of Projects Manager",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "project_name": { "type": "string", "maxLength": 200 },
+        "client_name": { "type": "string", "maxLength": 160 },
+        "city": { "type": "string", "maxLength": 100 },
+        "state": { "type": "string", "maxLength": 100 },
+        "country": { "type": "string", "maxLength": 80 },
+        "latitude": { "type": "number" },
+        "longitude": { "type": "number" },
+        "installed_capacity": { "type": "string", "maxLength": 64 },
+        "project_type": { "type": "string", "enum": ["Industrial Rooftop", "Ground-Mounted", "Solar Carport", "Hybrid EPC"] },
+        "installation_status": { "type": "string", "enum": ["Commissioned", "Under Construction", "Ongoing"] },
+        "completion_year": { "type": "string", "maxLength": 16 },
+        "photo_url": { "type": "string", "maxLength": 500000 },
+        "summary": { "type": "string", "maxLength": 800 },
+        "visibility_status": { "type": "string", "enum": ["Published", "Draft", "Hidden"] },
+        "linked_project_id": { "type": "string", "maxLength": 128, "pattern": "^[a-zA-Z0-9_\\-]+$" },
+        "created_at": { "type": "string", "format": "date-time", "maxLength": 64 },
+        "updated_at": { "type": "string", "format": "date-time", "maxLength": 64 }
+      },
+      "required": [
+        "id",
+        "project_name",
+        "city",
+        "state",
+        "country",
+        "latitude",
+        "longitude",
+        "installed_capacity",
+        "photo_url",
+        "visibility_status",
+        "created_at",
+        "updated_at"
+      ]
     }
   },
   "firestore": {
@@ -252,6 +297,10 @@
     "/leadRecords/{leadId}": {
       "schema": { "$ref": "#/entities/LeadRecord" },
       "description": "Customer quote requests and contact enquiries (admin-only reads)"
+    },
+    "/indiaMapEntries/{entryId}": {
+      "schema": { "$ref": "#/entities/IndiaMapEntry" },
+      "description": "Independent homepage India solar map locations managed via India Map Manager"
     }
   }
 }

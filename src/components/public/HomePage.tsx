@@ -17,17 +17,22 @@ import {
   WebsiteContent,
   CompanyService,
   CompanyProject,
+  IndiaMapEntry,
   HomepageStrengthIcon,
   HomepageSectionKey
 } from '../../types';
 import { HeroSection } from './HeroSection';
+import { OurPresenceMapSection } from './OurPresenceMapSection';
+import { isMapEntryPublished } from '../../services/projectGeo';
 
 interface HomePageProps {
   websiteContent: WebsiteContent;
   services: CompanyService[];
   projects: CompanyProject[];
+  indiaMapEntries?: IndiaMapEntry[];
   onNavigate: (page: string) => void;
   onOpenQuoteModal: () => void;
+  onViewProject?: (projectId: string) => void;
   isPreview?: boolean;
 }
 
@@ -54,11 +59,16 @@ const DEFAULT_SERVICE_IMAGES = [
 export const HomePage: React.FC<HomePageProps> = ({
   websiteContent,
   services,
+  projects,
+  indiaMapEntries = [],
   onNavigate,
   onOpenQuoteModal,
+  onViewProject,
   isPreview = false
 }) => {
   const homepage = websiteContent.homepage;
+  const publishedMapEntries = indiaMapEntries.filter(isMapEntryPublished);
+  const existingProjectIds = new Set(projects.map(p => p.id));
 
   if (!homepage) return null;
 
@@ -257,7 +267,15 @@ export const HomePage: React.FC<HomePageProps> = ({
         );
 
       case 'projects':
-        return null;
+        return (
+          <OurPresenceMapSection
+            key="our_presence_map"
+            entries={publishedMapEntries}
+            existingProjectIds={existingProjectIds}
+            onViewProject={onViewProject}
+            isPreview={isPreview}
+          />
+        );
 
       case 'why_choose':
         if (!homepage.why_choose.is_enabled || orderedStrengths.length === 0) return null;
@@ -391,11 +409,36 @@ export const HomePage: React.FC<HomePageProps> = ({
     }
   };
 
+  const enabledSections = orderedSections.filter(sec => sec.is_enabled);
+  const hasProjectsSectionEnabled = enabledSections.some(sec => sec.key === 'projects');
+
   return (
     <div className="bg-white text-[#0F172A]">
-      {orderedSections
-        .filter(sec => sec.is_enabled)
-        .map(sec => renderSection(sec.key))}
+      {enabledSections.map(sec => {
+        const rendered = renderSection(sec.key);
+        if (!hasProjectsSectionEnabled && sec.key === 'services') {
+          return (
+            <React.Fragment key={`${sec.key}-with-map`}>
+              {rendered}
+              <OurPresenceMapSection
+                entries={publishedMapEntries}
+                existingProjectIds={existingProjectIds}
+                onViewProject={onViewProject}
+                isPreview={isPreview}
+              />
+            </React.Fragment>
+          );
+        }
+        return rendered;
+      })}
+      {!hasProjectsSectionEnabled && !enabledSections.some(sec => sec.key === 'services') && (
+        <OurPresenceMapSection
+          entries={publishedMapEntries}
+          existingProjectIds={existingProjectIds}
+          onViewProject={onViewProject}
+          isPreview={isPreview}
+        />
+      )}
     </div>
   );
 };

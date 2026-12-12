@@ -31,9 +31,12 @@ import {
   RefreshCw,
   Copy,
   Check,
-  X
+  X,
+  EyeOff,
+  MapPin
 } from 'lucide-react';
 import { db } from '../../services/db';
+import { ProjectEditorModal } from './ProjectEditorModal';
 import {
   WebsiteContent,
   WebsiteMediaItem,
@@ -90,6 +93,7 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
   // Project Add / Edit state
   const [editingProject, setEditingProject] = useState<CompanyProject | null>(null);
   const [isNewProject, setIsNewProject] = useState(false);
+  const [confirmDeleteProjectId, setConfirmDeleteProjectId] = useState<string | null>(null);
 
   const handleAddNewProject = () => {
     setIsNewProject(true);
@@ -99,10 +103,14 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
       client: '',
       capacity: '1 MW',
       location: '',
+      city: '',
+      state: '',
+      country: 'India',
+      is_published: true,
       status: 'Ongoing',
       type: 'Industrial Rooftop',
-      image_url: 'https://images.unsplash.com/photo-1509391365360-e835f377c16f?w=800&auto=format&fit=crop&q=80',
-      completion_year: '2026',
+      image_url: '/assets/images/project_factory_rooftop_array_1794194811641.jpg',
+      completion_year: String(new Date().getFullYear()),
       description: ''
     });
   };
@@ -112,38 +120,33 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
     setEditingProject({ ...proj });
   };
 
-  const handleSaveProject = () => {
-    if (!editingProject) return;
-    if (!editingProject.title.trim() || !editingProject.client.trim()) {
-      showToast('Please enter project title and client name.');
-      return;
-    }
-    db.updateProject(editingProject);
+  const handleSaveProject = (updated: CompanyProject) => {
+    db.updateProject(updated);
     refreshDraft();
     setEditingProject(null);
-    showToast(isNewProject ? 'New project added successfully.' : 'Project updated successfully.');
+    showToast(
+      isNewProject
+        ? `Project "${updated.title}" added (${updated.is_published !== false ? 'Published to India Map' : 'Saved as Draft'}).`
+        : `Project "${updated.title}" updated successfully.`
+    );
+  };
+
+  const handleToggleProjectPublished = (proj: CompanyProject) => {
+    const nextPublished = proj.is_published === false;
+    db.updateProject({ ...proj, is_published: nextPublished });
+    refreshDraft();
+    showToast(
+      nextPublished
+        ? `"${proj.title}" published — now live on the Homepage India Map.`
+        : `"${proj.title}" set to Draft — hidden from public website and map.`
+    );
   };
 
   const handleDeleteProject = (id: string, title: string) => {
-    if (confirm(`Are you sure you want to delete project "${title}"?`)) {
-      db.deleteProject(id);
-      refreshDraft();
-      showToast(`Project "${title}" deleted.`);
-    }
-  };
-
-  const handleProjectImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
-      if (result && editingProject) {
-        setEditingProject({ ...editingProject, image_url: result });
-        showToast('Image uploaded successfully from device!');
-      }
-    };
-    reader.readAsDataURL(file);
+    db.deleteProject(id);
+    setConfirmDeleteProjectId(null);
+    refreshDraft();
+    showToast(`Project "${title}" deleted and removed from public map.`);
   };
 
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -722,211 +725,152 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-neutral-100 dark:border-slate-800">
             <div>
               <h3 className="font-outfit font-bold text-lg text-[#20252B] dark:text-slate-50">
-                7 Flagship Projects Management
+                Solar EPC Projects Portfolio ({projects.length})
               </h3>
               <p className="text-xs text-neutral-600 dark:text-slate-400">
-                Add new projects, edit existing entries, update site details, upload images from phone/device, and remove entries.
+                Manage project locations, capacities, photos, and Publish/Draft visibility for the Projects portfolio. (Homepage India map pins are managed independently in India Map Manager.)
               </p>
             </div>
             <button
+              type="button"
               onClick={handleAddNewProject}
-              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] font-bold text-xs shadow-sm transition-colors shrink-0"
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-[#E9A923] hover:bg-[#F6C65B] text-[#20252B] font-bold text-xs shadow-sm transition-colors shrink-0 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Add New Project</span>
             </button>
           </div>
 
+          {editingProject && (
+            <ProjectEditorModal
+              key={editingProject.id}
+              project={editingProject}
+              isNew={isNewProject}
+              onSave={handleSaveProject}
+              onCancel={() => setEditingProject(null)}
+              onToast={showToast}
+            />
+          )}
+
           <div className="space-y-3">
-            {projects.map((proj) => (
-              <div key={proj.id} className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col sm:flex-row sm:items-center justify-between gap-4 text-xs">
-                <div className="flex items-center gap-3">
-                  <img
-                    src={proj.image_url}
-                    alt={proj.title}
-                    referrerPolicy="no-referrer"
-                    className="w-14 h-14 rounded-lg object-cover border border-neutral-200 dark:border-slate-700 shrink-0"
-                  />
-                  <div>
-                    <h4 className="font-outfit font-bold text-sm text-[#20252B] dark:text-slate-50">{proj.title}</h4>
-                    <div className="text-neutral-500 dark:text-slate-400 mt-0.5">
-                      Client: <strong className="text-neutral-900 dark:text-slate-100">{proj.client}</strong> · Capacity: <strong className="text-[#E9A923]">{proj.capacity}</strong> · Location: <strong className="text-neutral-900 dark:text-slate-100">{proj.location}</strong>
+            {projects.map((proj) => {
+              const isPublished = proj.is_published !== false;
+              const hasCoords =
+                typeof proj.latitude === 'number' &&
+                typeof proj.longitude === 'number' &&
+                Number.isFinite(proj.latitude) &&
+                Number.isFinite(proj.longitude);
+              return (
+                <div
+                  key={proj.id}
+                  className="p-4 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#1A2438]/60 flex flex-col lg:flex-row lg:items-center justify-between gap-4 text-xs"
+                >
+                  <div className="flex items-start sm:items-center gap-3 min-w-0">
+                    <img
+                      src={proj.image_url}
+                      alt={proj.title}
+                      referrerPolicy="no-referrer"
+                      className="w-16 h-14 rounded-lg object-cover border border-neutral-200 dark:border-slate-700 shrink-0"
+                    />
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="font-outfit font-bold text-sm text-[#20252B] dark:text-slate-50 truncate">
+                          {proj.title}
+                        </h4>
+                        <span
+                          className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[10px] font-bold ${
+                            isPublished
+                              ? 'bg-emerald-50 dark:bg-emerald-950/60 text-[#15803D] dark:text-emerald-300 border border-emerald-200 dark:border-emerald-800'
+                              : 'bg-neutral-100 dark:bg-slate-800 text-neutral-600 dark:text-slate-300 border border-neutral-300 dark:border-slate-700'
+                          }`}
+                        >
+                          {isPublished ? <Eye className="w-3 h-3" /> : <EyeOff className="w-3 h-3" />}
+                          <span>{isPublished ? 'Published' : 'Draft'}</span>
+                        </span>
+                      </div>
+                      <div className="text-neutral-500 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-x-2 gap-y-0.5">
+                        <span>
+                          Client: <strong className="text-neutral-900 dark:text-slate-100">{proj.client}</strong>
+                        </span>
+                        <span>·</span>
+                        <span>
+                          Capacity: <strong className="text-[#B47B09] dark:text-[#E9A923]">{proj.capacity}</strong>
+                        </span>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-1">
+                          <MapPin className="w-3 h-3 text-[#15803D] dark:text-emerald-400" />
+                          <strong className="text-neutral-900 dark:text-slate-100">
+                            {[proj.city, proj.state].filter(Boolean).join(', ') || proj.location}
+                          </strong>
+                        </span>
+                        {hasCoords && (
+                          <span className="font-mono text-[10px] text-neutral-400">
+                            ({proj.latitude!.toFixed(2)}°N, {proj.longitude!.toFixed(2)}°E)
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <div className="flex items-center gap-3 shrink-0">
-                  <span className={`px-2.5 py-1 rounded-full text-[11px] font-bold ${
-                    proj.status === 'Commissioned'
-                      ? 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300'
-                      : 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300'
-                  }`}>
-                    {proj.status}
-                  </span>
-                  <button
-                    onClick={() => handleEditProject(proj)}
-                    className="px-3 py-1.5 rounded-lg bg-neutral-100 dark:bg-slate-800 text-neutral-800 dark:text-slate-200 font-bold hover:bg-neutral-200 dark:hover:bg-slate-700"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    onClick={() => handleDeleteProject(proj.id, proj.title)}
-                    className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100"
-                    title="Delete Project"
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    <span
+                      className={`px-2.5 py-1 rounded-md text-[11px] font-bold ${
+                        proj.status === 'Commissioned'
+                          ? 'bg-green-100 dark:bg-emerald-950/60 text-[#236B48] dark:text-emerald-300'
+                          : 'bg-amber-100 dark:bg-amber-950/60 text-amber-900 dark:text-amber-300'
+                      }`}
+                    >
+                      {proj.status}
+                    </span>
 
-          {editingProject && (
-            <div className="p-5 rounded-xl border-2 border-[#E9A923] bg-[#FFF9EB]/60 dark:bg-[#E9A923]/10 space-y-4 text-xs">
-              <div className="flex justify-between items-center font-bold font-outfit text-sm text-[#20252B] dark:text-slate-50">
-                <span>{isNewProject ? 'Add New Project' : `Edit Project: ${editingProject.title}`}</span>
-                <button onClick={() => setEditingProject(null)} className="text-neutral-500 dark:text-slate-400 hover:text-neutral-900 dark:hover:text-white"><X className="w-4 h-4" /></button>
-              </div>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleProjectPublished(proj)}
+                      className="px-2.5 py-1.5 rounded-lg border border-neutral-200 dark:border-slate-700 hover:border-[#E9A923] text-neutral-700 dark:text-slate-200 font-semibold cursor-pointer"
+                    >
+                      {isPublished ? 'Unpublish' : 'Publish'}
+                    </button>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <div>
-                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Project Title *</label>
-                  <input
-                    type="text"
-                    value={editingProject.title}
-                    onChange={(e) => setEditingProject({ ...editingProject, title: e.target.value })}
-                    placeholder="e.g. Cavendish Industries 6MW Rooftop Project"
-                    className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none"
-                  />
-                </div>
+                    <button
+                      type="button"
+                      onClick={() => handleEditProject(proj)}
+                      className="px-3 py-1.5 rounded-lg bg-neutral-100 dark:bg-slate-800 text-neutral-800 dark:text-slate-200 font-bold hover:bg-neutral-200 dark:hover:bg-slate-700 cursor-pointer"
+                    >
+                      Edit
+                    </button>
 
-                <div>
-                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Client Name *</label>
-                  <input
-                    type="text"
-                    value={editingProject.client}
-                    onChange={(e) => setEditingProject({ ...editingProject, client: e.target.value })}
-                    placeholder="e.g. Cavendish Industries (JK Tyre)"
-                    className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Capacity (e.g. 6 MW)</label>
-                  <input
-                    type="text"
-                    value={editingProject.capacity}
-                    onChange={(e) => setEditingProject({ ...editingProject, capacity: e.target.value })}
-                    placeholder="6 MW"
-                    className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none font-bold"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Location</label>
-                  <input
-                    type="text"
-                    value={editingProject.location}
-                    onChange={(e) => setEditingProject({ ...editingProject, location: e.target.value })}
-                    placeholder="e.g. Laksar, Uttarakhand"
-                    className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Status</label>
-                  <select
-                    value={editingProject.status}
-                    onChange={(e) => setEditingProject({ ...editingProject, status: e.target.value as any })}
-                    className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none"
-                  >
-                    <option value="Commissioned">Commissioned</option>
-                    <option value="Ongoing">Ongoing</option>
-                    <option value="Under Execution">Under Execution</option>
-                    <option value="Engineering Phase">Engineering Phase</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Project Type</label>
-                  <select
-                    value={editingProject.type}
-                    onChange={(e) => setEditingProject({ ...editingProject, type: e.target.value as any })}
-                    className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none"
-                  >
-                    <option value="Industrial Rooftop">Industrial Rooftop</option>
-                    <option value="Ground-Mounted">Ground-Mounted</option>
-                    <option value="Solar Carport">Solar Carport</option>
-                    <option value="Hybrid Microgrid">Hybrid Microgrid</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Completion Year</label>
-                  <input
-                    type="text"
-                    value={editingProject.completion_year}
-                    onChange={(e) => setEditingProject({ ...editingProject, completion_year: e.target.value })}
-                    placeholder="2026"
-                    className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none"
-                  />
-                </div>
-
-                <div>
-                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Project Image (Upload from Phone/Device or URL)</label>
-                  <div className="flex items-center gap-2">
-                    <input
-                      type="text"
-                      value={editingProject.image_url}
-                      onChange={(e) => setEditingProject({ ...editingProject, image_url: e.target.value })}
-                      placeholder="Image URL or Base64"
-                      className="flex-1 px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none truncate"
-                    />
-                    <label className="flex items-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-200 dark:bg-slate-700 hover:bg-neutral-300 dark:hover:bg-slate-600 text-neutral-800 dark:text-slate-100 font-bold cursor-pointer shrink-0">
-                      <Upload className="w-4 h-4" />
-                      <span>Upload Photo</span>
-                      <input type="file" accept="image/*" onChange={handleProjectImageUpload} className="hidden" />
-                    </label>
+                    {confirmDeleteProjectId === proj.id ? (
+                      <div className="inline-flex items-center gap-1">
+                        <button
+                          type="button"
+                          onClick={() => handleDeleteProject(proj.id, proj.title)}
+                          className="px-2.5 py-1.5 rounded-lg bg-red-600 text-white font-bold cursor-pointer"
+                        >
+                          Confirm
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setConfirmDeleteProjectId(null)}
+                          className="px-2 py-1.5 rounded-lg bg-neutral-200 dark:bg-slate-700 text-neutral-700 dark:text-slate-200 font-semibold cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => setConfirmDeleteProjectId(proj.id)}
+                        className="p-1.5 rounded-lg bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 hover:bg-red-100 cursor-pointer"
+                        title="Delete Project"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    )}
                   </div>
                 </div>
-
-                <div className="sm:col-span-2">
-                  <label className="block font-medium text-neutral-700 dark:text-slate-300 mb-1">Project Description & Scope</label>
-                  <textarea
-                    rows={3}
-                    value={editingProject.description}
-                    onChange={(e) => setEditingProject({ ...editingProject, description: e.target.value })}
-                    placeholder="Describe solar installation specifications, engineering highlights, and plant performance..."
-                    className="w-full px-3 py-2 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg border border-neutral-300 dark:border-slate-700 focus:outline-none"
-                  />
-                </div>
-              </div>
-
-              {editingProject.image_url && (
-                <div className="pt-2">
-                  <span className="block text-[11px] font-semibold text-neutral-500 dark:text-slate-400 mb-1">Image Preview:</span>
-                  <img src={editingProject.image_url} alt="Preview" className="w-32 h-20 object-cover rounded-lg border border-neutral-300 dark:border-slate-700" referrerPolicy="no-referrer" />
-                </div>
-              )}
-
-              <div className="flex justify-end gap-2 pt-2">
-                <button
-                  type="button"
-                  onClick={() => setEditingProject(null)}
-                  className="px-4 py-2 rounded-lg text-neutral-600 dark:text-slate-300 font-semibold hover:bg-neutral-200 dark:hover:bg-slate-700"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  onClick={handleSaveProject}
-                  className="px-5 py-2 rounded-lg text-[#20252B] font-bold bg-[#E9A923] hover:bg-[#F6C65B] shadow-sm"
-                >
-                  {isNewProject ? 'Add Project' : 'Save Changes'}
-                </button>
-              </div>
-            </div>
-          )}
+              );
+            })}
+          </div>
         </div>
       )}
 

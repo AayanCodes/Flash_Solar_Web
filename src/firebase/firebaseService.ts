@@ -20,7 +20,7 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { db, storage, handleFirestoreError, OperationType } from './config';
-import { AttendanceRecord, LeadRecord } from '../types';
+import { AttendanceRecord, IndiaMapEntry, LeadRecord } from '../types';
 
 function serializeFirestoreValue(value: unknown): unknown {
   if (value instanceof Timestamp) {
@@ -83,6 +83,27 @@ export const firebaseService = {
       },
       (error) => {
         console.warn(`Firestore snapshot warning for ${collectionName}:`, error.message);
+      }
+    );
+  },
+
+  // Scoped real-time listener for published India Map Manager entries (public homepage safe)
+  subscribePublishedIndiaMapEntries(callback: (data: IndiaMapEntry[]) => void): () => void {
+    const mapQuery = query(
+      collection(db, 'indiaMapEntries'),
+      where('visibility_status', '==', 'Published'),
+      limit(500)
+    );
+    return onSnapshot(
+      mapQuery,
+      (snapshot) => {
+        const items = snapshot.docs.map((docSnap) =>
+          serializeDocData<IndiaMapEntry>(docSnap.id, docSnap.data() as Record<string, unknown>)
+        );
+        callback(items);
+      },
+      (error) => {
+        console.warn('Firestore published indiaMapEntries listener warning:', error.message);
       }
     );
   },

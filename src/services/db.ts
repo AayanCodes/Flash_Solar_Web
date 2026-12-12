@@ -32,6 +32,7 @@ import {
   initialWebsiteMedia,
   initialTermsAcceptances
 } from './seedData';
+import { enrichProjectLocation, isValidCoordinate, normalizeIndianState } from './projectGeo';
 import {
   CompanyInformation,
   ExecutiveLeader,
@@ -79,7 +80,9 @@ import {
   LeadStatusHistoryEntry,
   EmailNotificationStatus,
   FirestoreQuotaUsage,
-  AnalyticsRetentionConfig
+  AnalyticsRetentionConfig,
+  IndiaMapEntry,
+  IndiaMapEntryStatus
 } from '../types';
 import { classifyLocationVerification } from './geolocation';
 
@@ -125,7 +128,9 @@ const STORAGE_KEYS = {
   LEAD_RECORDS: 'fstp_v3_lead_records',
   ANALYTICS_RETENTION: 'fstp_v3_analytics_retention',
   FIRESTORE_QUOTA: 'fstp_v3_firestore_quota',
-  DELETED_EMPLOYEES: 'fstp_v3_deleted_employees'
+  DELETED_EMPLOYEES: 'fstp_v3_deleted_employees',
+  INDIA_MAP_ENTRIES: 'fstp_v3_india_map_entries',
+  DELETED_INDIA_MAP_ENTRIES: 'fstp_v3_deleted_india_map_entries'
 };
 
 function loadStored<T>(key: string, fallback: T): T {
@@ -620,7 +625,7 @@ if (typeof window !== 'undefined') {
 
   firebaseService.subscribeCollection<CompanyProject>('projects', (items) => {
     if (items && items.length > 0) {
-      saveStored(STORAGE_KEYS.PROJECTS, items);
+      saveStored(STORAGE_KEYS.PROJECTS, items.map(enrichProjectLocation));
       notifyListeners();
     }
   });
@@ -745,6 +750,19 @@ if (typeof window !== 'undefined') {
   firebaseService.subscribeCollection<WebsiteMediaItem>('websiteMedia', (items) => {
     if (items && items.length > 0) {
       saveWebsiteMediaSafe(items);
+      notifyListeners();
+    }
+  });
+
+  // Independent India Map Manager live published entries sync (strictly separate from Projects Manager)
+  firebaseService.subscribePublishedIndiaMapEntries((remotePublished) => {
+    const deletedSet = new Set(loadStored<string[]>(STORAGE_KEYS.DELETED_INDIA_MAP_ENTRIES, []));
+    const localEntries = loadStored<IndiaMapEntry[]>(STORAGE_KEYS.INDIA_MAP_ENTRIES, []);
+    const merged = mergeRecordsByFreshness(localEntries, remotePublished, deletedSet).sort((a, b) =>
+      (b.updated_at || '').localeCompare(a.updated_at || '')
+    );
+    if (merged.length > 0 || remotePublished.length > 0) {
+      saveStored(STORAGE_KEYS.INDIA_MAP_ENTRIES, merged);
       notifyListeners();
     }
   });
@@ -1941,16 +1959,39 @@ export const db = {
 
   // --- 8. PROJECTS & SITES ---
   getProjects(): CompanyProject[] {
-    return loadStored<CompanyProject[]>(STORAGE_KEYS.PROJECTS, initialProjects);
+    const raw = loadStored<CompanyProject[]>(STORAGE_KEYS.PROJECTS, initialProjects);
+    return raw.map(enrichProjectLocation);
   },
 
   updateProject(project: CompanyProject): void {
+    const cleanCity = (project.city || '').trim();
+    const cleanState = normalizeIndianState(project.state);
+    const cleanCountry = (project.country || '').trim() || 'India';
+    const composedLocation =
+      (project.location || '').trim() ||
+      [cleanCity, cleanState].filter(Boolean).join(', ') ||
+      cleanCountry;
+
+    const normalized: CompanyProject = enrichProjectLocation({
+      ...project,
+      title: (project.title || '').trim().slice(0, 200),
+      client: (project.client || '').trim().slice(0, 200),
+      capacity: (project.capacity || '').trim().slice(0, 64),
+      location: composedLocation.slice(0, 160),
+      city: cleanCity ? cleanCity.slice(0, 100) : undefined,
+      state: cleanState ? cleanState.slice(0, 100) : undefined,
+      country: cleanCountry.slice(0, 80),
+      latitude: isValidCoordinate(project.latitude, project.longitude) ? Number(project.latitude) : undefined,
+      longitude: isValidCoordinate(project.latitude, project.longitude) ? Number(project.longitude) : undefined,
+      is_published: project.is_published !== false
+    });
+
     const list = this.getProjects();
-    const idx = list.findIndex(p => p.id === project.id);
-    if (idx >= 0) list[idx] = project;
-    else list.push(project);
+    const idx = list.findIndex(p => p.id === normalized.id);
+    if (idx >= 0) list[idx] = normalized;
+    else list.unshift(normalized);
     saveStored(STORAGE_KEYS.PROJECTS, list);
-    firebaseService.setDocument('projects', project);
+    syncDocInBackground('projects', normalized);
     notifyListeners();
   },
 
@@ -3182,5 +3223,142 @@ export const db = {
       viewsRemoved: removedViews.length,
       eventsRemoved: removedEvents.length
     };
+  },
+
+  // --- 19. INDEPENDENT INDIA MAP MANAGER (COMPLETELY SEPARATE FROM PROJECTS MANAGER) ---
+  getIndiaMapEntries(): IndiaMapEntry[] {
+    const raw = loadStored<IndiaMapEntry[]>(STORAGE_KEYS.INDIA_MAP_ENTRIES, []);
+    return [...raw].sort((a, b) => (b.updated_at || '').localeCompare(a.updated_at || ''));
+  },
+
+  getPublishedIndiaMapEntries(): IndiaMapEntry[] {
+    return this.getIndiaMapEntries().filter(entry => entry.visibility_status === 'Published');
+  },
+
+  saveIndiaMapEntry(entry: IndiaMapEntry, actorName: string = 'Manager'): IndiaMapEntry {
+    const nowIso = new Date().toISOString();
+    const allowedVisibility: IndiaMapEntryStatus[] = ['Published', 'Draft', 'Hidden'];
+    const visibility: IndiaMapEntryStatus = allowedVisibility.includes(entry.visibility_status)
+      ? entry.visibility_status
+      : 'Draft';
+
+    const cleanId = sanitizeSafeId(entry.id, 'imap');
+    const cleanCity = clampString(entry.city, 100);
+    const cleanState = normalizeIndianState(entry.state).slice(0, 100);
+    const cleanCountry = clampString(entry.country || 'India', 80) || 'India';
+    const latNum = Number(entry.latitude);
+    const lngNum = Number(entry.longitude);
+
+    const normalized: IndiaMapEntry = {
+      id: cleanId,
+      project_name: clampString(entry.project_name, 200),
+      client_name: clampString(entry.client_name || '', 160) || undefined,
+      city: cleanCity,
+      state: cleanState,
+      country: cleanCountry,
+      latitude: isValidCoordinate(latNum, lngNum) ? latNum : 28.6139,
+      longitude: isValidCoordinate(latNum, lngNum) ? lngNum : 77.209,
+      installed_capacity: clampString(entry.installed_capacity, 64),
+      project_type: entry.project_type || 'Industrial Rooftop',
+      installation_status: entry.installation_status || 'Commissioned',
+      completion_year: clampString(entry.completion_year || '', 16) || undefined,
+      photo_url: (entry.photo_url || '').trim().slice(0, 500_000),
+      summary: clampString(entry.summary || '', 800) || undefined,
+      visibility_status: visibility,
+      linked_project_id: entry.linked_project_id ? sanitizeSafeId(entry.linked_project_id, 'proj') : undefined,
+      created_at: clampString(entry.created_at || nowIso, 64) || nowIso,
+      updated_at: nowIso
+    };
+
+    const list = this.getIndiaMapEntries();
+    const idx = list.findIndex(item => item.id === normalized.id);
+    const isCreate = idx < 0;
+    if (idx >= 0) {
+      list[idx] = normalized;
+    } else {
+      list.unshift(normalized);
+    }
+
+    // Remove from deleted tombstone list if re-saved
+    const deleted = loadStored<string[]>(STORAGE_KEYS.DELETED_INDIA_MAP_ENTRIES, []).filter(d => d !== normalized.id);
+    saveStored(STORAGE_KEYS.DELETED_INDIA_MAP_ENTRIES, deleted);
+    saveStored(STORAGE_KEYS.INDIA_MAP_ENTRIES, list);
+
+    if (hasVerifiedFirebaseAdminAuth() && normalized.photo_url.length <= 750_000) {
+      syncDocInBackground('indiaMapEntries', normalized);
+    }
+
+    this.logAction(
+      actorName,
+      'admin@flashsolar.in',
+      isCreate ? 'INDIA_MAP_ENTRY_CREATED' : 'INDIA_MAP_ENTRY_UPDATED',
+      'IndiaMapEntry',
+      normalized.id,
+      `${isCreate ? 'Added' : 'Updated'} India map location "${normalized.project_name}" (${normalized.city}, ${normalized.state} · ${normalized.installed_capacity}) [${normalized.visibility_status}].`
+    );
+    notifyListeners();
+    return normalized;
+  },
+
+  setIndiaMapEntryVisibility(
+    id: string,
+    visibility: IndiaMapEntryStatus,
+    actorName: string = 'Manager'
+  ): IndiaMapEntry | null {
+    const list = this.getIndiaMapEntries();
+    const target = list.find(item => item.id === id);
+    if (!target) return null;
+
+    const updated: IndiaMapEntry = {
+      ...target,
+      visibility_status: visibility,
+      updated_at: new Date().toISOString()
+    };
+    const nextList = list.map(item => (item.id === id ? updated : item));
+    saveStored(STORAGE_KEYS.INDIA_MAP_ENTRIES, nextList);
+
+    if (hasVerifiedFirebaseAdminAuth() && updated.photo_url.length <= 750_000) {
+      syncDocInBackground('indiaMapEntries', updated);
+    }
+
+    this.logAction(
+      actorName,
+      'admin@flashsolar.in',
+      'INDIA_MAP_ENTRY_VISIBILITY_CHANGED',
+      'IndiaMapEntry',
+      updated.id,
+      `Changed map visibility for "${updated.project_name}" to ${visibility}.`
+    );
+    notifyListeners();
+    return updated;
+  },
+
+  deleteIndiaMapEntry(id: string, actorName: string = 'Manager'): boolean {
+    const list = this.getIndiaMapEntries();
+    const target = list.find(item => item.id === id);
+    if (!target) return false;
+
+    const filtered = list.filter(item => item.id !== id);
+    saveStored(STORAGE_KEYS.INDIA_MAP_ENTRIES, filtered);
+
+    const deleted = Array.from(new Set([...loadStored<string[]>(STORAGE_KEYS.DELETED_INDIA_MAP_ENTRIES, []), id]));
+    saveStored(STORAGE_KEYS.DELETED_INDIA_MAP_ENTRIES, deleted);
+
+    if (hasVerifiedFirebaseAdminAuth()) {
+      firebaseService.deleteDocument('indiaMapEntries', id).catch((err) => {
+        console.warn('Firestore indiaMapEntries delete warning:', err instanceof Error ? err.message : err);
+      });
+    }
+
+    this.logAction(
+      actorName,
+      'admin@flashsolar.in',
+      'INDIA_MAP_ENTRY_DELETED',
+      'IndiaMapEntry',
+      id,
+      `Deleted India map location "${target.project_name}" (${target.city}, ${target.state}).`
+    );
+    notifyListeners();
+    return true;
   }
 };
