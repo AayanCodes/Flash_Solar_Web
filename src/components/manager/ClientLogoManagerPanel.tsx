@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   Plus,
   Upload,
@@ -13,8 +13,13 @@ import {
   AlertCircle,
   Image as ImageIcon,
   X,
-  Loader2
+  Loader2,
+  Cloud,
+  CloudOff,
+  RefreshCw
 } from 'lucide-react';
+import { GoogleAuthProvider, signInWithPopup } from 'firebase/auth';
+import { auth, formatFirebaseAuthError } from '../../firebase/config';
 import { db } from '../../services/db';
 import { firebaseService } from '../../firebase/firebaseService';
 import { prepareClientLogoFile } from '../../services/imageUtils';
@@ -64,9 +69,48 @@ export const ClientLogoManagerPanel: React.FC<ClientLogoManagerPanelProps> = ({
   const [busyClientId, setBusyClientId] = useState<string | null>(null);
   const [confirmDeleteId, setConfirmDeleteId] = useState<string | null>(null);
   const [isDragOverDropzone, setIsDragOverDropzone] = useState(false);
+  const [cloudConnected, setCloudConnected] = useState<boolean>(() => db.isCloudAdminConnected());
+  const [isSyncingCloud, setIsSyncingCloud] = useState(false);
 
   const dragIndexRef = useRef<number | null>(null);
   const [dragOverIdx, setDragOverIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    setCloudConnected(db.isCloudAdminConnected());
+    return db.subscribe(() => {
+      setCloudConnected(db.isCloudAdminConnected());
+    });
+  }, []);
+
+  const handleConnectAndSyncCloud = async () => {
+    setIsSyncingCloud(true);
+    try {
+      if (!db.isCloudAdminConnected()) {
+        const provider = new GoogleAuthProvider();
+        provider.setCustomParameters({ prompt: 'select_account' });
+        await signInWithPopup(auth, provider);
+      }
+      const connected = db.isCloudAdminConnected();
+      setCloudConnected(connected);
+      if (!connected) {
+        onNotify(
+          'error',
+          'Signed-in Google account is not in the authorized admin list. Please sign in with an authorized Flash Solar admin Google account.'
+        );
+        return;
+      }
+      const syncResult = await db.syncAllClientLogosToCloud(managerName);
+      if (syncResult.error) {
+        onNotify('error', `Cloud sync partial: ${syncResult.syncedCount} synced, ${syncResult.failedCount} failed (${syncResult.error}).`);
+      } else {
+        onNotify('success', `Connected to Firestore and synced ${syncResult.syncedCount} client logos to the live website.`);
+      }
+    } catch (err) {
+      onNotify('error', formatFirebaseAuthError(err));
+    } finally {
+      setIsSyncingCloud(false);
+    }
+  };
 
   const sortedClients = [...clients].sort((a, b) => {
     if (a.order_index !== b.order_index) return a.order_index - b.order_index;
@@ -172,11 +216,16 @@ export const ClientLogoManagerPanel: React.FC<ClientLogoManagerPanelProps> = ({
       setForm(EMPTY_FORM);
       if (result.warning) {
         onNotify('error', `Saved "${result.saved.name}" locally, but cloud sync reported: ${result.warning}`);
+      } else if (!result.syncedToCloud) {
+        onNotify(
+          'success',
+          `Saved "${result.saved.name}" in this browser. Click "Connect & Sync to Live Website" above to publish across all devices.`
+        );
       } else {
         onNotify(
           'success',
           form.id
-            ? `Updated "${result.saved.name}" — homepage marquee synchronized.`
+            ? `Updated "${result.saved.name}" — synced live to Firestore & homepage marquee.`
             : `Added "${result.saved.name}" — ${result.saved.is_active ? 'now live on homepage marquee.' : 'saved as hidden.'}`
         );
       }
@@ -311,20 +360,62 @@ export const ClientLogoManagerPanel: React.FC<ClientLogoManagerPanelProps> = ({
         </div>
       </div>
 
-      {/* Quiet inline summary metadata (no pills) */}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
-        <span>
-          <strong className="text-[#0F172A] dark:text-white font-mono tabular-nums">{sortedClients.length}</strong> Total Clients
-        </span>
-        <span aria-hidden="true">·</span>
-        <span>
-          <strong className="text-[#15803D] dark:text-emerald-400 font-mono tabular-nums">{activeWithLogoCount}</strong> Live in Homepage Marquee
-        </span>
-        <span aria-hidden="true">·</span>
-        <span>
-          <strong className="text-slate-800 dark:text-slate-200 font-mono tabular-nums">{hiddenCount}</strong> Hidden
-        </span>
+      {/* Quiet inline summary metadata + Cloud Sync Control */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-600 dark:text-slate-400">
+          <span>
+            <strong className="text-[#0F172A] dark:text-white font-mono tabular-nums">{sortedClients.length}</strong> Total Clients
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <strong className="text-[#15803D] dark:text-emerald-400 font-mono tabular-nums">{activeWithLogoCount}</strong> Live in Homepage Marquee
+          </span>
+          <span aria-hidden="true">·</span>
+          <span>
+            <strong className="text-slate-800 dark:text-slate-200 font-mono tabular-nums">{hiddenCount}</strong> Hidden
+          </span>
+        </div>
+
+        {cloudConnected ? (
+          <button
+            type="button"
+            disabled={isSyncingCloud}
+            onClick={() => void handleConnectAndSyncCloud()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-emerald-300 bg-emerald-50 text-emerald-800 hover:bg-emerald-100 rounded-sm transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {isSyncingCloud ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <Cloud className="w-3.5 h-3.5" />
+            )}
+            <span>{isSyncingCloud ? 'Syncing...' : 'Firestore Connected · Sync All Now'}</span>
+          </button>
+        ) : (
+          <button
+            type="button"
+            disabled={isSyncingCloud}
+            onClick={() => void handleConnectAndSyncCloud()}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold border border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100 rounded-sm transition-colors cursor-pointer disabled:opacity-50"
+          >
+            {isSyncingCloud ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="w-3.5 h-3.5" />
+            )}
+            <span>{isSyncingCloud ? 'Connecting...' : 'Connect & Sync to Live Website (Google Admin)'}</span>
+          </button>
+        )}
       </div>
+
+      {!cloudConnected && (
+        <div className="flex items-start gap-2.5 p-3.5 rounded-sm bg-amber-50/80 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800 text-xs text-amber-900 dark:text-amber-200">
+          <CloudOff className="w-4 h-4 shrink-0 mt-0.5 text-amber-700" />
+          <p>
+            <strong>Local Browser Session Active:</strong> Logos saved right now appear in this browser only. Click{' '}
+            <strong>Connect &amp; Sync to Live Website (Google Admin)</strong> above so your uploaded logos save to Firestore and appear immediately on the deployed public website for all visitors.
+          </p>
+        </div>
+      )}
 
       {/* Live Marquee Preview Strip */}
       <div className="space-y-2">

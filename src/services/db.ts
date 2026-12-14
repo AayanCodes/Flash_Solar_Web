@@ -923,6 +923,7 @@ if (typeof window !== 'undefined') {
   syncClientLogoSubscription();
   onAuthStateChanged(auth, () => {
     syncClientLogoSubscription();
+    notifyListeners();
   });
 }
 
@@ -2654,9 +2655,22 @@ export const db = {
         ...defHp.final_cta,
         ...(rawHp?.final_cta || {})
       },
-      section_order: Array.isArray(rawHp?.section_order) && rawHp!.section_order!.length > 0
-        ? rawHp!.section_order!
-        : defHp.section_order
+      section_order: (() => {
+        const baseOrder =
+          Array.isArray(rawHp?.section_order) && rawHp!.section_order!.length > 0
+            ? [...rawHp!.section_order!]
+            : [...defHp.section_order];
+        if (!baseOrder.some(sec => sec.key === 'clients')) {
+          baseOrder.push({
+            id: 'hsec-6',
+            key: 'clients',
+            label: 'Our Clients',
+            is_enabled: true,
+            order_index: baseOrder.length + 1
+          });
+        }
+        return baseOrder;
+      })()
     };
 
     return {
@@ -3869,5 +3883,59 @@ export const db = {
     );
     notifyListeners();
     return { deleted: true, syncedToCloud };
+  },
+
+  isCloudAdminConnected(): boolean {
+    return hasVerifiedFirebaseAdminAuth();
+  },
+
+  async syncAllClientLogosToCloud(
+    actorName: string = 'Manager'
+  ): Promise<{ syncedCount: number; failedCount: number; error?: string }> {
+    if (!hasVerifiedFirebaseAdminAuth()) {
+      return {
+        syncedCount: 0,
+        failedCount: 0,
+        error: 'Please sign in with an authorized Google Admin account to sync client logos to the live website.'
+      };
+    }
+    const nowIso = new Date().toISOString();
+    const list = this.getClientLogos();
+    let syncedCount = 0;
+    let failedCount = 0;
+    let lastError: string | undefined;
+
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const docPayload: HomepageClientItem = {
+        id: sanitizeSafeId(item.id, 'cli'),
+        name: clampString(item.name || 'Client Partner', 160) || 'Client Partner',
+        sector: clampString(item.sector || 'Industrial Partner', 120),
+        location: clampString(item.location || '', 120),
+        logo_url: (item.logo_url || '').trim().slice(0, 500_000),
+        is_active: item.is_active !== false,
+        order_index: Math.max(0, Math.min(10000, Math.round(item.order_index || i + 1))),
+        created_at: clampString(item.created_at || nowIso, 64) || nowIso,
+        updated_at: nowIso
+      };
+      try {
+        await firebaseService.setDocument('clientLogos', docPayload);
+        syncedCount++;
+      } catch (err) {
+        failedCount++;
+        lastError = err instanceof Error ? err.message : String(err);
+      }
+    }
+
+    this.logAction(
+      actorName,
+      auth.currentUser?.email || 'admin@flashsolar.in',
+      'CLIENT_LOGOS_CLOUD_SYNCED',
+      'ClientLogo',
+      'batch',
+      `Synced ${syncedCount} client logo records to Cloud Firestore (${failedCount} failed).`
+    );
+    notifyListeners();
+    return { syncedCount, failedCount, error: lastError };
   }
 };

@@ -48,19 +48,23 @@ export const ClientLogoMarqueeSection: React.FC<ClientLogoMarqueeSectionProps> =
 
   if (!config.is_enabled && !compact) return null;
 
-  // On the public homepage, hide the marquee cleanly if no active logos are uploaded yet
-  if (activeLogoClients.length === 0) {
-    if (!isPreview && !compact) return null;
-    return (
-      <div className="bg-white border border-dashed border-slate-300 rounded-md px-6 py-10 text-center">
-        <p className="text-sm font-semibold text-[#0F172A]">
-          No active client logos published yet
-        </p>
-        <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
-          Upload official company logos (PNG, SVG, WebP, or JPG) and enable visibility in Client Logo Management to display the scrolling homepage marquee.
-        </p>
-      </div>
-    );
+  const emptyRail = (
+    <div className="bg-slate-50/70 border border-dashed border-slate-300 rounded-sm px-6 py-10 text-center">
+      <p className="text-sm font-semibold text-[#0F172A]">
+        {isPreview || compact
+          ? 'No active client logos published yet'
+          : 'Client Partner Showcase'}
+      </p>
+      <p className="text-xs text-slate-500 mt-1 max-w-md mx-auto">
+        {isPreview || compact
+          ? 'Upload official company logos (PNG, SVG, WebP, or JPG) and enable visibility in Client Logo Management to display the scrolling homepage marquee.'
+          : 'Official client partner logos will appear here automatically once published.'}
+      </p>
+    </div>
+  );
+
+  if (activeLogoClients.length === 0 && compact) {
+    return emptyRail;
   }
 
   const marqueeStrip = (
@@ -172,9 +176,13 @@ export const ClientLogoMarqueeSection: React.FC<ClientLogoMarqueeSectionProps> =
 
       {/* Full-width breathable corporate logo rail */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-        <div className="border-y border-slate-200/90 py-6 sm:py-8 bg-white">
-          {marqueeStrip}
-        </div>
+        {activeLogoClients.length > 0 ? (
+          <div className="border-y border-slate-200/90 py-6 sm:py-8 bg-white">
+            {marqueeStrip}
+          </div>
+        ) : (
+          emptyRail
+        )}
       </div>
     </section>
   );

@@ -1729,10 +1729,16 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
               clients={clientLogos}
               managerName={managerName}
               onUpdateSectionSettings={updater =>
-                updateHomepage(cur => ({
-                  ...cur,
-                  clients: updater(cur.clients)
-                }))
+                updateHomepage(cur => {
+                  const nextClients = updater(cur.clients);
+                  return {
+                    ...cur,
+                    clients: nextClients,
+                    section_order: cur.section_order.map(sec =>
+                      sec.key === 'clients' ? { ...sec, is_enabled: nextClients.is_enabled } : sec
+                    )
+                  };
+                })
               }
               onOpenMediaPicker={openMediaPicker}
               onNotify={showNotice}
