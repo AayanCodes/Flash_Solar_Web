@@ -157,6 +157,7 @@ function loadStored<T>(key: string, fallback: T): T {
 }
 
 let memoryWebsiteMediaCache: WebsiteMediaItem[] | null = null;
+let memoryClientLogosCache: HomepageClientItem[] | null = null;
 
 function isQuotaExceededError(err: unknown): boolean {
   if (!err || typeof err !== 'object') return false;
@@ -829,7 +830,12 @@ if (typeof window !== 'undefined') {
 
   firebaseService.subscribeCollection<WebsiteMediaItem>('websiteMedia', (items) => {
     if (items && items.length > 0) {
-      saveWebsiteMediaSafe(items);
+      const localMedia = memoryWebsiteMediaCache ?? loadStored<WebsiteMediaItem[]>(STORAGE_KEYS.WEBSITE_MEDIA, initialWebsiteMedia);
+      const byId = new Map<string, WebsiteMediaItem>();
+      // Keep local uploads (including recent client logos) and merge remote cloud media
+      localMedia.forEach(m => { if (m?.id) byId.set(m.id, m); });
+      items.forEach(m => { if (m?.id) byId.set(m.id, m); });
+      saveWebsiteMediaSafe(Array.from(byId.values()));
       notifyListeners();
     }
   });
@@ -872,6 +878,7 @@ if (typeof window !== 'undefined') {
           if (a.order_index !== b.order_index) return a.order_index - b.order_index;
           return (a.name || '').localeCompare(b.name || '');
         });
+        memoryClientLogosCache = merged;
         saveStored(STORAGE_KEYS.CLIENT_LOGOS, merged);
         db.syncClientLogosToWebsiteCache(merged);
         notifyListeners();
@@ -882,33 +889,14 @@ if (typeof window !== 'undefined') {
         // If Firestore has never had active client logos yet, preserve local state without wiping
         if (remoteItems.length === 0 && !hadRemoteActiveClientLogos) return;
 
-        const isLocalManager = hasAuthorizedManagerSession();
-        if (isLocalManager) {
-          if (remoteItems.length === 0) return;
-          const merged = mergeRecordsByFreshness(baseline, remoteItems, deletedSet).sort((a, b) => {
-            if (a.order_index !== b.order_index) return a.order_index - b.order_index;
-            return (a.name || '').localeCompare(b.name || '');
-          });
-          saveStored(STORAGE_KEYS.CLIENT_LOGOS, merged);
-          db.syncClientLogosToWebsiteCache(merged);
-        } else {
-          // Public visitor view: remote active list is authoritative for active cloud logos (including when last active logo is hidden/deleted)
-          const remoteActiveIds = new Set(remoteItems.map(item => item.id));
-          const updatedLocal = baseline
-            .filter(item => !deletedSet.has(item.id))
-            .map(item => {
-              if (item.logo_url && !remoteActiveIds.has(item.id) && item.updated_at) {
-                return { ...item, is_active: false };
-              }
-              return item;
-            });
-          const merged = mergeRecordsByFreshness(updatedLocal, remoteItems, deletedSet).sort((a, b) => {
-            if (a.order_index !== b.order_index) return a.order_index - b.order_index;
-            return (a.name || '').localeCompare(b.name || '');
-          });
-          saveStored(STORAGE_KEYS.CLIENT_LOGOS, merged);
-          db.syncClientLogosToWebsiteCache(merged);
-        }
+        // Merge remote active cloud logos with local state without silently disabling locally uploaded logos
+        const merged = mergeRecordsByFreshness(baseline, remoteItems, deletedSet).sort((a, b) => {
+          if (a.order_index !== b.order_index) return a.order_index - b.order_index;
+          return (a.name || '').localeCompare(b.name || '');
+        });
+        memoryClientLogosCache = merged;
+        saveStored(STORAGE_KEYS.CLIENT_LOGOS, merged);
+        db.syncClientLogosToWebsiteCache(merged);
         notifyListeners();
       }
     };
@@ -3608,7 +3596,14 @@ export const db = {
 
   // --- 20. CLIENT LOGO MANAGEMENT (EXTENDING HOMEPAGE MANAGEMENT) ---
   syncClientLogosToWebsiteCache(clients: HomepageClientItem[]): void {
-    const ordered = [...clients].sort((a, b) => a.order_index - b.order_index);
+    // Store lightweight metadata in websiteContent/draft caches so bulky base64 logos aren't duplicated 4x in localStorage
+    const compactOrdered = [...clients]
+      .sort((a, b) => a.order_index - b.order_index)
+      .map(c =>
+        c.logo_url && c.logo_url.startsWith('data:') && c.logo_url.length > 20_000
+          ? { ...c, logo_url: '' }
+          : c
+      );
     const live = loadStored<WebsiteContent | null>(STORAGE_KEYS.WEBSITE_CONTENT, null);
     if (live && live.homepage?.clients) {
       saveStored(STORAGE_KEYS.WEBSITE_CONTENT, {
@@ -3617,7 +3612,7 @@ export const db = {
           ...live.homepage,
           clients: {
             ...live.homepage.clients,
-            clients: ordered
+            clients: compactOrdered
           }
         }
       });
@@ -3630,7 +3625,7 @@ export const db = {
           ...draft.homepage,
           clients: {
             ...draft.homepage.clients,
-            clients: ordered
+            clients: compactOrdered
           }
         }
       });
@@ -3639,19 +3634,28 @@ export const db = {
 
   getClientLogos(): HomepageClientItem[] {
     const deletedSet = new Set(loadStored<string[]>(STORAGE_KEYS.DELETED_CLIENT_LOGOS, []));
-    const stored = loadStored<HomepageClientItem[] | null>(STORAGE_KEYS.CLIENT_LOGOS, null);
+    const stored = memoryClientLogosCache ?? loadStored<HomepageClientItem[] | null>(STORAGE_KEYS.CLIENT_LOGOS, null);
     const websiteClients = this.getWebsiteContent().homepage?.clients?.clients || [];
+    const draftClients = loadStored<WebsiteContent | null>(STORAGE_KEYS.WEBSITE_DRAFT, null)?.homepage?.clients?.clients || [];
+
+    // Recover any logo_url still present in draft or live website cache if missing from primary list
+    const recoveredLogoById = new Map<string, string>();
+    [...websiteClients, ...draftClients].forEach(c => {
+      if (c?.id && (c.logo_url || '').trim()) {
+        recoveredLogoById.set(c.id, c.logo_url!.trim());
+      }
+    });
 
     // Preserve all existing client records on first migration into dedicated client logo storage
     const sourceList = stored !== null ? stored : websiteClients;
-    return sourceList
+    const normalized = sourceList
       .filter(item => item && item.id && !deletedSet.has(item.id))
       .map((item, idx) => ({
         ...item,
         name: (item.name || '').trim(),
         sector: (item.sector || '').trim(),
         location: (item.location || '').trim(),
-        logo_url: (item.logo_url || '').trim(),
+        logo_url: (item.logo_url || '').trim() || recoveredLogoById.get(item.id) || '',
         is_active: item.is_active !== false,
         order_index: typeof item.order_index === 'number' && Number.isFinite(item.order_index) ? item.order_index : idx + 1
       }))
@@ -3659,6 +3663,8 @@ export const db = {
         if (a.order_index !== b.order_index) return a.order_index - b.order_index;
         return (a.name || '').localeCompare(b.name || '');
       });
+    memoryClientLogosCache = normalized;
+    return normalized;
   },
 
   getActiveClientLogos(): HomepageClientItem[] {
@@ -3733,6 +3739,7 @@ export const db = {
     };
 
     const deleted = loadStored<string[]>(STORAGE_KEYS.DELETED_CLIENT_LOGOS, []).filter(id => id !== savedItem.id);
+    memoryClientLogosCache = sortedList;
     saveStored(STORAGE_KEYS.DELETED_CLIENT_LOGOS, deleted);
     saveStored(STORAGE_KEYS.CLIENT_LOGOS, sortedList);
     this.syncClientLogosToWebsiteCache(sortedList);
@@ -3809,6 +3816,7 @@ export const db = {
       updated_at: nowIso
     }));
 
+    memoryClientLogosCache = updated;
     saveStored(STORAGE_KEYS.CLIENT_LOGOS, updated);
     this.syncClientLogosToWebsiteCache(updated);
 
@@ -3856,6 +3864,7 @@ export const db = {
     const deletedIds = Array.from(
       new Set([...loadStored<string[]>(STORAGE_KEYS.DELETED_CLIENT_LOGOS, []), id])
     );
+    memoryClientLogosCache = remaining;
     saveStored(STORAGE_KEYS.DELETED_CLIENT_LOGOS, deletedIds);
     saveStored(STORAGE_KEYS.CLIENT_LOGOS, remaining);
     this.syncClientLogosToWebsiteCache(remaining);

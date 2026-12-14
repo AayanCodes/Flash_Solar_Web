@@ -199,9 +199,9 @@ export async function prepareClientLogoFile(file: File): Promise<CompressedImage
 
   const preserveAlpha = file.type === 'image/png' || file.type === 'image/webp' || fileExt === 'png' || fileExt === 'webp';
   return compressImageFile(file, {
-    maxWidth: 720,
-    maxHeight: 360,
-    maxDataUrlChars: 240_000,
+    maxWidth: 520,
+    maxHeight: 220,
+    maxDataUrlChars: 130_000,
     preserveTransparency: preserveAlpha
   });
 }
