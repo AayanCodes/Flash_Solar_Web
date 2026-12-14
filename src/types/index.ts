@@ -447,6 +447,8 @@ export interface CompanyProject {
   module_spec?: string;
   annual_generation?: string;
   co2_reduction?: string;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface ProjectSiteAssignment {
@@ -825,6 +827,8 @@ export interface HomepageClientItem {
   logo_url?: string;
   is_active: boolean;
   order_index: number;
+  created_at?: string;
+  updated_at?: string;
 }
 
 export interface HomepageClientsConfig {

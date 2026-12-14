@@ -132,3 +132,77 @@ export async function compressImageFile(
     height: targetH
   };
 }
+
+export const CLIENT_LOGO_ALLOWED_TYPES = [
+  'image/png',
+  'image/svg+xml',
+  'image/webp',
+  'image/jpeg'
+] as const;
+
+export const CLIENT_LOGO_MAX_BYTES = 5 * 1024 * 1024; // 5 MB
+
+/**
+ * Strips script tags, foreignObject elements, and inline event handlers from uploaded SVG markup
+ * before encoding as a safe data URL / Blob.
+ */
+function sanitizeSvgMarkup(rawSvg: string): string {
+  const trimmed = rawSvg.trim();
+  if (!/<svg[\s>]/i.test(trimmed)) {
+    throw new Error('Invalid SVG file. The file must contain a valid <svg> root element.');
+  }
+  return trimmed
+    .replace(/<script[\s\S]*?<\/script>/gi, '')
+    .replace(/<foreignObject[\s\S]*?<\/foreignObject>/gi, '')
+    .replace(/\son[a-z]+\s*=\s*(?:"[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+    .replace(/javascript:/gi, '');
+}
+
+/**
+ * Prepares an official client logo file (PNG, SVG, WebP, or JPG) for storage & display:
+ * - Preserves crisp vector quality & original colors for SVG files
+ * - Preserves alpha transparency & original colors for PNG/WebP files
+ * - Optimizes dimensions and payload size for fast rendering & Firestore/Storage reliability
+ */
+export async function prepareClientLogoFile(file: File): Promise<CompressedImageResult> {
+  const fileExt = file.name.split('.').pop()?.toLowerCase() || '';
+  const isSvg = file.type === 'image/svg+xml' || fileExt === 'svg';
+  const isAllowed =
+    isSvg ||
+    CLIENT_LOGO_ALLOWED_TYPES.includes(file.type as (typeof CLIENT_LOGO_ALLOWED_TYPES)[number]) ||
+    ['png', 'webp', 'jpg', 'jpeg'].includes(fileExt);
+
+  if (!isAllowed) {
+    throw new Error('Unsupported logo format. Please upload a PNG, SVG, WebP, or JPG file.');
+  }
+  if (file.size > CLIENT_LOGO_MAX_BYTES) {
+    throw new Error('Logo file exceeds 5 MB limit. Please select a smaller file.');
+  }
+
+  if (isSvg) {
+    const rawText = await file.text();
+    const safeSvg = sanitizeSvgMarkup(rawText);
+    const encoded = btoa(unescape(encodeURIComponent(safeSvg)));
+    const dataUrl = `data:image/svg+xml;base64,${encoded}`;
+    if (dataUrl.length > 420_000) {
+      throw new Error('SVG file is too large after encoding. Please simplify or optimize the SVG under 300 KB.');
+    }
+    const blob = new Blob([safeSvg], { type: 'image/svg+xml' });
+    return {
+      dataUrl,
+      blob,
+      sizeKB: Math.max(1, Math.round(blob.size / 1024)),
+      width: 480,
+      height: 160
+    };
+  }
+
+  const preserveAlpha = file.type === 'image/png' || file.type === 'image/webp' || fileExt === 'png' || fileExt === 'webp';
+  return compressImageFile(file, {
+    maxWidth: 720,
+    maxHeight: 360,
+    maxDataUrlChars: 240_000,
+    preserveTransparency: preserveAlpha
+  });
+}
+

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Globe,
   Sliders,
@@ -75,6 +75,15 @@ export const WebsiteManager: React.FC<WebsiteManagerProps> = ({ managerName, onP
   const [companyInfo, setCompanyInfo] = useState<CompanyInformation>(db.getCompanyInfo());
   const [services, setServices] = useState<CompanyService[]>(db.getServices());
   const [projects, setProjects] = useState<CompanyProject[]>(db.getProjects());
+
+  useEffect(() => {
+    return db.subscribe(() => {
+      setProjects(db.getProjects());
+      setMediaList(db.getWebsiteMedia());
+      setServices(db.getServices());
+      setCompanyInfo(db.getCompanyInfo());
+    });
+  }, []);
 
   // Publish Confirmation Modal
   const [showPublishModal, setShowPublishModal] = useState(false);

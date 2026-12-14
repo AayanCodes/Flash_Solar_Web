@@ -58,4 +58,36 @@
   }
 }
 
+/* Seamless horizontal client logo marquee */
+@keyframes client-marquee-scroll {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.client-marquee-track {
+  display: flex;
+  width: max-content;
+  will-change: transform;
+  animation: client-marquee-scroll var(--marquee-duration, 30s) linear infinite;
+}
+
+.client-marquee-viewport:hover .client-marquee-track,
+.client-marquee-viewport:focus-within .client-marquee-track {
+  animation-play-state: paused;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .client-marquee-viewport {
+    overflow-x: auto;
+  }
+  .client-marquee-track {
+    animation: none;
+  }
+}
+
+
 

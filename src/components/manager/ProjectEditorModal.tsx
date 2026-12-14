@@ -18,6 +18,7 @@ import {
   parseCapacityToKWp,
   formatCapacitySummary
 } from '../../services/projectGeo';
+import { compressImageFile } from '../../services/imageUtils';
 
 interface ProjectEditorModalProps {
   project: CompanyProject;
@@ -50,6 +51,7 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
       : ''
   );
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [isUploadingImage, setIsUploadingImage] = useState(false);
 
   const parsedKWp = parseCapacityToKWp(form.capacity);
   const capacityPreview = parsedKWp > 0 ? formatCapacitySummary(parsedKWp) : null;
@@ -77,18 +79,25 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
     onToast?.(`Coordinates auto-filled (${found.latitude.toFixed(4)}°N, ${found.longitude.toFixed(4)}°E).`);
   };
 
-  const handleImageUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    const reader = new FileReader();
-    reader.onload = (event) => {
-      const result = event.target?.result as string;
-      if (result) {
-        setForm(prev => ({ ...prev, image_url: result }));
-        onToast?.('Project image loaded from device.');
-      }
-    };
-    reader.readAsDataURL(file);
+    setErrorMsg(null);
+    setIsUploadingImage(true);
+    try {
+      const compressed = await compressImageFile(file, {
+        maxWidth: 1200,
+        maxHeight: 850,
+        maxDataUrlChars: 220_000
+      });
+      setForm(prev => ({ ...prev, image_url: compressed.dataUrl }));
+      onToast?.(`Project image optimized (${compressed.sizeKB} KB) and ready to save.`);
+    } catch {
+      setErrorMsg('Unable to process this image file. Please select a valid JPG, PNG, or WebP photo.');
+    } finally {
+      setIsUploadingImage(false);
+      e.target.value = '';
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -450,8 +459,8 @@ export const ProjectEditorModal: React.FC<ProjectEditorModalProps> = ({
             />
             <label className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-neutral-200 dark:bg-slate-700 hover:bg-neutral-300 dark:hover:bg-slate-600 text-neutral-800 dark:text-slate-100 font-bold cursor-pointer shrink-0">
               <Upload className="w-3.5 h-3.5" />
-              <span>Upload</span>
-              <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
+              <span>{isUploadingImage ? 'Optimizing...' : 'Upload'}</span>
+              <input type="file" accept="image/*" onChange={handleImageUpload} disabled={isUploadingImage} className="hidden" />
             </label>
           </div>
           {form.image_url && (

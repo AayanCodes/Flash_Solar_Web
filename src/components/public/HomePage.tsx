@@ -18,11 +18,13 @@ import {
   CompanyService,
   CompanyProject,
   IndiaMapEntry,
+  HomepageClientItem,
   HomepageStrengthIcon,
   HomepageSectionKey
 } from '../../types';
 import { HeroSection } from './HeroSection';
 import { OurPresenceMapSection } from './OurPresenceMapSection';
+import { ClientLogoMarqueeSection } from './ClientLogoMarqueeSection';
 import { isMapEntryPublished } from '../../services/projectGeo';
 
 interface HomePageProps {
@@ -30,6 +32,7 @@ interface HomePageProps {
   services: CompanyService[];
   projects: CompanyProject[];
   indiaMapEntries?: IndiaMapEntry[];
+  clientLogos?: HomepageClientItem[];
   onNavigate: (page: string) => void;
   onOpenQuoteModal: () => void;
   onViewProject?: (projectId: string) => void;
@@ -61,6 +64,7 @@ export const HomePage: React.FC<HomePageProps> = ({
   services,
   projects,
   indiaMapEntries = [],
+  clientLogos,
   onNavigate,
   onOpenQuoteModal,
   onViewProject,
@@ -103,9 +107,7 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const displayServices = featuredServices.length > 0 ? featuredServices : services.slice(0, 4);
 
-  const activeClients = [...homepage.clients.clients]
-    .filter(c => c.is_active)
-    .sort((a, b) => a.order_index - b.order_index);
+  const resolvedClients = clientLogos ?? homepage.clients.clients;
 
   const orderedStrengths = [...homepage.why_choose.items].sort(
     (a, b) => a.order_index - b.order_index
@@ -336,69 +338,14 @@ export const HomePage: React.FC<HomePageProps> = ({
         );
 
       case 'clients':
-        if (!homepage.clients.is_enabled || activeClients.length === 0) return null;
         return (
-          <section
+          <ClientLogoMarqueeSection
             key="clients"
-            className="bg-white border-b border-slate-200 py-20 lg:py-24"
-          >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="flex flex-col md:flex-row md:items-end justify-between gap-6 mb-10">
-                <div className="max-w-2xl">
-                  <div className="flex items-center gap-3 mb-3">
-                    <span className="w-6 h-[2px] bg-[#E9A923]" aria-hidden="true" />
-                    <span className="text-xs font-semibold text-slate-600">Industrial Partners</span>
-                  </div>
-                  <h2 className="text-3xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
-                    {homepage.clients.heading}
-                  </h2>
-                  {homepage.clients.subtitle && (
-                    <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                      {homepage.clients.subtitle}
-                    </p>
-                  )}
-                </div>
-
-                {homepage.clients.show_view_all && (
-                  <button
-                    type="button"
-                    onClick={() => handleAction('clients')}
-                    className="inline-flex items-center gap-2 text-sm font-semibold text-[#0F172A] hover:text-[#b87e0e] transition-colors cursor-pointer self-start md:self-auto"
-                  >
-                    <span>{homepage.clients.view_all_text || 'View All Clients'}</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </button>
-                )}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 border-t border-l border-slate-200">
-                {activeClients.map(client => (
-                  <div
-                    key={client.id}
-                    className="border-r border-b border-slate-200 p-6 sm:p-7 bg-white hover:bg-[#F7F7F5] transition-colors flex flex-col justify-center min-h-[124px]"
-                  >
-                    {client.logo_url ? (
-                      <div className="mb-3 h-10 flex items-center">
-                        <img
-                          src={client.logo_url}
-                          alt={client.name}
-                          loading="lazy"
-                          className="max-h-10 max-w-[160px] object-contain"
-                        />
-                      </div>
-                    ) : null}
-                    <h3 className="text-base font-bold text-[#0F172A] leading-snug">
-                      {client.name}
-                    </h3>
-                    <p className="mt-1 text-xs text-slate-500">
-                      {client.sector}
-                      {client.location ? ` · ${client.location}` : ''}
-                    </p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </section>
+            config={homepage.clients}
+            clients={resolvedClients}
+            onViewAll={() => handleAction('clients')}
+            isPreview={isPreview}
+          />
         );
 
       case 'final_cta':

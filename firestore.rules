@@ -553,6 +553,44 @@ service cloud.firestore {
     }
 
     // =========================================================================
+    // COLLECTION: clientLogos (Homepage Client Logo Management)
+    // Public visitors can read ONLY active client logos; admins manage all CRUD.
+    // =========================================================================
+    match /clientLogos/{clientId} {
+      function isValidClientLogo() {
+        let d = request.resource.data;
+        return isValidId(clientId)
+          && d.keys().hasAll(['id', 'name', 'is_active', 'order_index', 'created_at', 'updated_at'])
+          && d.keys().hasOnly([
+            'id', 'name', 'sector', 'location', 'logo_url',
+            'is_active', 'order_index', 'created_at', 'updated_at'
+          ])
+          && d.id == clientId
+          && isBoundedString(d.name, 1, 160)
+          && (!('sector' in d) || isBoundedString(d.sector, 0, 120))
+          && (!('location' in d) || isBoundedString(d.location, 0, 120))
+          && (!('logo_url' in d) || isBoundedString(d.logo_url, 0, 500000))
+          && d.is_active is bool
+          && d.order_index is number && d.order_index >= 0 && d.order_index <= 10000
+          && isBoundedString(d.created_at, 10, 64)
+          && isBoundedString(d.updated_at, 10, 64);
+      }
+
+      allow get: if isValidId(clientId) && (isAdmin() || (resource != null && resource.data.is_active == true));
+      allow list: if isBoundedQuery(500) && (isAdmin() || resource.data.is_active == true);
+      allow create: if isAdmin() && isValidClientLogo();
+      allow update: if isAdmin()
+        && isValidClientLogo()
+        && request.resource.data.id == resource.data.id
+        && request.resource.data.created_at == resource.data.created_at
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+          'name', 'sector', 'location', 'logo_url',
+          'is_active', 'order_index', 'updated_at'
+        ]);
+      allow delete: if isAdmin() && isValidId(clientId);
+    }
+
+    // =========================================================================
     // COLLECTION: documentSettings (Manager-Only Letterhead & Numbering Config)
     // =========================================================================
     match /documentSettings/{settingId} {

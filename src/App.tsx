@@ -42,6 +42,7 @@ export default function App() {
   const [executives, setExecutives] = useState(db.getExecutives());
   const [projects, setProjects] = useState(db.getProjects());
   const [indiaMapEntries, setIndiaMapEntries] = useState(db.getIndiaMapEntries());
+  const [clientLogos, setClientLogos] = useState(db.getClientLogos());
   const [services, setServices] = useState(db.getServices());
   const [departments, setDepartments] = useState(db.getDepartments());
   const [latestTerms, setLatestTerms] = useState(db.getLatestTerms());
@@ -162,6 +163,7 @@ export default function App() {
       setExecutives(db.getExecutives());
       setProjects(db.getProjects());
       setIndiaMapEntries(db.getIndiaMapEntries());
+      setClientLogos(db.getClientLogos());
       setServices(db.getServices());
       setDepartments(db.getDepartments());
       setLatestTerms(db.getLatestTerms());
@@ -259,6 +261,7 @@ export default function App() {
             services={services}
             projects={publicProjects}
             indiaMapEntries={indiaMapEntries}
+            clientLogos={clientLogos}
             onNavigate={handleSelectPublicPage}
             onOpenQuoteModal={() => setQuoteModalOpen(true)}
             onViewProject={handleViewProjectFromMap}

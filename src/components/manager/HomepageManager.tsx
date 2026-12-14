@@ -44,6 +44,7 @@ import {
 } from '../../types';
 import { HeroSection } from '../public/HeroSection';
 import { HomePage } from '../public/HomePage';
+import { ClientLogoManagerPanel } from './ClientLogoManagerPanel';
 
 interface HomepageManagerProps {
   managerName: string;
@@ -107,6 +108,7 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
   const [media, setMedia] = useState<WebsiteMediaItem[]>(() => db.getWebsiteMedia());
   const [services, setServices] = useState<CompanyService[]>(() => db.getServices());
   const [projects, setProjects] = useState<CompanyProject[]>(() => db.getProjects());
+  const [clientLogos, setClientLogos] = useState<HomepageClientItem[]>(() => db.getClientLogos());
   const [hasUnsavedLocal, setHasUnsavedLocal] = useState(false);
 
   // Notifications & Modals
@@ -130,6 +132,7 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
       setMedia(db.getWebsiteMedia());
       setServices(db.getServices());
       setProjects(db.getProjects());
+      setClientLogos(db.getClientLogos());
     });
   }, []);
 
@@ -250,7 +253,7 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
     { id: 'services', label: 'Featured Services', icon: <Briefcase className="w-4 h-4" />, badge: `${hp.services.selected_service_ids.length}` },
     { id: 'projects', label: 'Featured Projects', icon: <FolderKanban className="w-4 h-4" />, badge: `${hp.projects.selected_project_ids.length}` },
     { id: 'why_choose', label: 'Why Choose Us', icon: <ShieldCheck className="w-4 h-4" />, badge: `${hp.why_choose.items.length}` },
-    { id: 'clients', label: 'Our Clients', icon: <Users className="w-4 h-4" />, badge: `${hp.clients.clients.filter(c => c.is_active).length}` },
+    { id: 'clients', label: 'Client Logo Management', icon: <Users className="w-4 h-4" />, badge: `${clientLogos.filter(c => c.is_active && Boolean((c.logo_url || '').trim())).length}` },
     { id: 'final_cta', label: 'Final Enquiry CTA', icon: <PhoneCall className="w-4 h-4" /> },
     { id: 'order', label: 'Section Ordering', icon: <ListOrdered className="w-4 h-4" /> },
     { id: 'preview', label: 'Preview Changes', icon: <Eye className="w-4 h-4" /> }
@@ -306,20 +309,6 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
         order_index: idx + 1
       }));
       return { ...cur, why_choose: { ...cur.why_choose, items: next } };
-    });
-  };
-
-  // Helpers for Clients
-  const sortedClients = [...hp.clients.clients].sort((a, b) => a.order_index - b.order_index);
-
-  const reorderClients = (from: number, to: number) => {
-    updateHomepage(cur => {
-      const ordered = [...cur.clients.clients].sort((a, b) => a.order_index - b.order_index);
-      const next: HomepageClientItem[] = reorderArray(ordered, from, to).map((c, idx) => ({
-        ...c,
-        order_index: idx + 1
-      }));
-      return { ...cur, clients: { ...cur.clients, clients: next } };
     });
   };
 
@@ -1732,270 +1721,22 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
           )}
 
           {/* ========================================================== */}
-          {/* PANEL F: OUR CLIENTS MANAGEMENT */}
+          {/* PANEL F: CLIENT LOGO MANAGEMENT */}
           {/* ========================================================== */}
           {activePanel === 'clients' && (
-            <div className="bg-white dark:bg-[#131B2B] border border-slate-200 dark:border-slate-800 rounded-md p-6 space-y-6">
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-slate-800 pb-3">
-                <div>
-                  <h3 className="text-sm font-bold text-[#0F172A] dark:text-white">
-                    Our Clients Roster & Logos
-                  </h3>
-                  <p className="text-xs text-slate-500">
-                    Manage client logos, reorder display priority, or toggle individual entries.
-                  </p>
-                </div>
-                <label className="inline-flex items-center gap-2 text-xs font-semibold cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={hp.clients.is_enabled}
-                    onChange={e =>
-                      updateHomepage(cur => ({
-                        ...cur,
-                        clients: { ...cur.clients, is_enabled: e.target.checked }
-                      }))
-                    }
-                    className="accent-[#0F172A]"
-                  />
-                  <span>Section Enabled</span>
-                </label>
-              </div>
-
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Section Heading
-                  </label>
-                  <input
-                    type="text"
-                    value={hp.clients.heading}
-                    onChange={e =>
-                      updateHomepage(cur => ({ ...cur, clients: { ...cur.clients, heading: e.target.value } }))
-                    }
-                    className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-sm bg-white dark:bg-slate-900"
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    View All Link Label
-                  </label>
-                  <div className="flex items-center gap-3">
-                    <input
-                      type="text"
-                      value={hp.clients.view_all_text}
-                      onChange={e =>
-                        updateHomepage(cur => ({ ...cur, clients: { ...cur.clients, view_all_text: e.target.value } }))
-                      }
-                      className="flex-1 px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-sm bg-white dark:bg-slate-900"
-                    />
-                    <label className="inline-flex items-center gap-1.5 text-xs shrink-0 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={hp.clients.show_view_all}
-                        onChange={e =>
-                          updateHomepage(cur => ({
-                            ...cur,
-                            clients: { ...cur.clients, show_view_all: e.target.checked }
-                          }))
-                        }
-                        className="accent-[#0F172A]"
-                      />
-                      Show
-                    </label>
-                  </div>
-                </div>
-                <div className="md:col-span-2">
-                  <label className="block text-xs font-semibold text-slate-700 dark:text-slate-300 mb-1.5">
-                    Section Subtitle
-                  </label>
-                  <input
-                    type="text"
-                    value={hp.clients.subtitle}
-                    onChange={e =>
-                      updateHomepage(cur => ({ ...cur, clients: { ...cur.clients, subtitle: e.target.value } }))
-                    }
-                    className="w-full px-3 py-2 text-sm border border-slate-300 dark:border-slate-700 rounded-sm bg-white dark:bg-slate-900"
-                  />
-                </div>
-              </div>
-
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-semibold uppercase tracking-wider text-slate-500">
-                    Client Entries ({sortedClients.length})
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      updateHomepage(cur => ({
-                        ...cur,
-                        clients: {
-                          ...cur.clients,
-                          clients: [
-                            ...cur.clients.clients,
-                            {
-                              id: `cli-${Date.now()}`,
-                              name: 'New Industrial Client',
-                              sector: 'Manufacturing',
-                              location: 'India',
-                              is_active: true,
-                              order_index: cur.clients.clients.length + 1
-                            }
-                          ]
-                        }
-                      }))
-                    }
-                    className="inline-flex items-center gap-1 px-3 py-1.5 text-xs font-semibold bg-[#0F172A] text-white rounded-sm cursor-pointer"
-                  >
-                    <Plus className="w-3.5 h-3.5 text-[#E9A923]" />
-                    Add Client
-                  </button>
-                </div>
-
-                {sortedClients.map((client, idx) => (
-                  <div
-                    key={client.id}
-                    draggable
-                    onDragStart={() => handleDragStart('clients', idx)}
-                    onDragOver={e => e.preventDefault()}
-                    onDrop={() => handleDrop('clients', idx, reorderClients)}
-                    className={`p-3.5 border rounded-sm grid grid-cols-1 md:grid-cols-12 gap-3 items-center ${
-                      client.is_active ? 'border-slate-200 dark:border-slate-700' : 'border-slate-200 opacity-60'
-                    }`}
-                  >
-                    <div className="md:col-span-4 flex items-center gap-2">
-                      <GripVertical className="w-4 h-4 text-slate-400 cursor-grab shrink-0" />
-                      <input
-                        type="text"
-                        value={client.name}
-                        onChange={e =>
-                          updateHomepage(cur => ({
-                            ...cur,
-                            clients: {
-                              ...cur.clients,
-                              clients: cur.clients.clients.map(c =>
-                                c.id === client.id ? { ...c, name: e.target.value } : c
-                              )
-                            }
-                          }))
-                        }
-                        className="w-full px-2.5 py-1.5 text-xs font-semibold border border-slate-300 dark:border-slate-700 rounded-sm bg-white dark:bg-slate-900"
-                      />
-                    </div>
-                    <div className="md:col-span-3">
-                      <input
-                        type="text"
-                        placeholder="Sector"
-                        value={client.sector}
-                        onChange={e =>
-                          updateHomepage(cur => ({
-                            ...cur,
-                            clients: {
-                              ...cur.clients,
-                              clients: cur.clients.clients.map(c =>
-                                c.id === client.id ? { ...c, sector: e.target.value } : c
-                              )
-                            }
-                          }))
-                        }
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-sm bg-white dark:bg-slate-900"
-                      />
-                    </div>
-                    <div className="md:col-span-2">
-                      <input
-                        type="text"
-                        placeholder="Location"
-                        value={client.location || ''}
-                        onChange={e =>
-                          updateHomepage(cur => ({
-                            ...cur,
-                            clients: {
-                              ...cur.clients,
-                              clients: cur.clients.clients.map(c =>
-                                c.id === client.id ? { ...c, location: e.target.value } : c
-                              )
-                            }
-                          }))
-                        }
-                        className="w-full px-2.5 py-1.5 text-xs border border-slate-300 dark:border-slate-700 rounded-sm bg-white dark:bg-slate-900"
-                      />
-                    </div>
-                    <div className="md:col-span-3 flex flex-wrap items-center justify-end gap-1.5">
-                      {client.logo_url && (
-                        <img
-                          src={client.logo_url}
-                          alt={client.name}
-                          className="h-6 max-w-[54px] object-contain border border-slate-200 rounded-sm px-1 bg-white"
-                        />
-                      )}
-                      <label className="px-2 py-1 text-[11px] font-medium border border-slate-300 rounded-sm hover:bg-slate-50 cursor-pointer">
-                        Logo
-                        <input
-                          type="file"
-                          accept="image/jpeg,image/png,image/webp"
-                          className="hidden"
-                          onChange={e => {
-                            const file = e.target.files?.[0];
-                            if (file) {
-                              processImageFile(file, 'Clients', `logo-${client.id}`, url => {
-                                updateHomepage(cur => ({
-                                  ...cur,
-                                  clients: {
-                                    ...cur.clients,
-                                    clients: cur.clients.clients.map(c =>
-                                      c.id === client.id ? { ...c, logo_url: url } : c
-                                    )
-                                  }
-                                }));
-                              });
-                            }
-                            e.target.value = '';
-                          }}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateHomepage(cur => ({
-                            ...cur,
-                            clients: {
-                              ...cur.clients,
-                              clients: cur.clients.clients.map(c =>
-                                c.id === client.id ? { ...c, is_active: !c.is_active } : c
-                              )
-                            }
-                          }))
-                        }
-                        className={`px-2 py-1 text-[11px] font-semibold rounded-sm border cursor-pointer ${
-                          client.is_active
-                            ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                            : 'bg-slate-100 border-slate-300 text-slate-600'
-                        }`}
-                      >
-                        {client.is_active ? 'On' : 'Off'}
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() =>
-                          updateHomepage(cur => ({
-                            ...cur,
-                            clients: {
-                              ...cur.clients,
-                              clients: cur.clients.clients
-                                .filter(c => c.id !== client.id)
-                                .map((c, k) => ({ ...c, order_index: k + 1 }))
-                            }
-                          }))
-                        }
-                        className="p-1 text-rose-600 border border-rose-200 rounded-sm hover:bg-rose-50 cursor-pointer"
-                      >
-                        <Trash2 className="w-3.5 h-3.5" />
-                      </button>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
+            <ClientLogoManagerPanel
+              clientsConfig={hp.clients}
+              clients={clientLogos}
+              managerName={managerName}
+              onUpdateSectionSettings={updater =>
+                updateHomepage(cur => ({
+                  ...cur,
+                  clients: updater(cur.clients)
+                }))
+              }
+              onOpenMediaPicker={openMediaPicker}
+              onNotify={showNotice}
+            />
           )}
 
           {/* ========================================================== */}
@@ -2290,6 +2031,7 @@ export const HomepageManager: React.FC<HomepageManagerProps> = ({
                     services={services}
                     projects={projects}
                     indiaMapEntries={db.getPublishedIndiaMapEntries()}
+                    clientLogos={clientLogos}
                     onNavigate={() => {}}
                     onOpenQuoteModal={() => {}}
                     isPreview

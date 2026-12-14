@@ -20,7 +20,7 @@ import {
 } from 'firebase/firestore';
 import { ref, uploadBytes, getDownloadURL, deleteObject } from 'firebase/storage';
 import { db, storage, handleFirestoreError, OperationType } from './config';
-import { AttendanceRecord, IndiaMapEntry, LeadRecord } from '../types';
+import { AttendanceRecord, HomepageClientItem, IndiaMapEntry, LeadRecord } from '../types';
 
 function serializeFirestoreValue(value: unknown): unknown {
   if (value instanceof Timestamp) {
@@ -104,6 +104,44 @@ export const firebaseService = {
       },
       (error) => {
         console.warn('Firestore published indiaMapEntries listener warning:', error.message);
+      }
+    );
+  },
+
+  // Scoped real-time listener for active client logos (public homepage safe)
+  subscribeActiveClientLogos(callback: (data: HomepageClientItem[]) => void): () => void {
+    const logoQuery = query(
+      collection(db, 'clientLogos'),
+      where('is_active', '==', true),
+      limit(500)
+    );
+    return onSnapshot(
+      logoQuery,
+      (snapshot) => {
+        const items = snapshot.docs.map((docSnap) =>
+          serializeDocData<HomepageClientItem>(docSnap.id, docSnap.data() as Record<string, unknown>)
+        );
+        callback(items);
+      },
+      (error) => {
+        console.warn('Firestore active clientLogos listener warning:', error.message);
+      }
+    );
+  },
+
+  // Full real-time listener for all client logos (authorized managers/admins only)
+  subscribeAllClientLogos(callback: (data: HomepageClientItem[]) => void): () => void {
+    const logoQuery = query(collection(db, 'clientLogos'), limit(500));
+    return onSnapshot(
+      logoQuery,
+      (snapshot) => {
+        const items = snapshot.docs.map((docSnap) =>
+          serializeDocData<HomepageClientItem>(docSnap.id, docSnap.data() as Record<string, unknown>)
+        );
+        callback(items);
+      },
+      (error) => {
+        console.warn('Firestore admin clientLogos listener warning:', error.message);
       }
     );
   },
@@ -332,7 +370,22 @@ export const firebaseService = {
     try {
       const safeName = fileName.replace(/[^a-zA-Z0-9._-]/g, '_');
       const storageRef = ref(storage, `${folder}/${Date.now()}_${safeName}`);
-      const snapshot = await uploadBytes(storageRef, file);
+      const ext = fileName.split('.').pop()?.toLowerCase() || '';
+      const inferredType =
+        file.type ||
+        (ext === 'svg'
+          ? 'image/svg+xml'
+          : ext === 'png'
+          ? 'image/png'
+          : ext === 'webp'
+          ? 'image/webp'
+          : ext === 'jpg' || ext === 'jpeg'
+          ? 'image/jpeg'
+          : undefined);
+      const snapshot = await uploadBytes(storageRef, file, {
+        ...(inferredType ? { contentType: inferredType } : {}),
+        cacheControl: 'public, max-age=31536000'
+      });
       const downloadUrl = await getDownloadURL(snapshot.ref);
       return downloadUrl;
     } catch (error) {
@@ -340,17 +393,15 @@ export const firebaseService = {
         typeof error === 'object' && error !== null && 'code' in error
           ? String((error as { code?: unknown }).code || '')
           : '';
+      // Only permanently bypass Storage if the Storage bucket/project itself is unprovisioned
       if (
-        code === 'storage/unknown' ||
         code === 'storage/bucket-not-found' ||
-        code === 'storage/project-not-found' ||
-        code === 'storage/unauthorized' ||
-        code === 'storage/unauthenticated'
+        code === 'storage/project-not-found'
       ) {
         firebaseStorageUnavailable = true;
       }
       console.warn(
-        `Firebase Storage unavailable for ${folder}/${fileName}; using compressed local/Firestore asset instead.`
+        `Firebase Storage unavailable for ${folder}/${fileName} (${code || 'error'}); using compressed local/Firestore asset instead.`
       );
       return null;
     }

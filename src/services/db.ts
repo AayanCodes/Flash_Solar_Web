@@ -82,7 +82,8 @@ import {
   FirestoreQuotaUsage,
   AnalyticsRetentionConfig,
   IndiaMapEntry,
-  IndiaMapEntryStatus
+  IndiaMapEntryStatus,
+  HomepageClientItem
 } from '../types';
 import { classifyLocationVerification } from './geolocation';
 
@@ -129,8 +130,11 @@ const STORAGE_KEYS = {
   ANALYTICS_RETENTION: 'fstp_v3_analytics_retention',
   FIRESTORE_QUOTA: 'fstp_v3_firestore_quota',
   DELETED_EMPLOYEES: 'fstp_v3_deleted_employees',
+  DELETED_PROJECTS: 'fstp_v3_deleted_projects',
   INDIA_MAP_ENTRIES: 'fstp_v3_india_map_entries',
-  DELETED_INDIA_MAP_ENTRIES: 'fstp_v3_deleted_india_map_entries'
+  DELETED_INDIA_MAP_ENTRIES: 'fstp_v3_deleted_india_map_entries',
+  CLIENT_LOGOS: 'fstp_v3_client_logos',
+  DELETED_CLIENT_LOGOS: 'fstp_v3_deleted_client_logos'
 };
 
 function loadStored<T>(key: string, fallback: T): T {
@@ -237,6 +241,7 @@ export interface UserSession {
   isPendingApplicant?: boolean;
 }
 
+import { onAuthStateChanged } from 'firebase/auth';
 import { firebaseService } from '../firebase/firebaseService';
 import { auth, testFirebaseConnection } from '../firebase/config';
 
@@ -255,6 +260,14 @@ function hasVerifiedFirebaseAdminAuth(): boolean {
   const user = auth.currentUser;
   if (!user || !user.emailVerified || !user.email) return false;
   return FIRESTORE_ADMIN_EMAILS.has(user.email.toLowerCase());
+}
+
+function hasAuthorizedManagerSession(): boolean {
+  const session = loadStored<UserSession | null>(STORAGE_KEYS.SESSION, null);
+  if (session && session.user && session.user.role && session.user.role !== 'employee') {
+    return true;
+  }
+  return hasVerifiedFirebaseAdminAuth();
 }
 
 type Listener = () => void;
@@ -327,6 +340,68 @@ function mergeRecordsByFreshness<T extends { id: string; updated_at?: string; cr
   return Array.from(byId.values());
 }
 
+const INITIAL_PROJECT_ORDER = new Map<string, number>(
+  initialProjects.map((project, index) => [project.id, index])
+);
+
+function mergeProjectRecords(
+  localList: CompanyProject[],
+  remoteList: CompanyProject[],
+  deletedIds?: Set<string>
+): CompanyProject[] {
+  const byId = new Map<string, CompanyProject>();
+
+  // 1. Seed baseline flagship projects (unless explicitly deleted by an admin)
+  initialProjects.forEach(seed => {
+    if (!deletedIds || !deletedIds.has(seed.id)) {
+      byId.set(seed.id, seed);
+    }
+  });
+
+  // 2. Overlay local projects (preserves custom projects & unsynced edits)
+  localList.forEach(local => {
+    if (!local?.id || (deletedIds && deletedIds.has(local.id))) return;
+    const prev = byId.get(local.id);
+    if (!prev) {
+      byId.set(local.id, local);
+      return;
+    }
+    const prevTs = getRecordFreshness(prev);
+    const localTs = getRecordFreshness(local);
+    byId.set(local.id, localTs >= prevTs ? { ...prev, ...local } : { ...local, ...prev });
+  });
+
+  // 3. Overlay remote Firestore projects (preserves edits made in cloud / other devices)
+  remoteList.forEach(remote => {
+    if (!remote?.id || (deletedIds && deletedIds.has(remote.id))) return;
+    const prev = byId.get(remote.id);
+    if (!prev) {
+      byId.set(remote.id, remote);
+      return;
+    }
+    const prevTs = getRecordFreshness(prev);
+    const remoteTs = getRecordFreshness(remote);
+    byId.set(remote.id, remoteTs >= prevTs ? { ...prev, ...remote } : { ...remote, ...prev });
+  });
+
+  return Array.from(byId.values())
+    .map(enrichProjectLocation)
+    .sort((a, b) => {
+      const aSeedIdx = INITIAL_PROJECT_ORDER.get(a.id);
+      const bSeedIdx = INITIAL_PROJECT_ORDER.get(b.id);
+      const aIsSeed = aSeedIdx !== undefined;
+      const bIsSeed = bSeedIdx !== undefined;
+
+      // Keep custom admin-added projects prominently at the top (newest first)
+      if (!aIsSeed && !bIsSeed) {
+        return getRecordFreshness(b) - getRecordFreshness(a);
+      }
+      if (!aIsSeed && bIsSeed) return -1;
+      if (aIsSeed && !bIsSeed) return 1;
+      return (aSeedIdx ?? 0) - (bSeedIdx ?? 0);
+    });
+}
+
 function syncDocInBackground<T extends { id: string }>(collectionName: string, docData: T): void {
   firebaseService.setDocument(collectionName, docData).catch((err) => {
     console.warn(`Firestore ${collectionName}/${docData.id} sync warning:`, err instanceof Error ? err.message : err);
@@ -335,6 +410,8 @@ function syncDocInBackground<T extends { id: string }>(collectionName: string, d
 
 let attendanceUnsubscribe: (() => void) | null = null;
 let subscribedScopeKey = '';
+let clientLogosUnsubscribe: (() => void) | null = null;
+let clientLogosScopeKey = '';
 // Keep server-verified admin Bearer token strictly in memory (never in localStorage)
 let inMemoryAdminToken: string | null = null;
 
@@ -625,7 +702,10 @@ if (typeof window !== 'undefined') {
 
   firebaseService.subscribeCollection<CompanyProject>('projects', (items) => {
     if (items && items.length > 0) {
-      saveStored(STORAGE_KEYS.PROJECTS, items.map(enrichProjectLocation));
+      const deletedSet = new Set(loadStored<string[]>(STORAGE_KEYS.DELETED_PROJECTS, []));
+      const localProjects = loadStored<CompanyProject[]>(STORAGE_KEYS.PROJECTS, initialProjects);
+      const merged = mergeProjectRecords(localProjects, items, deletedSet);
+      saveStored(STORAGE_KEYS.PROJECTS, merged);
       notifyListeners();
     }
   });
@@ -765,6 +845,84 @@ if (typeof window !== 'undefined') {
       saveStored(STORAGE_KEYS.INDIA_MAP_ENTRIES, merged);
       notifyListeners();
     }
+  });
+
+  // Live Client Logo Management sync (public visitors receive ONLY active logos; verified admins receive all)
+  let hadRemoteActiveClientLogos = false;
+  const syncClientLogoSubscription = () => {
+    const isAdminAuth = hasVerifiedFirebaseAdminAuth();
+    const nextScope = isAdminAuth ? 'admin_all' : 'public_active';
+    if (clientLogosScopeKey === nextScope && clientLogosUnsubscribe) return;
+    if (clientLogosUnsubscribe) {
+      clientLogosUnsubscribe();
+      clientLogosUnsubscribe = null;
+    }
+    clientLogosScopeKey = nextScope;
+
+    const applyRemoteClients = (remoteItems: HomepageClientItem[], isFullAdminList: boolean) => {
+      const deletedSet = new Set(loadStored<string[]>(STORAGE_KEYS.DELETED_CLIENT_LOGOS, []));
+      const existingStored = loadStored<HomepageClientItem[] | null>(STORAGE_KEYS.CLIENT_LOGOS, null);
+      const baseline = existingStored ?? db.getClientLogos();
+
+      if (isFullAdminList) {
+        if (remoteItems.length === 0 && baseline.length > 0) {
+          return;
+        }
+        const merged = mergeRecordsByFreshness(baseline, remoteItems, deletedSet).sort((a, b) => {
+          if (a.order_index !== b.order_index) return a.order_index - b.order_index;
+          return (a.name || '').localeCompare(b.name || '');
+        });
+        saveStored(STORAGE_KEYS.CLIENT_LOGOS, merged);
+        db.syncClientLogosToWebsiteCache(merged);
+        notifyListeners();
+      } else {
+        if (remoteItems.length > 0) {
+          hadRemoteActiveClientLogos = true;
+        }
+        // If Firestore has never had active client logos yet, preserve local state without wiping
+        if (remoteItems.length === 0 && !hadRemoteActiveClientLogos) return;
+
+        const isLocalManager = hasAuthorizedManagerSession();
+        if (isLocalManager) {
+          if (remoteItems.length === 0) return;
+          const merged = mergeRecordsByFreshness(baseline, remoteItems, deletedSet).sort((a, b) => {
+            if (a.order_index !== b.order_index) return a.order_index - b.order_index;
+            return (a.name || '').localeCompare(b.name || '');
+          });
+          saveStored(STORAGE_KEYS.CLIENT_LOGOS, merged);
+          db.syncClientLogosToWebsiteCache(merged);
+        } else {
+          // Public visitor view: remote active list is authoritative for active cloud logos (including when last active logo is hidden/deleted)
+          const remoteActiveIds = new Set(remoteItems.map(item => item.id));
+          const updatedLocal = baseline
+            .filter(item => !deletedSet.has(item.id))
+            .map(item => {
+              if (item.logo_url && !remoteActiveIds.has(item.id) && item.updated_at) {
+                return { ...item, is_active: false };
+              }
+              return item;
+            });
+          const merged = mergeRecordsByFreshness(updatedLocal, remoteItems, deletedSet).sort((a, b) => {
+            if (a.order_index !== b.order_index) return a.order_index - b.order_index;
+            return (a.name || '').localeCompare(b.name || '');
+          });
+          saveStored(STORAGE_KEYS.CLIENT_LOGOS, merged);
+          db.syncClientLogosToWebsiteCache(merged);
+        }
+        notifyListeners();
+      }
+    };
+
+    if (isAdminAuth) {
+      clientLogosUnsubscribe = firebaseService.subscribeAllClientLogos((items) => applyRemoteClients(items, true));
+    } else {
+      clientLogosUnsubscribe = firebaseService.subscribeActiveClientLogos((items) => applyRemoteClients(items, false));
+    }
+  };
+
+  syncClientLogoSubscription();
+  onAuthStateChanged(auth, () => {
+    syncClientLogoSubscription();
   });
 }
 
@@ -1959,11 +2117,17 @@ export const db = {
 
   // --- 8. PROJECTS & SITES ---
   getProjects(): CompanyProject[] {
+    const deletedSet = new Set(loadStored<string[]>(STORAGE_KEYS.DELETED_PROJECTS, []));
     const raw = loadStored<CompanyProject[]>(STORAGE_KEYS.PROJECTS, initialProjects);
-    return raw.map(enrichProjectLocation);
+    return mergeProjectRecords(raw, [], deletedSet);
   },
 
   updateProject(project: CompanyProject): void {
+    const nowIso = new Date().toISOString();
+    const list = this.getProjects();
+    const idx = list.findIndex(p => p.id === project.id);
+    const existing = idx >= 0 ? list[idx] : undefined;
+
     const cleanCity = (project.city || '').trim();
     const cleanState = normalizeIndianState(project.state);
     const cleanCountry = (project.country || '').trim() || 'India';
@@ -1971,6 +2135,10 @@ export const db = {
       (project.location || '').trim() ||
       [cleanCity, cleanState].filter(Boolean).join(', ') ||
       cleanCountry;
+
+    const cleanImageUrl =
+      (project.image_url || '').trim() ||
+      '/assets/images/project_factory_rooftop_array_1794194811641.jpg';
 
     const normalized: CompanyProject = enrichProjectLocation({
       ...project,
@@ -1983,25 +2151,61 @@ export const db = {
       country: cleanCountry.slice(0, 80),
       latitude: isValidCoordinate(project.latitude, project.longitude) ? Number(project.latitude) : undefined,
       longitude: isValidCoordinate(project.latitude, project.longitude) ? Number(project.longitude) : undefined,
-      is_published: project.is_published !== false
+      image_url: cleanImageUrl,
+      is_published: project.is_published !== false,
+      created_at: project.created_at || existing?.created_at || nowIso,
+      updated_at: nowIso
     });
 
-    const list = this.getProjects();
-    const idx = list.findIndex(p => p.id === normalized.id);
+    // Clear deleted tombstone if re-adding a previously deleted project ID
+    const deleted = loadStored<string[]>(STORAGE_KEYS.DELETED_PROJECTS, []).filter(d => d !== normalized.id);
+    saveStored(STORAGE_KEYS.DELETED_PROJECTS, deleted);
+
     if (idx >= 0) list[idx] = normalized;
     else list.unshift(normalized);
     saveStored(STORAGE_KEYS.PROJECTS, list);
-    syncDocInBackground('projects', normalized);
+
+    // Sync to Firestore (ensure image payload stays under Firestore's 1MB document limit)
+    const firestoreSafeProject: CompanyProject =
+      normalized.image_url.length > 750_000
+        ? {
+            ...normalized,
+            image_url: '/assets/images/project_factory_rooftop_array_1794194811641.jpg'
+          }
+        : normalized;
+    syncDocInBackground('projects', firestoreSafeProject);
+
+    this.logAction(
+      'Manager',
+      'projects@flashsolar.in',
+      idx >= 0 ? 'PROJECT_UPDATED' : 'PROJECT_CREATED',
+      'CompanyProject',
+      normalized.id,
+      `${idx >= 0 ? 'Updated' : 'Added'} solar project "${normalized.title}" (${normalized.capacity}, ${normalized.location}).`
+    );
     notifyListeners();
   },
 
   deleteProject(id: string): void {
+    const existing = this.getProjects().find(p => p.id === id);
     const list = this.getProjects().filter(p => p.id !== id);
+    const deleted = Array.from(new Set([...loadStored<string[]>(STORAGE_KEYS.DELETED_PROJECTS, []), id]));
+    saveStored(STORAGE_KEYS.DELETED_PROJECTS, deleted);
     saveStored(STORAGE_KEYS.PROJECTS, list);
     if (hasVerifiedFirebaseAdminAuth()) {
       firebaseService.deleteDocument('projects', id).catch((err) => {
         console.warn('Firestore project delete skipped:', err instanceof Error ? err.message : err);
       });
+    }
+    if (existing) {
+      this.logAction(
+        'Manager',
+        'projects@flashsolar.in',
+        'PROJECT_DELETED',
+        'CompanyProject',
+        id,
+        `Deleted solar project "${existing.title}" (${existing.capacity}).`
+      );
     }
     notifyListeners();
   },
@@ -2494,8 +2698,18 @@ export const db = {
   publishWebsiteChanges(publisherName: string): { success: boolean; publishedAt: string } {
     const draft = this.getWebsiteDraft();
     const publishedAt = new Date().toISOString();
+    const latestClientLogos = this.getClientLogos();
     const publishedPayload: WebsiteContent = {
       ...draft,
+      homepage: draft.homepage
+        ? {
+            ...draft.homepage,
+            clients: {
+              ...draft.homepage.clients,
+              clients: latestClientLogos
+            }
+          }
+        : draft.homepage,
       last_published_at: publishedAt,
       is_draft_modified: false
     };
@@ -2519,8 +2733,24 @@ export const db = {
 
     // Sync to Firestore when manager is authenticated with verified Firebase Admin Auth
     if (hasVerifiedFirebaseAdminAuth()) {
+      const firestorePayload: WebsiteContent = publishedPayload.homepage?.clients
+        ? {
+            ...publishedPayload,
+            homepage: {
+              ...publishedPayload.homepage,
+              clients: {
+                ...publishedPayload.homepage.clients,
+                clients: publishedPayload.homepage.clients.clients.map(c =>
+                  c.logo_url && c.logo_url.startsWith('data:') && c.logo_url.length > 40_000
+                    ? { ...c, logo_url: '' }
+                    : c
+                )
+              }
+            }
+          }
+        : publishedPayload;
       firebaseService
-        .setDocument('websiteContent', { id: 'corporate_web', ...publishedPayload })
+        .setDocument('websiteContent', { id: 'corporate_web', ...firestorePayload })
         .catch(err => console.warn('Firestore websiteContent sync skipped:', err));
     }
 
@@ -3360,5 +3590,284 @@ export const db = {
     );
     notifyListeners();
     return true;
+  },
+
+  // --- 20. CLIENT LOGO MANAGEMENT (EXTENDING HOMEPAGE MANAGEMENT) ---
+  syncClientLogosToWebsiteCache(clients: HomepageClientItem[]): void {
+    const ordered = [...clients].sort((a, b) => a.order_index - b.order_index);
+    const live = loadStored<WebsiteContent | null>(STORAGE_KEYS.WEBSITE_CONTENT, null);
+    if (live && live.homepage?.clients) {
+      saveStored(STORAGE_KEYS.WEBSITE_CONTENT, {
+        ...live,
+        homepage: {
+          ...live.homepage,
+          clients: {
+            ...live.homepage.clients,
+            clients: ordered
+          }
+        }
+      });
+    }
+    const draft = loadStored<WebsiteContent | null>(STORAGE_KEYS.WEBSITE_DRAFT, null);
+    if (draft && draft.homepage?.clients) {
+      saveStored(STORAGE_KEYS.WEBSITE_DRAFT, {
+        ...draft,
+        homepage: {
+          ...draft.homepage,
+          clients: {
+            ...draft.homepage.clients,
+            clients: ordered
+          }
+        }
+      });
+    }
+  },
+
+  getClientLogos(): HomepageClientItem[] {
+    const deletedSet = new Set(loadStored<string[]>(STORAGE_KEYS.DELETED_CLIENT_LOGOS, []));
+    const stored = loadStored<HomepageClientItem[] | null>(STORAGE_KEYS.CLIENT_LOGOS, null);
+    const websiteClients = this.getWebsiteContent().homepage?.clients?.clients || [];
+
+    // Preserve all existing client records on first migration into dedicated client logo storage
+    const sourceList = stored !== null ? stored : websiteClients;
+    return sourceList
+      .filter(item => item && item.id && !deletedSet.has(item.id))
+      .map((item, idx) => ({
+        ...item,
+        name: (item.name || '').trim(),
+        sector: (item.sector || '').trim(),
+        location: (item.location || '').trim(),
+        logo_url: (item.logo_url || '').trim(),
+        is_active: item.is_active !== false,
+        order_index: typeof item.order_index === 'number' && Number.isFinite(item.order_index) ? item.order_index : idx + 1
+      }))
+      .sort((a, b) => {
+        if (a.order_index !== b.order_index) return a.order_index - b.order_index;
+        return (a.name || '').localeCompare(b.name || '');
+      });
+  },
+
+  getActiveClientLogos(): HomepageClientItem[] {
+    return this.getClientLogos().filter(
+      item => item.is_active === true && Boolean((item.logo_url || '').trim())
+    );
+  },
+
+  async saveClientLogo(
+    input: Partial<HomepageClientItem> & { name: string },
+    actorName: string = 'Manager'
+  ): Promise<{ saved: HomepageClientItem; syncedToCloud: boolean; warning?: string }> {
+    if (!hasAuthorizedManagerSession()) {
+      throw new Error('Unauthorized: Only authorized managers or administrators can manage client logos.');
+    }
+
+    const cleanName = clampString(input.name, 160);
+    if (!cleanName) {
+      throw new Error('Company name is required.');
+    }
+
+    const existingList = this.getClientLogos();
+    const cleanId = input.id ? sanitizeSafeId(input.id, 'cli') : `cli_${Date.now()}`;
+    const existingIdx = existingList.findIndex(c => c.id === cleanId);
+    const existing = existingIdx >= 0 ? existingList[existingIdx] : undefined;
+    const nowIso = new Date().toISOString();
+
+    const cleanLogoUrl = (input.logo_url ?? existing?.logo_url ?? '').trim();
+    if (cleanLogoUrl.length > 500_000) {
+      throw new Error('Logo image exceeds maximum supported size. Please upload a smaller or optimized logo.');
+    }
+
+    const nextOrder =
+      typeof input.order_index === 'number' && Number.isFinite(input.order_index)
+        ? Math.max(1, Math.round(input.order_index))
+        : existing?.order_index ?? existingList.length + 1;
+
+    const normalized: HomepageClientItem = {
+      id: cleanId,
+      name: cleanName,
+      sector: clampString(input.sector ?? existing?.sector ?? 'Industrial Partner', 120),
+      location: clampString(input.location ?? existing?.location ?? '', 120),
+      logo_url: cleanLogoUrl,
+      is_active: input.is_active !== undefined ? Boolean(input.is_active) : existing?.is_active ?? true,
+      order_index: nextOrder,
+      created_at: clampString(input.created_at || existing?.created_at || nowIso, 64) || nowIso,
+      updated_at: nowIso
+    };
+
+    const nextList = [...existingList];
+    if (existingIdx >= 0) {
+      nextList[existingIdx] = normalized;
+    } else {
+      nextList.push(normalized);
+    }
+
+    const sortedList = nextList
+      .sort((a, b) => a.order_index - b.order_index)
+      .map((item, idx) => ({ ...item, order_index: idx + 1 }));
+
+    const savedItem = sortedList.find(c => c.id === normalized.id) || normalized;
+    const firestoreClientDoc: HomepageClientItem = {
+      id: savedItem.id,
+      name: clampString(savedItem.name, 160),
+      sector: clampString(savedItem.sector || 'Industrial Partner', 120),
+      location: clampString(savedItem.location || '', 120),
+      logo_url: (savedItem.logo_url || '').trim().slice(0, 500_000),
+      is_active: Boolean(savedItem.is_active),
+      order_index: Math.max(0, Math.min(10000, Math.round(savedItem.order_index))),
+      created_at: clampString(savedItem.created_at || nowIso, 64) || nowIso,
+      updated_at: nowIso
+    };
+
+    const deleted = loadStored<string[]>(STORAGE_KEYS.DELETED_CLIENT_LOGOS, []).filter(id => id !== savedItem.id);
+    saveStored(STORAGE_KEYS.DELETED_CLIENT_LOGOS, deleted);
+    saveStored(STORAGE_KEYS.CLIENT_LOGOS, sortedList);
+    this.syncClientLogosToWebsiteCache(sortedList);
+
+    let syncedToCloud = false;
+    let warning: string | undefined;
+    if (hasVerifiedFirebaseAdminAuth()) {
+      try {
+        await firebaseService.setDocument('clientLogos', firestoreClientDoc);
+        syncedToCloud = true;
+      } catch (err) {
+        warning = err instanceof Error ? err.message : 'Cloud sync skipped; saved locally.';
+        console.warn('Firestore clientLogos save warning:', warning);
+      }
+    }
+
+    this.logAction(
+      actorName,
+      'admin@flashsolar.in',
+      existingIdx >= 0 ? 'CLIENT_LOGO_UPDATED' : 'CLIENT_LOGO_CREATED',
+      'ClientLogo',
+      savedItem.id,
+      `${existingIdx >= 0 ? 'Updated' : 'Added'} client logo "${savedItem.name}" (${savedItem.is_active ? 'Visible' : 'Hidden'}).`
+    );
+    notifyListeners();
+    return { saved: savedItem, syncedToCloud, warning };
+  },
+
+  async toggleClientLogoVisibility(
+    id: string,
+    isActive: boolean,
+    actorName: string = 'Manager'
+  ): Promise<{ saved: HomepageClientItem; syncedToCloud: boolean }> {
+    if (!hasAuthorizedManagerSession()) {
+      throw new Error('Unauthorized: Only authorized managers or administrators can change client visibility.');
+    }
+    const existing = this.getClientLogos().find(c => c.id === id);
+    if (!existing) {
+      throw new Error('Client record not found.');
+    }
+    return this.saveClientLogo({ ...existing, is_active: isActive }, actorName);
+  },
+
+  async reorderClientLogos(
+    orderedIds: string[],
+    actorName: string = 'Manager'
+  ): Promise<{ clients: HomepageClientItem[]; syncedToCloud: boolean }> {
+    if (!hasAuthorizedManagerSession()) {
+      throw new Error('Unauthorized: Only authorized managers or administrators can reorder clients.');
+    }
+    const current = this.getClientLogos();
+    const byId = new Map(current.map(c => [c.id, c]));
+    const nowIso = new Date().toISOString();
+    const reordered: HomepageClientItem[] = [];
+
+    orderedIds.forEach(id => {
+      const item = byId.get(id);
+      if (item) {
+        reordered.push(item);
+        byId.delete(id);
+      }
+    });
+    byId.forEach(item => reordered.push(item));
+
+    const updated: HomepageClientItem[] = reordered.map((item, idx) => ({
+      id: sanitizeSafeId(item.id, 'cli'),
+      name: clampString(item.name || 'Client Partner', 160) || 'Client Partner',
+      sector: clampString(item.sector || 'Industrial Partner', 120),
+      location: clampString(item.location || '', 120),
+      logo_url: (item.logo_url || '').trim().slice(0, 500_000),
+      is_active: item.is_active !== false,
+      order_index: idx + 1,
+      created_at: clampString(item.created_at || nowIso, 64) || nowIso,
+      updated_at: nowIso
+    }));
+
+    saveStored(STORAGE_KEYS.CLIENT_LOGOS, updated);
+    this.syncClientLogosToWebsiteCache(updated);
+
+    let syncedToCloud = false;
+    if (hasVerifiedFirebaseAdminAuth()) {
+      try {
+        await Promise.all(
+          updated.map(item => firebaseService.setDocument('clientLogos', item))
+        );
+        syncedToCloud = true;
+      } catch (err) {
+        console.warn('Firestore clientLogos reorder warning:', err instanceof Error ? err.message : err);
+      }
+    }
+
+    this.logAction(
+      actorName,
+      'admin@flashsolar.in',
+      'CLIENT_LOGOS_REORDERED',
+      'ClientLogo',
+      'order',
+      `Updated homepage display order for ${updated.length} client logo entries.`
+    );
+    notifyListeners();
+    return { clients: updated, syncedToCloud };
+  },
+
+  async deleteClientLogo(
+    id: string,
+    actorName: string = 'Manager'
+  ): Promise<{ deleted: boolean; syncedToCloud: boolean }> {
+    if (!hasAuthorizedManagerSession()) {
+      throw new Error('Unauthorized: Only authorized managers or administrators can delete clients.');
+    }
+    const current = this.getClientLogos();
+    const target = current.find(c => c.id === id);
+    if (!target) {
+      return { deleted: false, syncedToCloud: false };
+    }
+
+    const remaining = current
+      .filter(c => c.id !== id)
+      .map((item, idx) => ({ ...item, order_index: idx + 1 }));
+
+    const deletedIds = Array.from(
+      new Set([...loadStored<string[]>(STORAGE_KEYS.DELETED_CLIENT_LOGOS, []), id])
+    );
+    saveStored(STORAGE_KEYS.DELETED_CLIENT_LOGOS, deletedIds);
+    saveStored(STORAGE_KEYS.CLIENT_LOGOS, remaining);
+    this.syncClientLogosToWebsiteCache(remaining);
+
+    let syncedToCloud = false;
+    if (hasVerifiedFirebaseAdminAuth()) {
+      try {
+        await firebaseService.deleteDocument('clientLogos', id);
+        if (target.logo_url && target.logo_url.startsWith('http')) {
+          await firebaseService.deleteFile(target.logo_url);
+        }
+        syncedToCloud = true;
+      } catch (err) {
+        console.warn('Firestore clientLogos delete warning:', err instanceof Error ? err.message : err);
+      }
+    }
+
+    this.logAction(
+      actorName,
+      'admin@flashsolar.in',
+      'CLIENT_LOGO_DELETED',
+      'ClientLogo',
+      id,
+      `Deleted client "${target.name}" from Client Logo Management.`
+    );
+    notifyListeners();
+    return { deleted: true, syncedToCloud };
   }
 };
