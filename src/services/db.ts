@@ -2236,7 +2236,13 @@ export const db = {
   },
 
   getLatestTerms(): TermsVersion {
-    return loadStored<TermsVersion>(STORAGE_KEYS.TERMS, initialTerms);
+    const terms = loadStored<TermsVersion>(STORAGE_KEYS.TERMS, initialTerms);
+    if (terms.published_by && terms.published_by.includes('Meenakshi Sundaram')) {
+      const updated = { ...terms, published_by: 'Shamsher Ali' };
+      saveStored(STORAGE_KEYS.TERMS, updated);
+      return updated;
+    }
+    return terms;
   },
 
   getCompanyInfo(): CompanyInformation {
@@ -2828,7 +2834,19 @@ export const db = {
 
   // --- 17. TERMS & CONDITIONS MANAGEMENT ---
   getTermsVersions(): TermsVersion[] {
-    return loadStored<TermsVersion[]>(STORAGE_KEYS.TERMS_VERSIONS, [initialTerms]);
+    const list = loadStored<TermsVersion[]>(STORAGE_KEYS.TERMS_VERSIONS, [initialTerms]);
+    let changed = false;
+    const normalized = list.map(t => {
+      if (t.published_by && t.published_by.includes('Meenakshi Sundaram')) {
+        changed = true;
+        return { ...t, published_by: 'Shamsher Ali' };
+      }
+      return t;
+    });
+    if (changed) {
+      saveStored(STORAGE_KEYS.TERMS_VERSIONS, normalized);
+    }
+    return normalized;
   },
 
   publishNewTermsVersion(title: string, content: string, publishedBy: string): TermsVersion {

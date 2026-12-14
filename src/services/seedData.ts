@@ -1197,7 +1197,7 @@ These regulations govern all full-time confirmed engineers, site supervisors, ap
 ### 5. Grievances & HR Escalation
 - Employees may register grievances, attendance correction requests, or loan assistance directly through the Employee Self-Service Portal.
 - All requests are audited and adjudicated by designated Department Heads and the General Manager.`,
-  published_by: 'Meenakshi Sundaram (Head of HR)',
+  published_by: 'Shamsher Ali',
   published_at: '2026-01-10T09:00:00.000Z',
   created_at: '2026-01-10T09:00:00.000Z'
 };
