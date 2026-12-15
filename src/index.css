@@ -87,6 +87,10 @@
   .client-marquee-track {
     animation: none;
   }
+  #how-we-work *,
+  #services * {
+    transition-duration: 0.01ms !important;
+  }
 }
 
 

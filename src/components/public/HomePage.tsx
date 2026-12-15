@@ -1,17 +1,7 @@
 import React from 'react';
 import {
   ArrowRight,
-  ArrowUpRight,
-  ShieldCheck,
-  Zap,
-  Clock,
-  Wrench,
-  BarChart3,
-  Factory,
-  CheckCircle2,
-  HardHat,
-  Compass,
-  Building2
+  ArrowUpRight
 } from 'lucide-react';
 import {
   WebsiteContent,
@@ -19,12 +9,14 @@ import {
   CompanyProject,
   IndiaMapEntry,
   HomepageClientItem,
-  HomepageStrengthIcon,
   HomepageSectionKey
 } from '../../types';
 import { HeroSection } from './HeroSection';
 import { OurPresenceMapSection } from './OurPresenceMapSection';
 import { ClientLogoMarqueeSection } from './ClientLogoMarqueeSection';
+import { HowWeWorkSection } from './HowWeWorkSection';
+import { RealPortfolioHighlightSection } from './RealPortfolioHighlightSection';
+import { WhyChooseUsSection } from './WhyChooseUsSection';
 import { isMapEntryPublished } from '../../services/projectGeo';
 
 interface HomePageProps {
@@ -39,24 +31,13 @@ interface HomePageProps {
   isPreview?: boolean;
 }
 
-const STRENGTH_ICON_MAP: Record<HomepageStrengthIcon, React.ComponentType<{ className?: string }>> = {
-  ShieldCheck,
-  Zap,
-  Clock,
-  Wrench,
-  BarChart3,
-  Factory,
-  CheckCircle2,
-  HardHat,
-  Compass,
-  Building2
-};
-
 const DEFAULT_SERVICE_IMAGES = [
-  '/assets/images/project_factory_rooftop_array_1794194811641.jpg',
+  '/assets/images/hero_industrial_solar_rooftop_1794194810836.jpg',
   '/assets/images/project_solar_ground_plant_1794194811465.jpg',
   '/assets/images/solar_epc_engineering_inspection_1794194811709.jpg',
-  '/assets/images/hero_solar_substation_grid_1796735824919.jpg'
+  '/assets/images/hero_solar_substation_grid_1796735824919.jpg',
+  '/assets/images/project_factory_rooftop_array_1794194811641.jpg',
+  '/assets/images/hero_commercial_solar_logistics_1796735824472.jpg'
 ];
 
 export const HomePage: React.FC<HomePageProps> = ({
@@ -109,12 +90,36 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const resolvedClients = clientLogos ?? homepage.clients.clients;
 
-  const orderedStrengths = [...homepage.why_choose.items].sort(
+  const orderedSections = [...homepage.section_order].sort(
     (a, b) => a.order_index - b.order_index
   );
 
-  const orderedSections = [...homepage.section_order].sort(
-    (a, b) => a.order_index - b.order_index
+  const renderHowWeWork = () => (
+    <HowWeWorkSection
+      key="how_we_work_homepage"
+      variant="homepage"
+      onDiscussClick={() => handleAction('quote_modal')}
+      onExploreServices={() => handleAction('services')}
+      isPreview={isPreview}
+    />
+  );
+
+  const renderPresenceAndPortfolio = (keySuffix: string) => (
+    <React.Fragment key={`presence_portfolio_${keySuffix}`}>
+      <OurPresenceMapSection
+        entries={publishedMapEntries}
+        existingProjectIds={existingProjectIds}
+        onViewProject={onViewProject}
+        isPreview={isPreview}
+      />
+      <RealPortfolioHighlightSection
+        projects={projects}
+        onViewProject={onViewProject}
+        onExplorePortfolio={() => handleAction('gallery')}
+        onDiscussProject={() => handleAction('quote_modal')}
+        isPreview={isPreview}
+      />
+    </React.Fragment>
   );
 
   const renderSection = (key: HomepageSectionKey) => {
@@ -269,73 +274,11 @@ export const HomePage: React.FC<HomePageProps> = ({
         );
 
       case 'projects':
-        return (
-          <OurPresenceMapSection
-            key="our_presence_map"
-            entries={publishedMapEntries}
-            existingProjectIds={existingProjectIds}
-            onViewProject={onViewProject}
-            isPreview={isPreview}
-          />
-        );
+        return renderPresenceAndPortfolio('section');
 
       case 'why_choose':
-        if (!homepage.why_choose.is_enabled || orderedStrengths.length === 0) return null;
-        return (
-          <section
-            key="why_choose"
-            className="bg-[#F7F7F5] border-b border-slate-200 py-20 lg:py-28"
-          >
-            <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-              <div className="max-w-2xl mb-12">
-                <div className="flex items-center gap-3 mb-3">
-                  <span className="w-6 h-[2px] bg-[#E9A923]" aria-hidden="true" />
-                  <span className="text-xs font-semibold text-slate-600">Execution Standards</span>
-                </div>
-                <h2 className="text-3xl sm:text-4xl font-bold text-[#0F172A] tracking-tight">
-                  {homepage.why_choose.heading}
-                </h2>
-                {homepage.why_choose.subtitle && (
-                  <p className="mt-3 text-base text-slate-600 leading-relaxed">
-                    {homepage.why_choose.subtitle}
-                  </p>
-                )}
-              </div>
-
-              <div
-                className={`grid grid-cols-1 md:grid-cols-2 ${
-                  orderedStrengths.length === 3 ? 'lg:grid-cols-3' : 'lg:grid-cols-4'
-                } border-t border-l border-slate-200 bg-white`}
-              >
-                {orderedStrengths.map((item, idx) => {
-                  const IconComp = STRENGTH_ICON_MAP[item.icon] || ShieldCheck;
-                  return (
-                    <div
-                      key={item.id}
-                      className="p-7 sm:p-8 border-r border-b border-slate-200 flex flex-col justify-between"
-                    >
-                      <div>
-                        <div className="flex items-center justify-between mb-6">
-                          <IconComp className="w-5 h-5 text-[#0F172A]" />
-                          <span className="text-xs font-mono text-slate-400">
-                            {String(idx + 1).padStart(2, '0')}
-                          </span>
-                        </div>
-                        <h3 className="text-lg font-bold text-[#0F172A] tracking-tight">
-                          {item.title}
-                        </h3>
-                        <p className="mt-3 text-sm text-slate-600 leading-relaxed">
-                          {item.description}
-                        </p>
-                      </div>
-                      <div className="mt-6 w-8 h-[2px] bg-[#E9A923]/80" aria-hidden="true" />
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </section>
-        );
+        if (!homepage.why_choose.is_enabled) return null;
+        return <WhyChooseUsSection key="why_choose" />;
 
       case 'clients':
         return (
@@ -358,34 +301,44 @@ export const HomePage: React.FC<HomePageProps> = ({
 
   const enabledSections = orderedSections.filter(sec => sec.is_enabled);
   const hasProjectsSectionEnabled = enabledSections.some(sec => sec.key === 'projects');
+  const hasServicesSectionEnabled =
+    enabledSections.some(sec => sec.key === 'services') &&
+    homepage.services.is_enabled &&
+    displayServices.length > 0;
+  const hasOverviewSectionEnabled =
+    enabledSections.some(sec => sec.key === 'overview') && homepage.overview.is_enabled;
+
+  // Position "How We Deliver Solar Projects" right after the services section (or overview if services is hidden)
+  const howWeWorkAnchor: HomepageSectionKey | null = hasServicesSectionEnabled
+    ? 'services'
+    : hasOverviewSectionEnabled
+    ? 'overview'
+    : null;
 
   return (
     <div className="bg-white text-[#0F172A]">
       {enabledSections.map(sec => {
         const rendered = renderSection(sec.key);
-        if (!hasProjectsSectionEnabled && sec.key === 'services') {
+        const attachHowWeWork = howWeWorkAnchor === sec.key;
+        const attachPresence = !hasProjectsSectionEnabled && sec.key === 'services';
+
+        if (attachHowWeWork || attachPresence) {
           return (
-            <React.Fragment key={`${sec.key}-with-map`}>
+            <React.Fragment key={`${sec.key}-bundle`}>
               {rendered}
-              <OurPresenceMapSection
-                entries={publishedMapEntries}
-                existingProjectIds={existingProjectIds}
-                onViewProject={onViewProject}
-                isPreview={isPreview}
-              />
+              {attachHowWeWork && renderHowWeWork()}
+              {attachPresence && renderPresenceAndPortfolio('after_services')}
             </React.Fragment>
           );
         }
+
         return rendered;
       })}
-      {!hasProjectsSectionEnabled && !enabledSections.some(sec => sec.key === 'services') && (
-        <OurPresenceMapSection
-          entries={publishedMapEntries}
-          existingProjectIds={existingProjectIds}
-          onViewProject={onViewProject}
-          isPreview={isPreview}
-        />
-      )}
+
+      {!howWeWorkAnchor && renderHowWeWork()}
+      {!hasProjectsSectionEnabled && !enabledSections.some(sec => sec.key === 'services') &&
+        renderPresenceAndPortfolio('fallback')}
     </div>
   );
 };
+

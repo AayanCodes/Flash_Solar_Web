@@ -297,18 +297,19 @@ export default function App() {
                   Core Capabilities
                 </span>
                 <h1 className="text-3xl sm:text-5xl font-extrabold font-outfit text-white tracking-tight">
-                  Our Industrial Solar Services
+                  Our Industrial Solar Installation Services
                 </h1>
                 <p className="text-sm sm:text-base text-neutral-300 max-w-2xl mx-auto leading-relaxed">
-                  End-to-end turnkey solar EPC services engineered for heavy industries, manufacturing plants, and corporate campuses.
+                  Structured industrial solar installation execution for EPC contractors, project partners, and manufacturing facilities.
                 </p>
               </div>
             </div>
             <ServicesSection
               services={services}
               onContactClick={() => handleSelectPublicPage('contact')}
+              onOpenQuoteModal={() => setQuoteModalOpen(true)}
             />
-            <ProcessSection />
+            <ProcessSection onDiscussClick={() => setQuoteModalOpen(true)} />
           </div>
         )}
 
