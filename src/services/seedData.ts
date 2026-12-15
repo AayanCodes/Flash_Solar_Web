@@ -67,17 +67,6 @@ export const initialExecutives: ExecutiveLeader[] = [
     role: 'super_admin'
   },
   {
-    id: 'exec-aayan',
-    name: 'Aayan Malik',
-    designation: 'System Admin & Executive',
-    specialty: 'ERP Engineering · Enterprise Operations · Management',
-    experience: '4 years',
-    phone: '+91 8650367876',
-    email: 'aayanmalik3114@gmail.com',
-    image_url: '/assets/team/aayan_malik.jpg',
-    role: 'super_admin'
-  },
-  {
     id: 'exec-altaf',
     name: 'Mohd Altaf',
     designation: 'Lead Solar Engineer',
@@ -87,6 +76,17 @@ export const initialExecutives: ExecutiveLeader[] = [
     email: 'altaf8132@gmail.com',
     image_url: '/assets/team/mohd_altaf.jpg',
     role: 'project_manager'
+  },
+  {
+    id: 'exec-aayan',
+    name: 'Mohammad Aayan',
+    designation: 'System Admin & Executive',
+    specialty: 'ERP Engineering · Enterprise Operations · Management',
+    experience: '3 years',
+    phone: '+91 8650367876',
+    email: 'aayanmalik3114@gmail.com',
+    image_url: '/assets/team/mohammad_aayan_executive_1797360931686.jpg',
+    role: 'super_admin'
   }
 ];
 

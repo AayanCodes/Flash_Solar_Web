@@ -69,7 +69,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
           </div>
 
           {/* Filter Tabs (Functional segmented buttons) */}
-          <div className="inline-flex items-center p-1 bg-white dark:bg-[#131B2B] border border-neutral-200 dark:border-slate-800 rounded-lg shrink-0">
+          <div className="inline-flex items-center p-1 bg-white dark:bg-[#131B2B] border border-slate-200 dark:border-slate-800 rounded-lg shrink-0">
             {(['All', 'Industrial Rooftop', 'Ground-Mounted'] as const).map(tab => (
               <button
                 key={tab}
@@ -101,7 +101,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 className={`bg-white dark:bg-[#131B2B] rounded-xl border overflow-hidden transition-all duration-300 cursor-pointer group flex flex-col justify-between scroll-mt-32 ${
                   isHighlighted
                     ? 'border-[#15803D] ring-2 ring-[#15803D] ring-offset-4 ring-offset-white dark:ring-offset-[#0B0F17] shadow-[0_18px_40px_-14px_rgba(21,128,61,0.28)]'
-                    : 'border-neutral-200 dark:border-slate-800 hover:border-[#E9A923] dark:hover:border-[#E9A923] hover:shadow-lg'
+                    : 'border-slate-200 dark:border-slate-800 hover:border-[#E9A923] dark:hover:border-[#E9A923] hover:shadow-lg'
                 }`}
               >
                 <div>
@@ -186,7 +186,7 @@ export const ProjectsSection: React.FC<ProjectsSectionProps> = ({
                 </div>
 
                 {/* Card Footer */}
-                <div className="px-6 pb-6 pt-2 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-between text-xs text-neutral-500 dark:text-slate-400">
+                <div className="px-6 pb-6 pt-2 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-neutral-500 dark:text-slate-400">
                   <span className="truncate max-w-[170px]">Client: {project.client}</span>
                   <span className="font-semibold text-[#20252B] dark:text-slate-100 group-hover:text-[#E9A923] inline-flex items-center gap-1 transition-colors shrink-0">
                     Specs <ArrowRight className="w-3 h-3" />

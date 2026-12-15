@@ -29,7 +29,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
         {/* 3-Column Capability Architecture */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16">
           
-          <div className="bg-white dark:bg-[#131B2B] p-8 rounded-sm border border-neutral-200 dark:border-slate-800 shadow-none space-y-4">
+          <div className="bg-white dark:bg-[#131B2B] p-8 rounded-sm border border-slate-200 dark:border-slate-800 shadow-none space-y-4">
             <div className="w-12 h-12 rounded-sm bg-[#FFF9EB] dark:bg-[#E9A923]/15 border border-[#E9A923]/30 flex items-center justify-center text-[#E9A923]">
               <Factory className="w-6 h-6" />
             </div>
@@ -51,7 +51,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
             </ul>
           </div>
 
-          <div className="bg-white dark:bg-[#131B2B] p-8 rounded-sm border border-neutral-200 dark:border-slate-800 shadow-none space-y-4">
+          <div className="bg-white dark:bg-[#131B2B] p-8 rounded-sm border border-slate-200 dark:border-slate-800 shadow-none space-y-4">
             <div className="w-12 h-12 rounded-sm bg-[#FFF9EB] dark:bg-[#E9A923]/15 border border-[#E9A923]/30 flex items-center justify-center text-[#E9A923]">
               <Cpu className="w-6 h-6" />
             </div>
@@ -73,7 +73,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
             </ul>
           </div>
 
-          <div className="bg-white dark:bg-[#131B2B] p-8 rounded-sm border border-neutral-200 dark:border-slate-800 shadow-none space-y-4">
+          <div className="bg-white dark:bg-[#131B2B] p-8 rounded-sm border border-slate-200 dark:border-slate-800 shadow-none space-y-4">
             <div className="w-12 h-12 rounded-sm bg-[#FFF9EB] dark:bg-emerald-950/60 border border-[#E9A923]/30 dark:border-emerald-700/40 flex items-center justify-center text-[#236B48] dark:text-emerald-400">
               <Shield className="w-6 h-6" />
             </div>
@@ -114,7 +114,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
                   Meet the visionary leadership and engineering architects driving industrial solar EPC excellence.
                 </p>
               </div>
-              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#131B2B] border border-neutral-200 dark:border-slate-800 text-xs text-neutral-600 dark:text-slate-300 shrink-0">
+              <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white dark:bg-[#131B2B] border border-slate-200 dark:border-slate-800 text-xs text-neutral-600 dark:text-slate-300 shrink-0">
                 <span className="w-2 h-2 rounded-full bg-[#236B48] dark:bg-emerald-400" />
                 <span className="font-mono text-[11px]">CIN: {companyInfo.cin || 'U35105UP2024OPC212070'}</span>
               </div>
@@ -124,7 +124,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
               {companyInfo.owners.map((owner) => (
                 <div
                   key={owner.id}
-                  className="bg-white dark:bg-[#131B2B] rounded-sm border border-neutral-200 dark:border-slate-800 hover:border-[#E9A923] dark:hover:border-[#E9A923] p-6 shadow-none transition-all flex flex-col justify-between group"
+                  className="bg-white dark:bg-[#131B2B] rounded-sm border border-slate-200 dark:border-slate-800 hover:border-[#E9A923] dark:hover:border-[#E9A923] p-6 shadow-none transition-all flex flex-col justify-between group"
                 >
                   <div className="space-y-4">
                     {/* Header Avatar & Role Badge */}
@@ -151,13 +151,13 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
                     </div>
 
                     {/* Bio */}
-                    <p className="text-xs text-neutral-600 dark:text-slate-300 leading-relaxed border-t border-neutral-100 dark:border-slate-800 pt-3">
+                    <p className="text-xs text-neutral-600 dark:text-slate-300 leading-relaxed border-t border-slate-100 dark:border-slate-800 pt-3">
                       {owner.bio}
                     </p>
                   </div>
 
                   {/* Contact Info & Actions */}
-                  <div className="pt-4 border-t border-neutral-100 dark:border-slate-800 mt-4 space-y-2 text-xs">
+                  <div className="pt-4 border-t border-slate-100 dark:border-slate-800 mt-4 space-y-2 text-xs">
                     <div className="text-[11px] text-neutral-500 dark:text-slate-400">
                       <span>Location: </span>
                       <strong className="text-neutral-700 dark:text-slate-200">{owner.location}</strong>
@@ -211,7 +211,7 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
         )}
 
         {/* Corporate Trust Banner */}
-        <div className="p-6 sm:p-8 bg-white dark:bg-[#131B2B] rounded-sm border border-neutral-200 dark:border-slate-800 shadow-none flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
+        <div className="p-6 sm:p-8 bg-white dark:bg-[#131B2B] rounded-sm border border-slate-200 dark:border-slate-800 shadow-none flex flex-col lg:flex-row items-start lg:items-center justify-between gap-6">
           <div className="space-y-1 max-w-xl">
             <div className="text-xs font-semibold uppercase tracking-wider text-[#236B48] dark:text-emerald-400">
               Statutory Incorporation & Corporate Governance
@@ -229,18 +229,18 @@ export const AboutSection: React.FC<AboutSectionProps> = ({ companyInfo }) => {
             </div>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs shrink-0 w-full lg:w-auto border-t lg:border-t-0 pt-4 lg:pt-0 border-neutral-200 dark:border-slate-800">
-            <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-sm border border-neutral-200 dark:border-slate-800">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs shrink-0 w-full lg:w-auto border-t lg:border-t-0 pt-4 lg:pt-0 border-slate-200 dark:border-slate-800">
+            <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-sm border border-slate-200 dark:border-slate-800">
               <span className="block text-[11px] text-neutral-500 dark:text-slate-400 font-medium">Registered Office</span>
               <span className="font-semibold text-[#20252B] dark:text-slate-100 text-xs block mt-0.5">Najibabad, Bijnor (U.P.)</span>
               <span className="text-[10px] text-neutral-400 dark:text-slate-500 block mt-0.5">PIN: 246763</span>
             </div>
-            <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-sm border border-neutral-200 dark:border-slate-800">
+            <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-sm border border-slate-200 dark:border-slate-800">
               <span className="block text-[11px] text-neutral-500 dark:text-slate-400 font-medium">Corporate Office</span>
               <span className="font-semibold text-[#20252B] dark:text-slate-100 text-xs block mt-0.5">Sector 44, Gurugram</span>
               <span className="text-[10px] text-neutral-400 dark:text-slate-500 block mt-0.5">Haryana - 122003</span>
             </div>
-            <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-sm border border-neutral-200 dark:border-slate-800">
+            <div className="p-3 bg-neutral-50 dark:bg-[#1A2438] rounded-sm border border-slate-200 dark:border-slate-800">
               <span className="block text-[11px] text-neutral-500 dark:text-slate-400 font-medium">Industrial Works</span>
               <span className="font-semibold text-[#20252B] dark:text-slate-100 text-xs block mt-0.5">Sector 58, Faridabad</span>
               <span className="text-[10px] text-neutral-400 dark:text-slate-500 block mt-0.5">Haryana - 121004</span>

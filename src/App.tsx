@@ -171,8 +171,9 @@ export default function App() {
     });
   }, []);
 
-  const handleOpenEmployeeAuth = (mode: 'login' | 'track' = 'login') => {
-    setEmployeeAuthMode(mode);
+  const handleOpenEmployeeAuth = (mode?: 'login' | 'track') => {
+    const safeMode: 'login' | 'track' = mode === 'track' ? 'track' : 'login';
+    setEmployeeAuthMode(safeMode);
     setEmployeeLoginOpen(true);
   };
 
@@ -406,8 +407,8 @@ export default function App() {
       <Footer
         companyInfo={companyInfo}
         onOpenTerms={() => setTermsModalOpen(true)}
-        onOpenEmployeeAuth={handleOpenEmployeeAuth}
-        onOpenManagerAuth={handleOpenManagerAuth}
+        onOpenEmployeeAuth={() => handleOpenEmployeeAuth('login')}
+        onOpenManagerAuth={() => handleOpenManagerAuth()}
         onSelectPublicPage={handleSelectPublicPage}
         onOpenQuoteModal={() => setQuoteModalOpen(true)}
       />

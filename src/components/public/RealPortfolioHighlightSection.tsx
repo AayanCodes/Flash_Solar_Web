@@ -192,7 +192,7 @@ export const RealPortfolioHighlightSection: React.FC<RealPortfolioHighlightSecti
                 className="group text-left bg-[#F7F7F5] dark:bg-[#131B2B] hover:bg-white dark:hover:bg-[#192338] border border-slate-200 dark:border-slate-800 hover:border-[#0F172A] dark:hover:border-[#E9A923] rounded-sm p-6 transition-all duration-200 flex flex-col justify-between cursor-pointer"
               >
                 <div>
-                  <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200/80 dark:border-slate-800">
+                  <div className="flex items-center justify-between gap-3 pb-4 border-b border-slate-200 dark:border-slate-800">
                     <span className="text-xs font-mono font-semibold text-slate-500 dark:text-slate-400">
                       {String(index + 1).padStart(2, '0')} · {item.systemType}
                     </span>
@@ -240,7 +240,7 @@ export const RealPortfolioHighlightSection: React.FC<RealPortfolioHighlightSecti
                   </div>
                 </div>
 
-                <div className="mt-5 pt-3.5 border-t border-slate-200/80 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300 group-hover:text-[#0F172A] dark:group-hover:text-[#E9A923] transition-colors">
+                <div className="mt-5 pt-3.5 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between text-xs font-semibold text-slate-600 dark:text-slate-300 group-hover:text-[#0F172A] dark:group-hover:text-[#E9A923] transition-colors">
                   <span className="inline-flex items-center gap-1.5">
                     <Building2 className="w-3.5 h-3.5 text-slate-400" />
                     <span>View Technical Details</span>

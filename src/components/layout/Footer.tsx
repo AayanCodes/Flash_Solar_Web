@@ -128,7 +128,7 @@ export const Footer: React.FC<FooterProps> = ({
                 <li>
                   <button
                     type="button"
-                    onClick={onOpenQuoteModal}
+                    onClick={() => onOpenQuoteModal()}
                     className="text-[#F6C65B] hover:text-white font-medium transition-colors text-left cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
                   >
                     Request a Quote
@@ -138,7 +138,7 @@ export const Footer: React.FC<FooterProps> = ({
               <li>
                 <button
                   type="button"
-                  onClick={onOpenEmployeeAuth}
+                  onClick={() => onOpenEmployeeAuth()}
                   className="hover:text-[#F6C65B] transition-colors text-left cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
                 >
                   Employee Portal
@@ -147,7 +147,7 @@ export const Footer: React.FC<FooterProps> = ({
               <li>
                 <button
                   type="button"
-                  onClick={onOpenManagerAuth}
+                  onClick={() => onOpenManagerAuth()}
                   className="hover:text-[#F6C65B] transition-colors text-left cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
                 >
                   Manager Login
@@ -156,7 +156,7 @@ export const Footer: React.FC<FooterProps> = ({
               <li>
                 <button
                   type="button"
-                  onClick={onOpenTerms}
+                  onClick={() => onOpenTerms()}
                   className="hover:text-[#F6C65B] transition-colors text-left cursor-pointer whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E9A923] rounded"
                 >
                   Terms &amp; Policy

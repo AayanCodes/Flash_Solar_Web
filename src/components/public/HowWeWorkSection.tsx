@@ -219,7 +219,7 @@ export const HowWeWorkSection: React.FC<HowWeWorkSectionProps> = ({
           {/* Stage Details */}
           <div className="p-6 flex-1 flex flex-col">
             <div className="flex items-start gap-3 mb-4">
-              <div className="w-9 h-9 rounded-sm bg-[#F7F7F5] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700 flex items-center justify-center shrink-0 text-[#0F172A] dark:text-[#E9A923] group-hover:bg-[#0F172A] group-hover:text-[#E9A923] transition-colors">
+              <div className="w-9 h-9 rounded-sm bg-[#F7F7F5] dark:bg-slate-800/80 border border-slate-200 dark:border-slate-800 flex items-center justify-center shrink-0 text-[#0F172A] dark:text-[#E9A923] group-hover:bg-[#0F172A] group-hover:text-[#E9A923] transition-colors">
                 <IconComp className="w-4 h-4" />
               </div>
               <h3 className="text-lg font-bold font-outfit text-[#0F172A] dark:text-white tracking-tight leading-snug">
@@ -257,7 +257,7 @@ export const HowWeWorkSection: React.FC<HowWeWorkSectionProps> = ({
         {showRightArrow && (
           <div
             aria-hidden="true"
-            className="hidden lg:flex absolute top-[26%] -right-[26px] z-10 w-8 h-8 rounded-sm bg-white dark:bg-[#0F172A] border border-slate-300 dark:border-slate-700 items-center justify-center text-[#0F172A] dark:text-[#E9A923] shadow-xs"
+            className="hidden lg:flex absolute top-[26%] -right-[26px] z-10 w-8 h-8 rounded-sm bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-slate-800 items-center justify-center text-[#0F172A] dark:text-[#E9A923] shadow-xs"
           >
             <ArrowRight className="w-4 h-4" />
           </div>
@@ -360,12 +360,12 @@ export const HowWeWorkSection: React.FC<HowWeWorkSectionProps> = ({
 
           {/* Row 1 to Row 2 Flow Continuation Indicator */}
           <div className="my-5 flex items-center justify-between px-4" aria-hidden="true">
-            <div className="flex-1 border-t border-dashed border-slate-300 dark:border-slate-700" />
+            <div className="flex-1 border-t border-dashed border-slate-300 dark:border-slate-800" />
             <div className="mx-4 inline-flex items-center gap-2 text-xs font-mono font-semibold text-slate-600 dark:text-slate-400">
               <CornerDownRight className="w-4 h-4 text-[#15803D] dark:text-emerald-400" />
               <span>Site Readiness to Field Installation & Handover (03 → 04 → 05)</span>
             </div>
-            <div className="flex-1 border-t border-dashed border-slate-300 dark:border-slate-700" />
+            <div className="flex-1 border-t border-dashed border-slate-300 dark:border-slate-800" />
           </div>
 
           <div className="grid grid-cols-2 gap-x-9 gap-y-10">
@@ -386,7 +386,7 @@ export const HowWeWorkSection: React.FC<HowWeWorkSectionProps> = ({
                   className="flex flex-col items-center py-2.5 text-slate-400 dark:text-slate-500"
                 >
                   <div className="w-px h-3 bg-slate-300 dark:bg-slate-700" />
-                  <div className="w-7 h-7 rounded-sm border border-slate-200 dark:border-slate-700 bg-[#F7F7F5] dark:bg-[#131B2B] flex items-center justify-center text-[#0F172A] dark:text-[#E9A923]">
+                  <div className="w-7 h-7 rounded-sm border border-slate-200 dark:border-slate-800 bg-[#F7F7F5] dark:bg-[#131B2B] flex items-center justify-center text-[#0F172A] dark:text-[#E9A923]">
                     <ArrowDown className="w-3.5 h-3.5" />
                   </div>
                   <div className="w-px h-3 bg-slate-300 dark:bg-slate-700" />

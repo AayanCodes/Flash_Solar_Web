@@ -43,7 +43,7 @@ export const CareersSection: React.FC<CareersSectionProps> = ({ departments, onC
           {departments.filter(d => !d.is_archived).map((dept) => (
             <div
               key={dept.id}
-              className="p-6 rounded-xl border border-neutral-200 dark:border-slate-800 bg-white dark:bg-[#131B2B] hover:border-[#E9A923] dark:hover:border-[#E9A923] hover:shadow-sm transition-all flex flex-col justify-between"
+              className="p-6 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-[#131B2B] hover:border-[#E9A923] dark:hover:border-[#E9A923] hover:shadow-sm transition-all flex flex-col justify-between"
             >
               <div>
                 <div className="flex items-center justify-between mb-3">
@@ -64,7 +64,7 @@ export const CareersSection: React.FC<CareersSectionProps> = ({ departments, onC
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-between text-xs text-neutral-500 dark:text-slate-400">
+              <div className="pt-3 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-neutral-500 dark:text-slate-400">
                 <span>Head: <strong className="text-neutral-800 dark:text-slate-200">{dept.head_name || 'Designated Lead'}</strong></span>
                 <span className="text-[#236B48] dark:text-emerald-400 font-medium flex items-center gap-1">
                   <CheckCircle2 className="w-3.5 h-3.5" /> Active Site Unit
@@ -100,7 +100,7 @@ export const CareersSection: React.FC<CareersSectionProps> = ({ departments, onC
             )}
             <button
               onClick={onContactClick}
-              className="text-xs font-bold text-[#20252B] dark:text-slate-100 bg-white dark:bg-[#131B2B] border border-neutral-300 dark:border-slate-700 px-4 py-2 rounded-lg hover:border-[#E9A923] dark:hover:border-[#E9A923]"
+              className="text-xs font-bold text-[#20252B] dark:text-slate-100 bg-white dark:bg-[#131B2B] border border-slate-200 dark:border-slate-800 px-4 py-2 rounded-lg hover:border-[#E9A923] dark:hover:border-[#E9A923]"
             >
               Contact HR Desk
             </button>

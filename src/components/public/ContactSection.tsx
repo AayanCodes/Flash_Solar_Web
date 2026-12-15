@@ -224,7 +224,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-700/80 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-800 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
                   >
                     <div className="w-8 h-8 rounded-lg bg-emerald-50 dark:bg-emerald-950/70 text-[#25D366] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                       <MessageCircle className="w-5 h-5 fill-current" />
@@ -244,7 +244,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     href="https://www.linkedin.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-700/80 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-800 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
                   >
                     <div className="w-8 h-8 rounded-lg bg-blue-50 dark:bg-blue-950/70 text-[#0A66C2] dark:text-sky-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                       <Linkedin className="w-4 h-4 fill-current" />
@@ -264,7 +264,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                     href="https://www.facebook.com"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-700/80 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-800 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
                   >
                     <div className="w-8 h-8 rounded-lg bg-indigo-50 dark:bg-indigo-950/70 text-[#1877F2] dark:text-indigo-400 flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                       <Facebook className="w-4 h-4 fill-current" />
@@ -282,7 +282,7 @@ export const ContactSection: React.FC<ContactSectionProps> = ({
                   {/* Email */}
                   <a
                     href={`mailto:${companyInfo.primary_email || 'alishamsher1975@gmail.com'}`}
-                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-700/80 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
+                    className="p-3.5 rounded-xl bg-white dark:bg-[#131B2B] border border-transparent dark:border-slate-800 hover:border-[#E9A923] hover:shadow-lg transition-all flex items-center gap-3 group"
                   >
                     <div className="w-8 h-8 rounded-lg bg-amber-50 dark:bg-amber-950/70 text-[#E9A923] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
                       <Mail className="w-4 h-4" />

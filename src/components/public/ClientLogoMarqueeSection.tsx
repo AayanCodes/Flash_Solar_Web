@@ -177,7 +177,7 @@ export const ClientLogoMarqueeSection: React.FC<ClientLogoMarqueeSectionProps> =
       {/* Full-width breathable corporate logo rail */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         {activeLogoClients.length > 0 ? (
-          <div className="border-y border-slate-200/90 py-6 sm:py-8 bg-white">
+          <div className="border-y border-slate-200 py-6 sm:py-8 bg-white">
             {marqueeStrip}
           </div>
         ) : (

@@ -15,7 +15,6 @@ import { HeroSection } from './HeroSection';
 import { OurPresenceMapSection } from './OurPresenceMapSection';
 import { ClientLogoMarqueeSection } from './ClientLogoMarqueeSection';
 import { HowWeWorkSection } from './HowWeWorkSection';
-import { RealPortfolioHighlightSection } from './RealPortfolioHighlightSection';
 import { WhyChooseUsSection } from './WhyChooseUsSection';
 import { isMapEntryPublished } from '../../services/projectGeo';
 
@@ -105,21 +104,13 @@ export const HomePage: React.FC<HomePageProps> = ({
   );
 
   const renderPresenceAndPortfolio = (keySuffix: string) => (
-    <React.Fragment key={`presence_portfolio_${keySuffix}`}>
-      <OurPresenceMapSection
-        entries={publishedMapEntries}
-        existingProjectIds={existingProjectIds}
-        onViewProject={onViewProject}
-        isPreview={isPreview}
-      />
-      <RealPortfolioHighlightSection
-        projects={projects}
-        onViewProject={onViewProject}
-        onExplorePortfolio={() => handleAction('gallery')}
-        onDiscussProject={() => handleAction('quote_modal')}
-        isPreview={isPreview}
-      />
-    </React.Fragment>
+    <OurPresenceMapSection
+      key={`presence_map_${keySuffix}`}
+      entries={publishedMapEntries}
+      existingProjectIds={existingProjectIds}
+      onViewProject={onViewProject}
+      isPreview={isPreview}
+    />
   );
 
   const renderSection = (key: HomepageSectionKey) => {

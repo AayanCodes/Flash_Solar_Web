@@ -34,18 +34,19 @@ export const ExecutiveLeadershipSection: React.FC<ExecutiveLeadershipSectionProp
           {executives.map((leader) => (
             <div
               key={leader.id}
-              className="bg-white dark:bg-[#131B2B] rounded-2xl border border-neutral-200 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-[#E9A923] dark:hover:border-[#E9A923] transition-all duration-300 overflow-hidden flex flex-col justify-between group"
+              className="bg-white dark:bg-[#131B2B] rounded-2xl border border-slate-200 dark:border-slate-800 shadow-sm hover:shadow-xl hover:border-[#E9A923] dark:hover:border-[#E9A923] transition-all duration-300 overflow-hidden flex flex-col justify-between group"
             >
               <div>
-                {/* Portrait Image Header with Warm Solar Blend */}
-                <div className="relative h-60 sm:h-64 w-full overflow-hidden bg-neutral-900">
+                {/* Portrait Image Header with Balanced Corporate Framing */}
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-900">
                   <img
                     src={leader.image_url}
                     alt={leader.name}
-                    className="w-full h-full object-cover object-top group-hover:scale-105 transition-transform duration-500"
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover object-[50%_18%] group-hover:scale-105 transition-transform duration-500"
                   />
                   {/* Subtle bottom fade matching card surface */}
-                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white via-white/40 dark:from-[#131B2B] dark:via-[#131B2B]/40 to-transparent pointer-events-none" />
+                  <div className="absolute inset-x-0 bottom-0 h-14 bg-gradient-to-t from-white via-white/35 dark:from-[#131B2B] dark:via-[#131B2B]/35 to-transparent pointer-events-none" />
                 </div>
 
                 {/* Card Content */}
@@ -61,7 +62,7 @@ export const ExecutiveLeadershipSection: React.FC<ExecutiveLeadershipSectionProp
                   </div>
 
                   {/* Specialty and Experience */}
-                  <div className="space-y-1.5 text-xs text-neutral-600 dark:text-slate-300 pt-1 border-t border-neutral-100 dark:border-slate-800">
+                  <div className="space-y-1.5 text-xs text-neutral-600 dark:text-slate-300 pt-1 border-t border-slate-100 dark:border-slate-800">
                     <div>
                       <span className="text-neutral-500 dark:text-slate-400 font-medium">Specialty: </span>
                       <span className="text-[#20252B] dark:text-slate-100 font-semibold">{leader.specialty}</span>

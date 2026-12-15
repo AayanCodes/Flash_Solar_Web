@@ -13,7 +13,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project,
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div 
-        className="relative bg-white dark:bg-[#131B2B] rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-neutral-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200"
+        className="relative bg-white dark:bg-[#131B2B] rounded-2xl max-w-2xl w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header Image */}
@@ -105,7 +105,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project,
 
           {/* Equipment Specifications */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
-            <div className="p-3.5 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-neutral-200 dark:border-slate-700/80">
+            <div className="p-3.5 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-1.5 font-semibold text-[#20252B] dark:text-slate-100 mb-1">
                 <Zap className="w-4 h-4 text-[#E9A923]" />
                 <span>Inverter Technology</span>
@@ -115,7 +115,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project,
               </p>
             </div>
 
-            <div className="p-3.5 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-neutral-200 dark:border-slate-700/80">
+            <div className="p-3.5 bg-neutral-50 dark:bg-[#1A2438] rounded-lg border border-slate-200 dark:border-slate-800">
               <div className="flex items-center gap-1.5 font-semibold text-[#20252B] dark:text-slate-100 mb-1">
                 <Award className="w-4 h-4 text-[#236B48] dark:text-emerald-400" />
                 <span>Photovoltaic Modules</span>
@@ -127,7 +127,7 @@ export const ProjectDetailModal: React.FC<ProjectDetailModalProps> = ({ project,
           </div>
 
           {/* Client & Verification info */}
-          <div className="pt-4 border-t border-neutral-100 dark:border-slate-800 flex items-center justify-between text-xs text-neutral-500 dark:text-slate-400">
+          <div className="pt-4 border-t border-slate-100 dark:border-slate-800 flex items-center justify-between text-xs text-neutral-500 dark:text-slate-400">
             <div>
               Client: <span className="font-medium text-[#20252B] dark:text-slate-100">{project.client}</span>
             </div>

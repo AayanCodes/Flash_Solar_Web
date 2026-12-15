@@ -1403,7 +1403,7 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                             Math.min(MAX_ZOOM, Math.max(zoom * 1.8, 3.2))
                           )
                         }
-                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-300 hover:border-[#0F172A] text-[#0F172A] text-[11px] font-semibold rounded-sm transition-colors cursor-pointer"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 bg-white border border-slate-200 hover:border-[#0F172A] text-[#0F172A] text-[11px] font-semibold rounded-sm transition-colors cursor-pointer"
                       >
                         <ZoomIn className="w-3 h-3" />
                         Zoom Region
@@ -1533,7 +1533,7 @@ export const OurPresenceMapSection: React.FC<OurPresenceMapSectionProps> = ({
                       <span
                         className={`pl-1.5 border-l text-[11px] font-mono tabular-nums ${
                           isFocused
-                            ? 'border-slate-700 text-[#86EFAC]'
+                            ? 'border-slate-200 text-[#86EFAC]'
                             : 'border-slate-200 text-[#15803D]'
                         }`}
                       >

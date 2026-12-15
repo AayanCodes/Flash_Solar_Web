@@ -124,7 +124,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
   return (
     <div className="fixed inset-0 z-50 overflow-y-auto bg-black/65 backdrop-blur-sm flex items-center justify-center p-4" onClick={onClose}>
       <div
-        className="relative bg-white dark:bg-[#131B2B] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl border border-neutral-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200"
+        className="relative bg-white dark:bg-[#131B2B] rounded-2xl max-w-xl w-full overflow-hidden shadow-2xl border border-slate-200 dark:border-slate-800 animate-in fade-in zoom-in-95 duration-200"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
@@ -166,9 +166,9 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                 Thank you, <strong className="dark:text-white">{formData.contactPerson || 'Sir/Madam'}</strong>. Your enquiry has been saved securely in our engineering desk database. Our team will reach out at <strong className="dark:text-white">{formData.phone}</strong>.
               </p>
 
-              <div className="p-4 bg-neutral-50 dark:bg-[#1A2438] rounded-xl border border-neutral-200 dark:border-slate-700 text-xs text-neutral-700 dark:text-slate-300 text-left max-w-sm mx-auto space-y-1.5">
+              <div className="p-4 bg-neutral-50 dark:bg-[#1A2438] rounded-xl border border-slate-200 dark:border-slate-800 text-xs text-neutral-700 dark:text-slate-300 text-left max-w-sm mx-auto space-y-1.5">
                 {registeredLeadId && (
-                  <div className="pb-1.5 mb-1.5 border-b border-neutral-200 dark:border-slate-700 flex items-center justify-between">
+                  <div className="pb-1.5 mb-1.5 border-b border-slate-200 dark:border-slate-800 flex items-center justify-between">
                     <span>Reference ID:</span>
                     <strong className="font-mono text-[#20252B] dark:text-white">{registeredLeadId}</strong>
                   </div>
@@ -236,7 +236,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                     onFocus={markFormStarted}
                     onChange={(e) => setFormData({ ...formData, companyName: e.target.value })}
                     placeholder="e.g. Apex Industrial Polymers"
-                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none"
                   />
                 </div>
                 <div>
@@ -250,7 +250,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                     onFocus={markFormStarted}
                     onChange={(e) => setFormData({ ...formData, contactPerson: e.target.value })}
                     placeholder="e.g. Rajesh Mehra"
-                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none"
                   />
                 </div>
               </div>
@@ -266,7 +266,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                     onFocus={markFormStarted}
                     onChange={(e) => setFormData({ ...formData, phone: e.target.value })}
                     placeholder="+91 98765 43210"
-                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none font-mono"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none font-mono"
                   />
                 </div>
                 <div>
@@ -279,7 +279,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                     onFocus={markFormStarted}
                     onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                     placeholder="procurement@company.com"
-                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none"
                   />
                 </div>
               </div>
@@ -293,7 +293,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                     value={formData.rooftopAreaSqFt}
                     onFocus={markFormStarted}
                     onChange={(e) => setFormData({ ...formData, rooftopAreaSqFt: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:border-[#E9A923] focus:outline-none font-mono"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:border-[#E9A923] focus:outline-none font-mono"
                   />
                 </div>
                 <div>
@@ -304,7 +304,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                     value={formData.monthlyElectricityBill}
                     onFocus={markFormStarted}
                     onChange={(e) => setFormData({ ...formData, monthlyElectricityBill: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:border-[#E9A923] focus:outline-none font-mono"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 rounded-lg focus:border-[#E9A923] focus:outline-none font-mono"
                   />
                 </div>
                 <div>
@@ -316,7 +316,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                     onFocus={markFormStarted}
                     onChange={(e) => setFormData({ ...formData, city: e.target.value })}
                     placeholder="e.g. Haridwar, Bijnor"
-                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none"
                   />
                 </div>
               </div>
@@ -328,7 +328,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                     value={formData.customerSegment}
                     onFocus={markFormStarted}
                     onChange={(e) => setFormData({ ...formData, customerSegment: e.target.value as LeadSegment })}
-                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded-lg focus:border-[#E9A923] focus:outline-none bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:border-[#E9A923] focus:outline-none bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
                   >
                     <option value="Commercial">Commercial / Industrial</option>
                     <option value="Residential">Residential / Home Solar</option>
@@ -340,7 +340,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                     value={formData.mountingType}
                     onFocus={markFormStarted}
                     onChange={(e) => setFormData({ ...formData, mountingType: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 rounded-lg focus:border-[#E9A923] focus:outline-none bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
+                    className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 rounded-lg focus:border-[#E9A923] focus:outline-none bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100"
                   >
                     <option value="Industrial Metal Sheet Rooftop">Industrial Metal Sheet Rooftop (Purlin Clamp)</option>
                     <option value="RCC Flat Concrete Rooftop">RCC Flat Concrete Rooftop (Ballasted / Piled)</option>
@@ -360,7 +360,7 @@ export const FreeQuoteModal: React.FC<FreeQuoteModalProps> = ({ isOpen, onClose,
                   onFocus={markFormStarted}
                   onChange={(e) => setFormData({ ...formData, notes: e.target.value })}
                   placeholder="Share sanctioned load, preferred commissioning timeline, or net-metering requirements..."
-                  className="w-full px-3 py-2 border border-neutral-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none resize-none"
+                  className="w-full px-3 py-2 border border-slate-300 dark:border-slate-700 bg-white dark:bg-[#1A2438] text-neutral-900 dark:text-slate-100 placeholder:text-neutral-400 dark:placeholder:text-slate-500 rounded-lg focus:border-[#E9A923] focus:outline-none resize-none"
                 />
               </div>
 

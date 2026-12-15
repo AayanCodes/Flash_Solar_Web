@@ -266,7 +266,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
                   {/* Card Body */}
                   <div className="p-6">
                     <div className="flex items-center gap-2.5 mb-3">
-                      <div className="w-9 h-9 rounded-sm bg-[#F7F7F5] dark:bg-slate-800 border border-slate-200 dark:border-slate-700 flex items-center justify-center text-[#0F172A] dark:text-[#E9A923] shrink-0 group-hover:bg-[#0F172A] group-hover:text-[#E9A923] transition-colors">
+                      <div className="w-9 h-9 rounded-sm bg-[#F7F7F5] dark:bg-slate-800 border border-slate-200 dark:border-slate-800 flex items-center justify-center text-[#0F172A] dark:text-[#E9A923] shrink-0 group-hover:bg-[#0F172A] group-hover:text-[#E9A923] transition-colors">
                         <IconComp className="w-4 h-4" />
                       </div>
                       <h3 className="text-lg font-bold font-outfit text-[#0F172A] dark:text-white tracking-tight leading-snug">
@@ -330,7 +330,7 @@ export const ServicesSection: React.FC<ServicesSectionProps> = ({
           onClick={() => setSelectedService(null)}
         >
           <div
-            className="bg-white dark:bg-[#131B2B] border border-slate-200 dark:border-slate-700 rounded-sm max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
+            className="bg-white dark:bg-[#131B2B] border border-slate-200 dark:border-slate-800 rounded-sm max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="relative aspect-[16/8] w-full bg-slate-900 overflow-hidden border-b border-slate-200 dark:border-slate-800">

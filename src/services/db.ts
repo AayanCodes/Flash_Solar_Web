@@ -2256,7 +2256,42 @@ export const db = {
 
   getExecutives(): ExecutiveLeader[] {
     const list = loadStored<ExecutiveLeader[]>(STORAGE_KEYS.EXECUTIVES, initialExecutives);
-    return list.map(e => e.id === 'exec-shamsher' ? { ...e, image_url: '/owner_image.png' } : e);
+    const normalized = list.map(e => {
+      if (e.id === 'exec-shamsher') {
+        return { ...e, image_url: '/owner_image.png' };
+      }
+      if (e.id === 'exec-aayan') {
+        return {
+          ...e,
+          name: e.name === 'Aayan Malik' ? 'Mohammad Aayan' : e.name,
+          experience: e.experience === '4 years' ? '3 years' : e.experience,
+          specialty:
+            e.specialty === 'Quotations & Estimation · Drawings · Payroll & Operations'
+              ? 'ERP Engineering · Enterprise Operations · Management'
+              : e.specialty,
+          image_url:
+            !e.image_url ||
+            e.image_url === '/assets/team/aayan_malik.jpg' ||
+            e.image_url === '/assets/aistudio/Profileimage__1___1__59fa39db.jpeg'
+              ? '/assets/team/mohammad_aayan_executive_1797360931686.jpg'
+              : e.image_url
+        };
+      }
+      return e;
+    });
+
+    // Ensure Mohammad Aayan is placed in the third card slot after Shamsher Ali and Mohd Altaf
+    const aayanIdx = normalized.findIndex(e => e.id === 'exec-aayan');
+    const altafIdx = normalized.findIndex(e => e.id === 'exec-altaf');
+    if (aayanIdx !== -1 && altafIdx !== -1 && aayanIdx < altafIdx) {
+      const reordered = [...normalized];
+      const [aayanItem] = reordered.splice(aayanIdx, 1);
+      const newAltafIdx = reordered.findIndex(e => e.id === 'exec-altaf');
+      reordered.splice(newAltafIdx + 1, 0, aayanItem);
+      return reordered;
+    }
+
+    return normalized;
   },
 
   updateExecutives(execs: ExecutiveLeader[]): void {
